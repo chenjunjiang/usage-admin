@@ -9,6 +9,7 @@ import {
   ITable,
 } from "@lark-base-open/js-sdk";
 import { filterPdfAttachments, type AttachmentMeta } from "../lib/attachment/io";
+import { resolveSelectedRecordIds, subscribeSelection } from "../lib/selection";
 
 export interface TableContext {
   table: ITable | null;
@@ -54,16 +55,20 @@ export function useTableContext(): TableContext {
       setAttachmentFields(metas);
       // 通用初始化配置逻辑（官方）：默认选第一个含 PDF 的附件字段
       if (metas.length > 0) setInputFieldId((cur) => cur ?? metas[0].id);
-      const sel = await bitable.base.getSelection();
+      const ids = await resolveSelectedRecordIds(t);
       if (!mounted) return;
-      setRecordId(sel.recordId ?? null);
+      setRecordId(ids[0] ?? null);
       bump();
     })();
 
-    // 选中变化实时监听（官方要求：数据/选中变化即时响应，无需手动刷新）
-    const off = bitable.base.onSelectionChange((ev) => {
-      setRecordId(ev.data.recordId ?? null);
-      bump();
+    // 选中变化实时监听（事件仅作触发信号，重新解析；网格勾选/itemview 均覆盖）
+    const off = subscribeSelection(() => {
+      void (async () => {
+        const t2 = await bitable.base.getActiveTable();
+        const ids = await resolveSelectedRecordIds(t2);
+        setRecordId(ids[0] ?? null);
+        bump();
+      })();
     });
     return () => {
       mounted = false;

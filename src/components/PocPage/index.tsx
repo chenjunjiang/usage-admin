@@ -3,6 +3,7 @@
 // 前置：测试表需有「附件」输入字段（几个 PDF）+「处理结果」输出附件字段 + 选中一条记录
 import { useEffect, useState } from "react";
 import { bitable, FieldType, IAttachmentField, IFieldMeta } from "@lark-base-open/js-sdk";
+import { resolveSelectedRecordIds, subscribeSelection } from "../../lib/selection";
 import { Button, Select, Checkbox } from "@douyinfe/semi-ui";
 
 interface LogLine {
@@ -27,15 +28,24 @@ export default function PocPage() {
   const log = (tag: LogLine["tag"], text: string) =>
     setLogs((prev) => [...prev, { tag, text }]);
 
+  const refreshSelection = async () => {
+    const table = await bitable.base.getActiveTable();
+    const ids = await resolveSelectedRecordIds(table);
+    setRecordId(ids[0]);
+    log("info", `选中解析 -> ${ids.length > 0 ? `${ids.length} 条（操作第 1 条 ${ids[0]}）` : "（未选中，请勾行首复选框）"}`);
+  };
+
   useEffect(() => {
     (async () => {
       const table = await bitable.base.getActiveTable();
       const metas = await table.getFieldMetaListByType(FieldType.Attachment);
       setFields(metas);
-      const sel = await bitable.base.getSelection();
-      setRecordId(sel.recordId ?? undefined);
-      log("info", `当前表字段（附件类型）${metas.length} 个；选中记录 ${sel.recordId ?? "（未选中）"}`);
+      log("info", `当前表字段（附件类型）${metas.length} 个`);
+      await refreshSelection();
     })();
+    // 选中变化实时监听（事件仅作触发信号，重新解析）
+    const off = subscribeSelection(() => void refreshSelection());
+    return () => off();
   }, []);
 
   const getField = async (id: string) => {
@@ -160,7 +170,12 @@ export default function PocPage() {
           </Button>
           <Button onClick={copyResults}>复制结果</Button>
         </div>
-        {!recordId && <p style={{ color: "#f54a45" }}>请先在表格中选中一条记录</p>}
+        {!recordId && (
+          <p style={{ color: "#f54a45" }}>
+            请勾选行首复选框选中记录{" "}
+            <Button size="small" type="primary" onClick={() => void refreshSelection()}>重新读取</Button>
+          </p>
+        )}
       </div>
       <div style={{ background: "#f5f7fa", borderRadius: 6, padding: 10, maxHeight: 320, overflow: "auto", fontFamily: "monospace", fontSize: 12 }}>
         {logs.map((l, i) => (
