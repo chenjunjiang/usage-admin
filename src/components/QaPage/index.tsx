@@ -186,7 +186,38 @@ export default function QaPage() {
 
   useEffect(() => {
     localStorage.removeItem("pt-qa-results");
-    if (location.hash.includes("diag=1")) {
+    if (location.hash.includes("showcase=1")) {
+      // 展示模式：四件套真实输出一次写回（供用户肉眼预览验收）
+      void (async () => {
+        const { inputField, outputField, recordIds } = await setup();
+        const [, r1] = recordIds;
+        const vals = (await inputField.getValue(r1)) ?? [];
+        const a = vals.find((v) => v.name === "qa-a-3p.pdf");
+        const b = vals.find((v) => v.name === "qa-b-4p.pdf");
+        if (!a || !b) return log("fail", "showcase：缺 fixture，先 ?seed=1");
+        const bytesMap = await readAllBytes(inputField, [a, b].map((v) => ({ name: v.name, size: v.size, token: v.token, recordId: r1 })));
+        const aBytes = bytesMap.get(a.token)!;
+        const bBytes = bytesMap.get(b.token)!;
+        // 真实输出：拆分 + 合并 + 水印 + 转图片各 1 份
+        const [splitOut] = await splitByPages(aBytes, [2, 3], "qa-a-3p");
+        const merged = await mergePdfs([
+          { name: a.name, bytes: aBytes },
+          { name: b.name, bytes: bBytes },
+        ]);
+        const wm = await watermarkPdf(aBytes, "qa-a-3p", { text: "内部资料 请勿外传", color: "#c80000", opacity: 0.5, angle: 30, layout: "tile" });
+        const [png] = await pdfToImages(aBytes, "qa-a-3p", [1], "png", "1x");
+        const files = [
+          new File([splitOut.bytes.buffer as ArrayBuffer], splitOut.name, { type: "application/pdf" }),
+          new File([merged.bytes.buffer as ArrayBuffer], merged.name, { type: "application/pdf" }),
+          new File([wm.bytes.buffer as ArrayBuffer], wm.name, { type: "application/pdf" }),
+          new File([png.bytes.buffer as ArrayBuffer], png.name, { type: "image/png" }),
+        ];
+        await writeBack(outputField, r1, files);
+        const wb = (await outputField.getValue(r1)) ?? [];
+        log("ok", `showcase：4 份真实输出已写回 [${wb.map((v) => v.name).join(", ")}]，请在表格里点开预览验收`);
+      })();
+    }
+    else if (location.hash.includes("diag=1")) {
       void (async () => {
         const { inputField, recordIds } = await setup();
         const r2 = recordIds[1];
