@@ -34,7 +34,7 @@ tthw_ms:
 
 ### 脚手架与版本锁定
 
-以 github.com/Lark-Base-Team/react-template 为基（含其 lockfile 锁定的 React 18 / Vite / TypeScript 版本，不主动升级）。新增依赖仅 4 个：pdf-lib@^1.17.1、pdfjs-dist@^3.11.174（worker 文件随包内置，不走 CDN）、vitest@^2、@testing-library/react。SDK 用模板自带 @lark-base-open/js-sdk（lockfile 版本）。
+以 github.com/Lark-Base-Team/react-template 为基（含其 lockfile 锁定的 React 18 / Vite / TypeScript 版本，不主动升级）。新增依赖：pdf-lib@^1.17.1、pdfjs-dist@>=4.2.67（2026-08-28 安全升级，CVE-2024-4367；4.x 为 ESM-only，worker 打包方案 T1 验证）、vitest@^2、@testing-library/react、jszip（STORE 不压缩）、vitest-canvas-mock。SDK 用模板自带 @lark-base-open/js-sdk（lockfile 版本）。
 
 本地调试：npm run dev -> localhost URL 粘贴到「插件->自定义插件->新增插件」。生产构建：npm run build -> dist/（vite base:'./'，hash 路由）。
 
@@ -56,8 +56,9 @@ tthw_ms:
 ### 输入选择规则（v1）
 
 - 操作对象 = 当前选中的一条记录（bitable 选中监听）。无选中记录时显示引导文案（i18n），各功能面板禁用
-- 拆分/水印/转图片：用户从该记录附件字段中选 1 个 PDF；合并：选同一条记录内 >=2 个 PDF 按用户排序
-- 跨记录合并、批量多记录 = v1.1 批量模式，v1 不做
+- 拆分/水印/转图片：用户从该记录附件字段中选 1 个 PDF
+- 合并：输入源双模式（2026-08-28 autoplan 决策 #4 修订）：(a) 单记录内多个 PDF；(b) 当前视图多条记录的 PDF（按记录分组、默认全选、按视图行序、≤50 个文件，超出提示先筛选视图）；写回目标 = 用户选中的一条目标记录（视图模式下强制选中）
+- 批量多记录循环处理 = v1.1，v1 不做
 - PDF 判定 = 文件名后缀 .pdf（大小写不敏感）。MIME type 不可靠（飞书可能返回 application/octet-stream），不作判定依据
 - 临时 URL 过期（>10 分钟）处理：读取失败自动重取一次 getAttachmentUrls；仍失败 -> 报错（i18n）并终止任务
 
@@ -67,7 +68,7 @@ tthw_ms:
 - 写回 = setValue(recordId, File[]) 一次写入本次全部结果文件
 - 输出字段已有附件时：执行前弹确认框（i18n，显示将写入的文件数）；确认后写入。Task 2 验证 setValue 语义后固化：若为「追加」语义，确认框文案改为「将新增 N 个附件」；若为「替换」语义，文案为「将替换该字段现有附件」
 - 新建记录（createCell/addRecord）路径 v1 不做
-- 备底通道：全部结果同时提供「下载到本地」（Blob + a[download]，多文件逐个触发）
+- 备底通道：「下载到本地」；多文件打包 ZIP（JSZip，纯前端合规），单文件直出（规避浏览器多下载拦截）
 
 ### 四件套行为规格
 
@@ -104,7 +105,7 @@ tthw_ms:
 ### 大小与性能边界
 
 - 单文件 >50MB：警告后允许继续；>200MB：阻止
-- 单次任务总输入量 >200MB：阻止
+- 单次任务总输入量 >200MB：阻止；合并输入文件数 >50：阻止（提示先筛选视图）
 - 页数 >500：警告（不阻止）
 - v1 主线程执行 + 阶段进度文案（读取中/处理中/写回中）+ 执行期间按钮禁用；Worker 化 = P1；无取消按钮（任务秒级）
 - 任务原子性：任一环节失败 -> 整体失败，不写回任何文件，错误指明阶段与原因
@@ -158,7 +159,7 @@ E2E 环境依赖：用户提供真实飞书账号与测试多维表格（含附�
 
 ## Out of Scope
 
-跨记录合并、批量多记录模式（v1.1）、图片水印（P1）、提取内嵌图片（P1）、旋转/删除页（P1）、Worker 化（P1）、水印模板保存（P1）、AI 提取（v2 付费层）、自建埋点上报、后端服务、取消按钮。
+批量多记录循环处理（v1.1）、图片水印（P1）、提取内嵌图片（P1）、旋转/删除页（P1）、Worker 化（P1）、水印模板保存（P1）、AI 提取（v2 付费层）、采集表格/文档内容的埋点（匿名计数 ping 除外：仅版本号+功能名+成败，2026-08-28 autoplan 决策）、后端业务服务、取消按钮。
 
 ## Related
 
