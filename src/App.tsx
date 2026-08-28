@@ -110,7 +110,7 @@ export default function App() {
         {executor.running
           ? t('ctx.executing')
           : ctx.recordId
-            ? t('ctx.targetRecord')
+            ? `${t('ctx.targetRecord')}：${ctx.recordLabel ?? ctx.recordId}${ctx.selectedCount > 1 ? `（已选 ${ctx.selectedCount} 条，操作第 1 条）` : ''}`
             : t('ctx.noRecord')}
         {' · '}
         <Typography.Text size="small" type="secondary">🔒 {t('app.privacy')}</Typography.Text>

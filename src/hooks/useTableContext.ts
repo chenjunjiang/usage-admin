@@ -10,6 +10,7 @@ import {
 } from "@lark-base-open/js-sdk";
 import { filterPdfAttachments, type AttachmentMeta } from "../lib/attachment/io";
 import { resolveSelectedRecordIds, subscribeSelection } from "../lib/selection";
+import { renderFirstField } from "../lib/collectViewPdfs";
 
 export interface TableContext {
   table: ITable | null;
@@ -24,6 +25,10 @@ export interface TableContext {
   pdfList: AttachmentMeta[];
   /** 列表加载中 */
   loading: boolean;
+  /** 当前记录的首字段值（上下文条显示身份用，D3） */
+  recordLabel: string | null;
+  /** 选中记录数（多选时上下文条提示「已选 N 条」） */
+  selectedCount: number;
   /** 上下文代数：每次选中/字段变化 +1，异步结果比对用 */
   generation: number;
 }
@@ -34,6 +39,8 @@ export function useTableContext(): TableContext {
   const [attachmentFields, setAttachmentFields] = useState<IFieldMeta[]>([]);
   const [inputFieldId, setInputFieldId] = useState<string | null>(null);
   const [pdfList, setPdfList] = useState<AttachmentMeta[]>([]);
+  const [recordLabel, setRecordLabel] = useState<string | null>(null);
+  const [selectedCount, setSelectedCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [generation, setGeneration] = useState(0);
   const genRef = useRef(0);
@@ -58,6 +65,7 @@ export function useTableContext(): TableContext {
       const ids = await resolveSelectedRecordIds(t);
       if (!mounted) return;
       setRecordId(ids[0] ?? null);
+      setSelectedCount(ids.length);
       bump();
     })();
 
@@ -67,6 +75,7 @@ export function useTableContext(): TableContext {
         const t2 = await bitable.base.getActiveTable();
         const ids = await resolveSelectedRecordIds(t2);
         setRecordId(ids[0] ?? null);
+        setSelectedCount(ids.length);
         bump();
       })();
     });
@@ -76,6 +85,30 @@ export function useTableContext(): TableContext {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 选中记录变化 -> 取首字段值作身份标签（D3：上下文条显示操作对象）
+  useEffect(() => {
+    if (!table || !recordId) {
+      setRecordLabel(null);
+      return;
+    }
+    let stale = false;
+    void (async () => {
+      try {
+        const fieldMetas = await table.getFieldMetaList();
+        const firstName = fieldMetas[0]?.name ?? "";
+        const rec = await table.getRecordById(recordId);
+        if (stale) return;
+        const raw = (rec.fields as Record<string, unknown>)[firstName];
+        setRecordLabel(renderFirstField(raw));
+      } catch {
+        if (!stale) setRecordLabel(null);
+      }
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [table, recordId]);
 
   // 输入字段或选中记录变化 -> 重新加载 PDF 列表
   useEffect(() => {
@@ -101,6 +134,8 @@ export function useTableContext(): TableContext {
   return {
     table,
     recordId,
+    recordLabel,
+    selectedCount,
     attachmentFields,
     inputFieldId,
     setInputFieldId,
