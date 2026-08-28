@@ -3,10 +3,18 @@ import { bitable, ITableMeta } from "@lark-base-open/js-sdk";
 import { Button, Form } from '@douyinfe/semi-ui';
 import { BaseFormApi } from '@douyinfe/semi-foundation/lib/es/form/interface';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import WorkerSmoke from './components/WorkerSmoke';
 
 export default function App() {
   const [tableMetaList, setTableMetaList] = useState<ITableMeta[]>();
   const formApi = useRef<BaseFormApi>();
+  // hash 路由（上架硬性要求，禁止 history 路由）
+  const [route, setRoute] = useState(window.location.hash);
+  useEffect(() => {
+    const onHash = () => setRoute(window.location.hash);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const addRecord = useCallback(async ({ table: tableId }: { table: string }) => {
     if (tableId) {
       const table = await bitable.base.getTableById(tableId);
@@ -22,6 +30,10 @@ export default function App() {
         formApi.current?.setValues({ table: selection.tableId });
       });
   }, []);
+
+  if (route.startsWith('#/smoke')) {
+    return <WorkerSmoke />;
+  }
 
   return (
     <main className="main">
