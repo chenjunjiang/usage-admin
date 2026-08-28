@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>PDF 纯前端 PoC</title>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+</head>
+<body style="font-family:system-ui;padding:20px">
+<h3>PDF 纯前端 PoC</h3>
+<div id="log">初始化...</div>
+<canvas id="c" style="border:1px solid #ccc;margin-top:10px"></canvas>
+<script>
+const log = m => { document.getElementById('log').innerHTML += '<br>' + m; };
+(async () => {
+  try {
+    const { PDFDocument, rgb, degrees } = PDFLib;
+
+    // 1. 造一个 3 页测试 PDF（纯前端生成）
+    log('1) 生成 3 页测试 PDF...');
+    const src = await PDFDocument.create();
+    for (let i = 1; i <= 3; i++) {
+      const p = src.addPage([400, 300]);
+      p.drawText(`Test Page ${i} - Sample Content for PoC`, { x: 50, y: 150, size: 24 });
+    }
+    const srcBytes = await src.save();
+    log('   ✅ 生成成功，' + src.getPageCount() + ' 页, ' + (srcBytes.length/1024).toFixed(1) + 'KB');
+
+    // 2. 拆分：抽出第 2 页
+    log('2) 拆分：抽出第 2 页...');
+    const splitDoc = await PDFDocument.load(srcBytes);
+    const out = await PDFDocument.create();
+    const [p2] = await out.copyPages(splitDoc, [1]);
+    out.addPage(p2);
+    const splitBytes = await out.save();
+    log('   ✅ 拆分成功，输出 ' + out.getPageCount() + ' 页');
+
+    // 3. 合并：拆分结果 + 原文档
+    log('3) 合并：拆分结果 + 原文档...');
+    const merged = await PDFDocument.create();
+    const a = await PDFDocument.load(splitBytes);
+    const b = await PDFDocument.load(srcBytes);
+    (await merged.copyPages(a, a.getPageIndices())).forEach(p => merged.addPage(p));
+    (await merged.copyPages(b, b.getPageIndices())).forEach(p => merged.addPage(p));
+    log('   ✅ 合并成功，共 ' + merged.getPageCount() + ' 页');
+
+    // 4. 加水印：canvas 渲染中文文字为图片贴入（绕开 CJK 字体嵌入问题）
+    log('4) 加中文水印（canvas->图片方案）...');
+    const wmCanvas = document.createElement('canvas');
+    wmCanvas.width = 400; wmCanvas.height = 120;
+    const ctx = wmCanvas.getContext('2d');
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillStyle = 'rgba(200,0,0,0.4)';
+    ctx.textAlign = 'center';
+    ctx.fillText('内部资料 请勿外传', 200, 70);
+    const wmPngDataUrl = wmCanvas.toDataURL('image/png');
+    const wmDoc = await PDFDocument.load(srcBytes);
+    const wmImg = await wmDoc.embedPng(wmPngDataUrl);
+    wmDoc.getPages().forEach(p => {
+      p.drawImage(wmImg, { x: 20, y: 100, width: 360, height: 108, rotate: degrees(15), opacity: 0.5 });
+    });
+    const wmBytes = await wmDoc.save();
+    log('   ✅ 水印成功');
+
+    // 5. 转图片：pdf.js 渲染第 1 页到 canvas
+    log('5) 转图片：pdf.js 渲染第 1 页...');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: wmBytes }).promise;
+    const page = await pdf.getPage(1);
+    const vp = page.getViewport({ scale: 1.5 });
+    const canvas = document.getElementById('c');
+    canvas.width = vp.width; canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    log('   ✅ 渲染成功（下图就是带水印的第 1 页，纯前端转出）');
+    log('🎉 全部通过：生成/拆分/合并/中文水印/转图片，零后端');
+  } catch (e) {
+    log('❌ 失败: ' + e.message);
+  }
+})();
+</script>
+</body>
+</html>

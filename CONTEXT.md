@@ -1,0 +1,79 @@
+# 项目交接：飞书多维表格 PDF 工具箱插件
+
+> 2026-08-24 从 feishu_pro 主会话交接至此。新会话先读本文档。
+
+## 团队与背景
+
+- 3 人小微公司，2 人开发（AI coding 为主），无 ISV 资质（不满足：商业化 6 个月 + 50 家客户），无客户资源
+- 目标：围绕飞书生态做产品，先活下来再攒 ISV 资质（50 家客户 + 商业化 6 个月后可申请）
+
+## 已确定的方向：PDF 工具箱插件
+
+**为什么是它**（全部经过验证，勿再推翻重议）：
+
+1. 多维表格插件中心需求板（1413 条需求）中 PDF 相关 30 条，持续新增（2026-07 还有新提交），三年无人真正解决
+2. 竞品摸底：PDF 转文字/简历解析已是红海（官方 PDF 转文本 BYOK + 官方简历应用 + 4 个付费竞品 ¥68-1980）；**PDF 操作类（拆分/合并/水印/转图片/翻译）插件中心零覆盖 = 真空**
+3. 上架插件中心**不需要 ISV**：填共享表单 -> 官方审核代码 -> 官方托管部署，用户自助添加试用
+4. 付费锚点已验证：市场付费应用 ¥68-1980 买断在卖
+
+## 产品形态与商业模式（已拍板）
+
+- **形态**：边栏插件（操作类界面交互）+ 后续字段捷径（AI 提取类），同品牌
+- **免费层**：操作类（拆分/合并/水印/转图片/页面提取），**纯前端实现，零后端零数据外发**--审核红线（禁止外发表格数据）天然合规，卖点"文档不离开你的电脑"
+- **付费层**：AI 提取（长文档/结构化），服务端 LLM，免费额度 + 会员制（参考 iLovePDF 限量 freemium；市场锚点 ¥68-1980 买断）
+- **MVP 范围（建议）**：拆分 + 合并 + 转图片 + 水印 四件套
+
+## 技术验证（PoC 已通过，有截图证据）
+
+- 技术栈：pdf-lib（拆分/合并/水印）+ pdf.js（渲染转图片），全部纯浏览器
+- **坑：pdf-lib 内置 WinAnsi 字体写不了中文**（drawText 报 cannot encode）→ 中文水印方案已验证：canvas 渲染文字 -> toDataURL PNG -> embedPng -> drawImage
+- 存量中文 PDF 的拆分/合并/水印不受影响（操作页面对象）
+- PoC 文件：/tmp/pdf-poc.html（可复用）
+
+## 需求板已认领记录（在需求表点"认领需求，开发插件"）
+
+| 记录 ID | 需求 | +1 |
+|---|---|---|
+| recKsE2QWp | PDF 转图片 | 3 |
+| rec27rO1phorMw | PDF 拆分合并 | 0（2026-05 新鲜） |
+| rec27vLojip6wy | 提取 PDF 内容转文本 | 1 |
+| rec27IoYhNOQXj | PDF 识别 | 0（2026-07 最新） |
+| rec272OkkxqhrC | 文档及图片转文字（点名要字段捷径） | 0 |
+| recCcUtbZi | pdf 转文字-简历提取（付费定制） | 2 |
+| reclFAXnWz | 提取 PDF 中的图片 | 1 |
+
+未认领（后续再说）：reczu7fYBs（PDF 翻译）。
+已被他人认领但烂尾、产品照样覆盖：recvhfIawO(合并+2)、recNgNij6E(按页码拆分+2 付费定制)、recusqpwxc(水印+1)、rec5eoUJ5C(拆分)。
+
+## 关键资源
+
+- 开发指南（本地）：`~/Downloads/多维表格 - 边栏插件 - 开发指南.docx`
+- 需求板：https://bytedance.larkoffice.com/base/OHmcbsiFwa38mAsqvdCckmRoncA?table=tbl4ATGBfMgtfsYd&view=vewcu8LMlq
+- 需求提交表单：https://bytedance.larkoffice.com/share/base/form/shrcnKhFtxdtBSiIUkIAp43iUug
+- 开发者交流群：https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=035k7e9c-83a0-44b9-8f39-45c9cfc3d997
+- 上架表单：https://feishu.feishu.cn/share/base/form/shrcnwTXnFVAbMPOSeaOFwIAnbf
+- Feature Requests 投票板（平台能力缺口雷达）：https://open.feishu.cn/community/features
+- 开发者社区：https://open.feishu.cn/community
+- 官方模板：github.com/Lark-Base-Team/react-template（或 vue-template / html-template / uibuilder-template）
+- 需求板导出数据：`~/Downloads/💬 多维表格插件需求收集.xlsx`
+
+## 上架审核要点（来自官方指南）
+
+- i18n 必须中/英/日三语（官方提供翻译工具）
+- hash 路由，禁止 history 路由
+- 打包产物相对路径（vite base:'./'），package.json 设 output:"dist"
+- 提交材料：插件名/代码地址/简短描述/类别/≤20s 录屏
+- 官方会 Fork 仓库并托管部署
+
+## 下一步（新会话从这里继续）
+
+1. 起草 MVP 方案文档（功能定义/技术架构/里程碑）→ 用户确认
+2. Fork react-template 跑通本地调试环境
+3. 按方案实现 MVP 四件套
+4. 上架材料准备 + 提交审核
+
+## 环境备忘
+
+- cc-web-mcp 已配 Serper（Google 索引），中文搜索可用；配置在 ~/.config/cc-web-mcp/config.json，key 在 ~/.claude.json env
+- 抓飞书官方文档用原生 WebFetch（cc-web fetch 会被 403）
+- 浏览器操作用 /browse；飞书多维表格是 canvas 渲染，读数据让用户导出 xlsx 解析，别试图滚动读取
