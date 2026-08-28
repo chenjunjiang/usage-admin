@@ -31,8 +31,26 @@ export default function PocPage() {
   const refreshSelection = async () => {
     const table = await bitable.base.getActiveTable();
     const ids = await resolveSelectedRecordIds(table);
-    setRecordId(ids[0]);
-    log("info", `选中解析 -> ${ids.length > 0 ? `${ids.length} 条（操作第 1 条 ${ids[0]}）` : "（未选中，请勾行首复选框）"}`);
+    if (ids.length > 0) {
+      setRecordId(ids[0]);
+      log("info", `选中解析 -> ${ids.length} 条（操作第 1 条 ${ids[0]}）`);
+      return;
+    }
+    // PoC 专用兜底：无选中时用视图首条记录（仅测试表环境）
+    try {
+      const views = await table.getViewMetaList();
+      const view = await table.getViewById(views[0].id);
+      const visible = (await view.getVisibleRecordIdList()).filter((x): x is string => !!x);
+      if (visible.length > 0) {
+        setRecordId(visible[0]);
+        log("info", `选中解析 -> 无显式选中，PoC 兜底使用视图首条 ${visible[0]}`);
+        return;
+      }
+    } catch (e) {
+      log("warn", `视图兜底失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+    setRecordId(undefined);
+    log("info", "选中解析 -> （未选中，请勾行首复选框）");
   };
 
   useEffect(() => {
@@ -54,32 +72,36 @@ export default function PocPage() {
   };
 
   // T2-1 setValue 语义：替换 or 追加；File[] 多文件行为
-  const testSetValueSemantics = async () => {
-    if (!outputFieldId || !recordId) return log("fail", "T2-1 需要输出字段 + 选中记录");
-    const field = await getField(outputFieldId);
-    await field.setValue(recordId, makeFile("poc-a.pdf", 100));
-    let vals = (await field.getValue(recordId)) ?? [];
+  const testSetValueSemantics = async (fid?: string, rid?: string) => {
+    const useFid = outputFieldId ?? fid;
+    const useRid = recordId ?? rid;
+    if (!useFid || !useRid) return log("fail", "T2-1 需要输出字段 + 选中记录");
+    const field = await getField(useFid);
+    await field.setValue(useRid, makeFile("poc-a.pdf", 100));
+    let vals = (await field.getValue(useRid)) ?? [];
     const afterA = vals.map((v) => v.name).join(",");
-    await field.setValue(recordId, makeFile("poc-b.pdf", 100));
-    vals = (await field.getValue(recordId)) ?? [];
+    await field.setValue(useRid, makeFile("poc-b.pdf", 100));
+    vals = (await field.getValue(useRid)) ?? [];
     const afterB = vals.map((v) => v.name).join(",");
     const semantics = vals.length === 1 && vals[0].name === "poc-b.pdf" ? "替换" : vals.length === 2 ? "追加" : "未知";
     log(semantics === "未知" ? "warn" : "ok", `T2-1 setValue 语义 = ${semantics}（写 a 后 [${afterA}]；写 b 后 [${afterB}]）`);
     // File[] 一次多文件
-    await field.setValue(recordId, [makeFile("poc-c1.pdf", 100), makeFile("poc-c2.pdf", 100)]);
-    vals = (await field.getValue(recordId)) ?? [];
+    await field.setValue(useRid, [makeFile("poc-c1.pdf", 100), makeFile("poc-c2.pdf", 100)]);
+    vals = (await field.getValue(useRid)) ?? [];
     log("ok", `T2-1b File[] 一次 2 文件 -> getValue ${vals.length} 个：[${vals.map((v) => v.name).join(",")}]`);
   };
 
   // T2-2 单元格附件数上限（梯度尝试）
-  const testCellLimit = async () => {
-    if (!outputFieldId || !recordId) return log("fail", "T2-2 需要输出字段 + 选中记录");
-    const field = await getField(outputFieldId);
+  const testCellLimit = async (fid?: string, rid?: string) => {
+    const useFid = outputFieldId ?? fid;
+    const useRid = recordId ?? rid;
+    if (!useFid || !useRid) return log("fail", "T2-2 需要输出字段 + 选中记录");
+    const field = await getField(useFid);
     for (const n of [150, 100, 60, 30]) {
       try {
         const files = Array.from({ length: n }, (_, i) => makeFile(`poc-n${i}.pdf`, 10));
-        await field.setValue(recordId, files);
-        const vals = (await field.getValue(recordId)) ?? [];
+        await field.setValue(useRid, files);
+        const vals = (await field.getValue(useRid)) ?? [];
         log("ok", `T2-2 一次写入 ${n} 个成功，getValue 返回 ${vals.length} 个`);
         if (vals.length < n) log("warn", `T2-2 实际可见数 < 写入数，单元格上限可能在 ${vals.length} 附近`);
         return;
@@ -91,9 +113,10 @@ export default function PocPage() {
   };
 
   // T2-3 单附件上传大小上限（大文件，慢，默认不勾）
-  const testSizeLimit = async () => {
-    if (!outputFieldId || !recordId) return log("fail", "T2-3 需要输出字段 + 选中记录");
-    const field = await getField(outputFieldId);
+  const testSizeLimit = async (fid?: string) => {
+    const useFid = outputFieldId ?? fid;
+    if (!useFid || !recordId) return log("fail", "T2-3 需要输出字段 + 选中记录");
+    const field = await getField(useFid);
     for (const mb of [10, 30, 50, 100, 200]) {
       try {
         log("info", `T2-3 尝试上传 ${mb}MB…`);
@@ -128,13 +151,15 @@ export default function PocPage() {
     }
   };
 
-  const runAll = async () => {
+  const runAll = async (autoOutputFieldId?: string) => {
     setBusy(true);
     setLogs([]);
     try {
-      await testSetValueSemantics();
-      await testCellLimit();
-      if (includeBigFile) await testSizeLimit();
+      const fid = outputFieldId ?? autoOutputFieldId;
+      if (fid && !outputFieldId) setOutputFieldId(fid);
+      await testSetValueSemantics(fid);
+      await testCellLimit(fid);
+      if (includeBigFile) await testSizeLimit(fid);
       else log("info", "T2-3 大文件测试未勾选，跳过");
       await testViewAndBatch();
       log("ok", "全部 PoC 完成，请点「复制结果」回传");
@@ -144,6 +169,27 @@ export default function PocPage() {
       setBusy(false);
     }
   };
+
+  // 结果镜像到 localStorage（供同源标签页读取，自动化驱动用）
+  useEffect(() => {
+    try {
+      localStorage.setItem("pt-poc-results", JSON.stringify(logs));
+    } catch { /* ignore */ }
+  }, [logs]);
+
+  // 自驱动模式：localStorage pt-autorun=1 时自动选最后一个附件字段并运行
+  const autoRan = useState(false);
+  useEffect(() => {
+    if (autoRan[0] || busy || fields.length === 0 || !recordId) return;
+    try {
+      if (localStorage.getItem("pt-autorun") === "1") {
+        autoRan[1](true);
+        const fid = fields[fields.length - 1].id;
+        void runAll(fid);
+      }
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, recordId]);
 
   const copyResults = () => {
     const text = logs.map((l) => `[${l.tag}] ${l.text}`).join("\n");
@@ -165,7 +211,7 @@ export default function PocPage() {
           包含大文件上传测试（10-200MB，较慢）
         </Checkbox>
         <div style={{ display: "flex", gap: 8 }}>
-          <Button theme="solid" onClick={runAll} disabled={busy || !outputFieldId || !recordId}>
+          <Button theme="solid" onClick={() => void runAll()} disabled={busy || !outputFieldId || !recordId}>
             {busy ? "运行中…" : "运行全部 PoC"}
           </Button>
           <Button onClick={copyResults}>复制结果</Button>
