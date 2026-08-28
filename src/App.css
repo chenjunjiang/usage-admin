@@ -1,12 +1,95 @@
 @import 'reset-css';
 
+/* ===== 主题令牌：浅色默认，[data-theme=dark] 覆盖（useTheme 挂载） ===== */
+:root {
+  --pt-primary: #3370ff;
+  --pt-bg: #ffffff;
+  --pt-text: #1f2329;
+  --pt-text-2: #646a73;
+  --pt-border: #dee0e3;
+  --pt-ctx-bg: rgba(51, 112, 255, 0.06);
+  --pt-ctx-border: rgba(51, 112, 255, 0.2);
+}
+[data-theme='dark'] {
+  --pt-primary: #4571e1;
+  --pt-bg: #252525;
+  --pt-text: #d0d3d6;
+  --pt-text-2: #a8adb5;
+  --pt-border: #434343;
+  --pt-ctx-bg: rgba(69, 113, 225, 0.12);
+  --pt-ctx-border: rgba(69, 113, 225, 0.35);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--pt-bg);
+  color: var(--pt-text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Tahoma, 'PingFang SC',
+    'Microsoft Yahei', Arial, 'Hiragino Sans GB', sans-serif;
+  /* 深色模式跟随 data-theme（useTheme 实时切换） */
+  transition: background 0.2s;
+}
+
 .main {
-  padding: 1.5rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0; /* 410px 最小宽自适应（官方 UI 规范：垂直布局） */
 }
-.main h4 {
-  font-size: calc(1.275rem + 0.3vw);
+
+/* 头部 */
+.p-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--pt-border);
 }
-.main code {
-  color: #d63384;
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+.logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--pt-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.p-title {
+  font-size: 15px;
+  font-weight: 600;
+  flex: 1;
+}
+
+/* 上下文条 */
+.ctxbar {
+  margin: 10px 12px 0;
+  background: var(--pt-ctx-bg);
+  border: 1px solid var(--pt-ctx-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--pt-text-2);
+}
+/* 执行中变灰（D10：快照提示） */
+.ctxbar-busy {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+/* 减少动态效果（D13：prefers-reduced-motion） */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
 
+// 注意：不引入 @vitejs/plugin-react（v2 与 vitest 的 preamble 注入冲突）；
+// 测试环境 JSX 由 esbuild 按 tsconfig 的 react-jsx 自动处理，无需插件
 export default defineConfig({
-  plugins: [react()],
   test: {
     environment: "jsdom",
     globals: true,

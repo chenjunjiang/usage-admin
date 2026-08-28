@@ -1,89 +1,153 @@
 import './App.css';
-import { bitable, ITableMeta } from "@lark-base-open/js-sdk";
-import { Button, Form } from '@douyinfe/semi-ui';
-import { BaseFormApi } from '@douyinfe/semi-foundation/lib/es/form/interface';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { IAttachmentField } from '@lark-base-open/js-sdk';
+import { TabPane, Tabs, Typography } from '@douyinfe/semi-ui';
+import { useTheme } from './hooks/useTheme';
+import { useTableContext } from './hooks/useTableContext';
+import { useTaskExecutor } from './hooks/useTaskExecutor';
+import { readAllBytes, writeBack, type AttachmentMeta } from './lib/attachment/io';
+import SplitPanel from './components/panels/SplitPanel';
+import MergePanel from './components/panels/MergePanel';
+import ToImagePanel from './components/panels/ToImagePanel';
+import WatermarkPanel from './components/panels/WatermarkPanel';
+import OutputBar from './components/common/OutputBar';
+import ProgressBar from './components/common/ProgressBar';
+import ResultBar from './components/common/ResultBar';
 import WorkerSmoke from './components/WorkerSmoke';
 import PocPage from './components/PocPage';
+import type { PanelTask } from './components/panels/types';
+import type { OutputFile } from './lib/pdf/split';
 
 export default function App() {
-  const [tableMetaList, setTableMetaList] = useState<ITableMeta[]>();
-  const formApi = useRef<BaseFormApi>();
-  // hash 路由（上架硬性要求，禁止 history 路由）
+  const { t } = useTranslation();
+  useTheme();
+  const ctx = useTableContext();
+  const executor = useTaskExecutor();
   const [route, setRoute] = useState(window.location.hash);
+  const [tab, setTab] = useState('split');
+  const [outputFieldId, setOutputFieldId] = useState<string | null>(null);
+  const [pageProgress, setPageProgress] = useState<{ done: number; total: number } | null>(null);
+  const taskRef = useRef<PanelTask | null>(null);
+
   useEffect(() => {
     const onHash = () => setRoute(window.location.hash);
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  const addRecord = useCallback(async ({ table: tableId }: { table: string }) => {
-    if (tableId) {
-      const table = await bitable.base.getTableById(tableId);
-      table.addRecord({
-        fields: {},
-      });
-    }
-  }, []);
-  useEffect(() => {
-    Promise.all([bitable.base.getTableMetaList(), bitable.base.getSelection()])
-      .then(([metaList, selection]) => {
-        setTableMetaList(metaList);
-        formApi.current?.setValues({ table: selection.tableId });
-      });
+
+  // 字节读取缓存（token 级）：面板 read 预热 + process 复用，避免重复下载（A2）
+  const bytesCache = useRef(new Map<string, Uint8Array>());
+  const readBytes = useCallback(
+    async (metas: AttachmentMeta[]) => {
+      const missing = metas.filter((m) => !bytesCache.current.has(m.token));
+      if (missing.length > 0 && ctx.table && ctx.inputFieldId) {
+        const field = await ctx.table.getField<IAttachmentField>(ctx.inputFieldId);
+        const fresh = await readAllBytes(field, missing);
+        for (const [tk, bytes] of fresh) bytesCache.current.set(tk, bytes);
+      }
+      return new Map(metas.map((m) => [m.token, bytesCache.current.get(m.token)!]));
+    },
+    [ctx.table, ctx.inputFieldId],
+  );
+
+  const writeFiles = useCallback(
+    async (files: OutputFile[], fieldId: string) => {
+      if (!ctx.table || !ctx.recordId) return;
+      const field = await ctx.table.getField<IAttachmentField>(fieldId);
+      await writeBack(
+        field,
+        ctx.recordId,
+        files.map((f) => new File([f.bytes.buffer as ArrayBuffer], f.name, { type: 'application/pdf' })),
+      );
+    },
+    [ctx.table, ctx.recordId],
+  );
+
+  const countExisting = useCallback(
+    async (fieldId: string) => {
+      if (!ctx.table || !ctx.recordId) return 0;
+      const field = await ctx.table.getField<IAttachmentField>(fieldId);
+      return ((await field.getValue(ctx.recordId)) ?? []).length;
+    },
+    [ctx.table, ctx.recordId],
+  );
+
+  const registerTask = useCallback((task: PanelTask | null) => {
+    taskRef.current = task;
   }, []);
 
-  if (route.startsWith('#/smoke')) {
-    return <WorkerSmoke />;
-  }
-  if (route.startsWith('#/poc')) {
-    return <PocPage />;
-  }
+  if (route.startsWith('#/smoke')) return <WorkerSmoke />;
+  if (route.startsWith('#/poc')) return <PocPage />;
+
+  const panelProps = {
+    ctx,
+    executor,
+    registerTask,
+    setPageProgress,
+    readBytes,
+    writeFiles,
+    countExisting,
+    outputFieldId,
+  };
+
+  const successText = executor.result?.ok
+    ? t('result.success', {
+        count: executor.result.files?.length ?? 0,
+        field: ctx.attachmentFields.find((f) => f.id === outputFieldId)?.name ?? '',
+      })
+    : undefined;
 
   return (
-    <main className="main">
-      <h4>
-        Edit <code>src/App.tsx</code> and save to reload
-      </h4>
-      <Form labelPosition='top' onSubmit={addRecord} getFormApi={(baseFormApi: BaseFormApi) => formApi.current = baseFormApi}>
-        <Form.Slot label="Development guide">
-          <div>
-            <a href="https://lark-technologies.larksuite.com/docx/HvCbdSzXNowzMmxWgXsuB2Ngs7d" target="_blank"
-              rel="noopener noreferrer">
-              Base Extensions Guide
-            </a>
-            、
-            <a href="https://bytedance.feishu.cn/docx/HazFdSHH9ofRGKx8424cwzLlnZc" target="_blank"
-              rel="noopener noreferrer">
-              多维表格插件开发指南
-            </a>
-          </div>
-        </Form.Slot>
-        <Form.Slot label="API">
-          <div>
-            <a href="https://lark-technologies.larksuite.com/docx/Y6IcdywRXoTYSOxKwWvuLK09sFe" target="_blank"
-              rel="noopener noreferrer">
-              Base Extensions Front-end API
-            </a>
-            、
-            <a href="https://bytedance.feishu.cn/docx/HjCEd1sPzoVnxIxF3LrcKnepnUf" target="_blank"
-              rel="noopener noreferrer">
-              多维表格插件API
-            </a>
-          </div>
-        </Form.Slot>
-        <Form.Select field='table' label='Select Table' placeholder="Please select a Table" style={{ width: '100%' }}>
-          {
-            Array.isArray(tableMetaList) && tableMetaList.map(({ name, id }) => {
-              return (
-                <Form.Select.Option key={id} value={id}>
-                  {name}
-                </Form.Select.Option>
-              );
-            })
-          }
-        </Form.Select>
-        <Button theme='solid' htmlType='submit'>Add Record</Button>
-      </Form>
+    <main className="main" style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+      <div className="p-head">
+        <div className="logo">P</div>
+        <div className="p-title">{t('app.title')}</div>
+      </div>
+
+      {/* 上下文条（D10：执行中变灰提示） */}
+      <div className={`ctxbar${executor.running ? ' ctxbar-busy' : ''}`}>
+        {executor.running
+          ? t('ctx.executing')
+          : ctx.recordId
+            ? t('ctx.targetRecord')
+            : t('ctx.noRecord')}
+        {' · '}
+        <Typography.Text size="small" type="secondary">🔒 {t('app.privacy')}</Typography.Text>
+      </div>
+
+      <Tabs type="button" activeKey={tab} onChange={setTab} style={{ flex: 'none' }}>
+        <TabPane tab={t('tab.split')} itemKey="split" />
+        <TabPane tab={t('tab.merge')} itemKey="merge" />
+        <TabPane tab={t('tab.toImage')} itemKey="toImage" />
+        <TabPane tab={t('tab.watermark')} itemKey="watermark" />
+      </Tabs>
+
+      <div style={{ flex: 1, overflowY: 'auto' }}>
+        {tab === 'split' && <SplitPanel {...panelProps} />}
+        {tab === 'merge' && <MergePanel {...panelProps} />}
+        {tab === 'toImage' && <ToImagePanel {...panelProps} />}
+        {tab === 'watermark' && <WatermarkPanel {...panelProps} />}
+      </div>
+
+      <ProgressBar progress={executor.progress} pageProgress={pageProgress} />
+      <ResultBar
+        result={executor.result}
+        successText={successText}
+        onClose={executor.clearResult}
+      />
+      <OutputBar
+        fields={ctx.attachmentFields}
+        excludeFieldId={ctx.inputFieldId}
+        outputFieldId={outputFieldId}
+        onOutputFieldChange={setOutputFieldId}
+        canExecute={taskRef.current?.canExecute ?? false}
+        disabledReason={taskRef.current?.disabledReason}
+        running={executor.running}
+        onWrite={async () => taskRef.current?.write()}
+        onDownload={async () => taskRef.current?.download()}
+        countExisting={() => countExisting(outputFieldId ?? '')}
+      />
     </main>
-  )
+  );
 }
