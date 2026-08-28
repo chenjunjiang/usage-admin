@@ -8,7 +8,9 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 /** 读取 PDF 页数（判定以执行库 pdf.js 为准，A3） */
 export async function getPdfPageCount(srcBytes: Uint8Array): Promise<number> {
-  const pdf = await pdfjs.getDocument({ data: srcBytes }).promise;
+  // getDocument 会把 ArrayBuffer transfer 给 worker（原 buffer 被 detach）——必须传拷贝，
+  // 否则调用方缓存的字节第二次使用即报 "ArrayBuffer is detached"（QA3 实测）
+  const pdf = await pdfjs.getDocument({ data: srcBytes.slice() }).promise;
   const count = pdf.numPages;
   await pdf.destroy();
   return count;
@@ -27,7 +29,8 @@ export async function pdfToImages(
   quality: ImageQuality,
   onPageDone?: (done: number, total: number) => void,
 ): Promise<OutputFile[]> {
-  const pdf = await pdfjs.getDocument({ data: srcBytes }).promise;
+  // 同上：传拷贝防 detach（同一份字节可能重复转换或先预读页数再转换）
+  const pdf = await pdfjs.getDocument({ data: srcBytes.slice() }).promise;
   const scale = getScale(quality);
   const results: OutputFile[] = [];
   const canvas = document.createElement("canvas");

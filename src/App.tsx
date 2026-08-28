@@ -16,6 +16,7 @@ import ProgressBar from './components/common/ProgressBar';
 import ResultBar from './components/common/ResultBar';
 import WorkerSmoke from './components/WorkerSmoke';
 import PocPage from './components/PocPage';
+import QaPage from './components/QaPage';
 import type { PanelTask } from './components/panels/types';
 import type { OutputFile } from './lib/pdf/split';
 
@@ -25,13 +26,28 @@ export default function App() {
   const ctx = useTableContext();
   const executor = useTaskExecutor();
   const [route, setRoute] = useState(window.location.hash);
-  const [tab, setTab] = useState('split');
+  // Tab 跟随 hash（#/merge 等，深链 + hash 路由合规）
+  const HASH_TABS = ['split', 'merge', 'toImage', 'watermark'] as const;
+  const tabFromHash = () => {
+    const h = window.location.hash.replace('#/', '');
+    return (HASH_TABS as readonly string[]).includes(h) ? h : 'split';
+  };
+  const [tab, setTabState] = useState(tabFromHash);
+  const setTab = (t: string) => {
+    setTabState(t);
+    window.location.hash = `/${t}`;
+  };
   const [outputFieldId, setOutputFieldId] = useState<string | null>(null);
   const [pageProgress, setPageProgress] = useState<{ done: number; total: number } | null>(null);
   const taskRef = useRef<PanelTask | null>(null);
 
   useEffect(() => {
-    const onHash = () => setRoute(window.location.hash);
+    const onHash = () => {
+      setRoute(window.location.hash);
+      // hash 变化同步 Tab（仅主路由）
+      const h = window.location.hash.replace('#/', '');
+      if ((['split', 'merge', 'toImage', 'watermark'] as string[]).includes(h)) setTabState(h);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -79,6 +95,7 @@ export default function App() {
 
   if (route.startsWith('#/smoke')) return <WorkerSmoke />;
   if (route.startsWith('#/poc')) return <PocPage />;
+  if (route.startsWith('#/qa')) return <QaPage />;
 
   const panelProps = {
     ctx,
