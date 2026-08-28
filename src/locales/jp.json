@@ -87,5 +87,6 @@
   "error.task.busy": "別のタスクを実行中です。完了をお待ちください",
   "error.unknown": "失敗しました：{{message}}",
   "stats.export": "診断をエクスポート",
-  "img.zipLimit": "20 ページ超はテーブルへの書き戻しを推奨（zip が大きすぎます）"
+  "img.zipLimit": "20 ページ超はテーブルへの書き戻しを推奨（zip が大きすぎます）",
+  "error.output.cellLimit": "{{count}} 件はセル上限 {{max}} 件を超えています。ダウンロードをご利用ください"
 }

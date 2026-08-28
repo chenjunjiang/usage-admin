@@ -87,5 +87,6 @@
   "error.task.busy": "A task is already running — please wait",
   "error.unknown": "Failed: {{message}}",
   "stats.export": "Export diagnostics",
-  "img.zipLimit": "Over 20 pages — write back recommended (zip too large)"
+  "img.zipLimit": "Over 20 pages — write back recommended (zip too large)",
+  "error.output.cellLimit": "{{count}} files exceed the cell limit of {{max}} — please download instead"
 }

@@ -119,3 +119,28 @@ describe("io 纯函数", () => {
     expect(e.params.message).toBe("x 故障");
   });
 });
+
+describe("writeBack 单元格附件数闸（T2-2 实测上限 100）", () => {
+  it(">100 文件抛 error.output.cellLimit，不发起 setValue", async () => {
+    const { writeBack, MAX_CELL_ATTACHMENTS } = await import("../../src/lib/attachment/io");
+    const setValue = vi.fn();
+    const field = { setValue } as never;
+    const files = Array.from({ length: MAX_CELL_ATTACHMENTS + 1 }, (_, i) => new File([""], `f${i}.pdf`));
+    try {
+      await writeBack(field, "rec1", files);
+      expect.unreachable();
+    } catch (e) {
+      expect((e as AttachmentIOError).i18nKey).toBe("error.output.cellLimit");
+    }
+    expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it("≤100 文件正常写回（File[] 一次传入）", async () => {
+    const { writeBack, MAX_CELL_ATTACHMENTS } = await import("../../src/lib/attachment/io");
+    const setValue = vi.fn().mockResolvedValue(true);
+    const field = { setValue } as never;
+    const files = Array.from({ length: MAX_CELL_ATTACHMENTS }, (_, i) => new File([""], `f${i}.pdf`));
+    await writeBack(field, "rec1", files);
+    expect(setValue).toHaveBeenCalledWith("rec1", files);
+  });
+});

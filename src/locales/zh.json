@@ -87,5 +87,6 @@
   "error.task.busy": "有任务正在执行，请等待完成",
   "error.unknown": "执行失败：{{message}}",
   "stats.export": "导出诊断",
-  "img.zipLimit": "超过 20 页建议写回表格（下载 zip 过大）"
+  "img.zipLimit": "超过 20 页建议写回表格（下载 zip 过大）",
+  "error.output.cellLimit": "输出 {{count}} 个文件超过单元格上限 {{max}} 个，请改用下载"
 }

@@ -20,6 +20,8 @@ export const MAX_FILE_BYTES = 200 * 1024 * 1024;
 export const WARN_FILE_BYTES = 50 * 1024 * 1024;
 /** 下载并发上限（E6） */
 export const DOWNLOAD_CONCURRENCY = 4;
+/** 单元格附件数上限（T2-2 实测：150 失败 code 25 / 100 成功，按 100 设计） */
+export const MAX_CELL_ATTACHMENTS = 100;
 
 export interface AttachmentMeta {
   name: string;
@@ -119,12 +121,18 @@ export async function readAllBytes(
   return results;
 }
 
-/** 写回附件字段（语义分支点：T2 PoC 确认替换/追加后在此固化，仅此一处） */
+/**
+ * 写回附件字段（T2 PoC 已确认：setValue 为替换语义，File[] 一次写回多文件）
+ * 闸：输出 >100 个文件时阻止写回（T2-2 实测上限），引导改用下载
+ */
 export async function writeBack(
   field: IAttachmentField,
   recordId: string,
   files: File[],
 ): Promise<void> {
   if (files.length === 0) return;
+  if (files.length > MAX_CELL_ATTACHMENTS) {
+    throw new AttachmentIOError("error.output.cellLimit", { count: files.length, max: MAX_CELL_ATTACHMENTS });
+  }
   await field.setValue(recordId, files.length === 1 ? files[0] : files);
 }
