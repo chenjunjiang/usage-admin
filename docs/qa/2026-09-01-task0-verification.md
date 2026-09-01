@@ -27,3 +27,9 @@
 2. FieldSelect 传值形态：文本字段 = 富文本段数组 [{type:'text',text:'...'}]（官方文档未载，实测确认）
 3. 调试 context 含 recordID/recordURL/baseURL 字段（空值）——生产可能填充，记录链接码有潜在原生通道
 4. FieldSelect supportType 运行时白名单 = Text/Number/SingleSelect/MultiSelect/DateTime/Checkbox/Url/Attachment（AutoNumber 不在列，d.ts 枚举 ≠ 运行时校验）
+
+## 调试助手 UI 端到端（2026-09-01 17:04 追加）
+
+- 表格「条码标签」附件字段成功显示 EAN-13 条形码缩略图（截图见会话留档）
+- execute 返回：code 0，4006381333931-label.png，190x161，attachment/url
+- 本地调试凭据回退机制（config.local.json 存在时生效，云端自动失效，凭据不进包）验证通过
