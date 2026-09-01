@@ -1,24 +1,35 @@
-# 飞书多维表格 PDF 工具箱插件
+# 飞书多维表格·二维码活码字段捷径
 
 产品形态: C端
-项目阶段: 0→1（2026-08-24 判定）
+项目阶段: 0→1（2026-09-01 方向切换自 PDF 工具箱，历史见 CONTEXT.md）
 
 ## 概述
 
-飞书多维表格边栏插件：PDF 操作四件套（拆分/合并/转图片/水印），纯前端零后端，免费层引流 + AI 提取付费层（后续）。背景与已验证结论见 [CONTEXT.md](CONTEXT.md)。
+飞书多维表格 FaaS 字段捷径：字段内容自动生成二维码/Code128/EAN-13 条码图片写入附件字段（活码，字段变码变），纯飞书内闭环零数据外发。背景与已验证结论见 [CONTEXT.md](CONTEXT.md)，产品定义见 [PRD.md](PRD.md)。
 
 ## 快速命令
 
-（待技术栈落地后补充）
+```bash
+cd feishu_qr_shortcut
+npm install        # 装依赖
+npm test           # vitest 单测（51 例）
+npm run typecheck  # TS 检查
+npm start          # 本地调试服务 :8080（配合「字段捷径开发助手」）
+npm run dev        # CLI 模拟 execute
+npm run pack       # 打包 output/output_*.zip（上架提交物）
+npm run oauth      # 换 user_access_token 写入 config.local.json
+npm run test:real  # 真实凭据全链路验证（需 config.local.json）
+```
 
 ## 关键约定
 
-- 纯前端实现，零数据外发（审核红线，也是卖点）
-- 官方开发指南全文存档：[docs/官方边栏插件开发指南.md](docs/官方边栏插件开发指南.md)（开发必读；要点：UI 规范 410px 垂直布局/深浅主题兼容、实时监听数据变化、批量接口、初始化配置逻辑、发布材料清单）
-- 上架要求：i18n 中/英/日三语、hash 路由、vite base:'./'、package.json output:"dist"
-- 技术栈：pdf-lib（拆分/合并/水印）+ pdf.js（转图片）；中文水印用 canvas→PNG→embedPng 方案
-- SDK：@lark-base-open/js-sdk；附件写回用 AttachmentField.setValue 直接传文件（官方指南已确认）
-- 官方模板：github.com/Lark-Base-Team/react-template
+- 技术栈：`@lark-opdev/block-basekit-server-api`（FaaS 字段捷径，Node.js+TS，跑飞书沙箱）+ qrcode + bwip-js
+- **附件闭环**（勿改回 SDK uploadAttachments，它是 action 场景专用）：手动 multipart `upload_all`（Bearer context.token）→ `batch_get_tmp_download_url` → `attachment/url` 返回
+- FieldSelect 文本字段传值 = 富文本段数组 `[{type:'text',text:'...'}]`；supportType 运行时白名单仅 8 种（无 AutoNumber）
+- 本地调试凭据回退：`config.local.json`（gitignore + 0600，只在本机生效，云端自动失效）
+- 上架：代码仓库 github.com/chenjunjiang/feishu-qr-shortcut（subtree split 推送）；材料在 `feishu_qr_shortcut/store-assets/`；表单见 CONTEXT.md
+- i18n 中/英/日三语（`src/i18n-messages.ts` 单文件 18 key）
+- 需求数据源：`多维表格插件需求收集.xlsx`（后续功能：图片批量水印/表单打印/附件管理）
 
 ## 流程
 
