@@ -1,4 +1,26 @@
-# 项目交接：飞书多维表格 PDF 工具箱插件
+# 项目交接：飞书多维表格插件（方向已切换：二维码活码字段捷径）
+
+> 2026-08-24 从 feishu_pro 主会话交接至此。新会话先读本文档。
+> **2026-09-01 方向切换**：PDF 工具箱方向废弃（需求池付费意愿弱：30 条中 13 条希望免费，近 90 天零活跃）。新方向 = 二维码活码字段捷径（PRD.md v2.0）。下方 PDF 内容保留为历史档案，勿再作为方向依据。
+
+## 当前方向（2026-09-01 起）
+
+- **产品**：二维码/条形码活码字段捷径（QR/Code128/EAN-13，字段变码变，输出真图片附件）
+- **依据**：需求板二维码簇 34 条，付费意愿远优于 PDF（非免费 24/34）；竞品全部未完成附件闭环
+- **SPEC/Plan**：docs/specs/2026-08-31-qr-shortcut-v1.md、docs/plans/2026-08-31-qr-shortcut-v1.md
+- **代码**：feishu_qr_shortcut/（FaaS 字段捷径，@lark-opdev/block-basekit-server-api）
+- **状态**：代码完成，单测 51/51，真实凭据全链路三码型验证通过（docs/qa/2026-09-01-task0-verification.md），output.zip 已打包。待办：上架材料 + 提交捷径插件表单
+- **关键技术结论**（勿再重复验证）：
+  1. 附件闭环 = 手动 multipart upload_all（Bearer context.token）-> batch_get_tmp_download_url -> attachment/url 返回。SDK uploadAttachments 是 action 场景专用，字段捷径不可用
+  2. FieldSelect 文本字段传值 = 富文本段数组 [{type:'text',text:'...'}]
+  3. FieldSelect supportType 运行时白名单仅 8 种（Text/Number/SingleSelect/MultiSelect/DateTime/Checkbox/Url/Attachment），AutoNumber 不在列
+  4. 调试模式 context 无凭据（disableCredential），上传只能真实凭据或云端验证；context 含 recordID/recordURL（调式空值，生产待验）
+  5. 自建应用 cli_aa1c350f8e78dbb6（二维码捷径测试）已建，凭据在 feishu_qr_shortcut/config.local.json（gitignore，0600）
+
+---
+
+# 历史档案：PDF 工具箱（2026-08-24 交接，方向已废弃）
+
 
 > 2026-08-24 从 feishu_pro 主会话交接至此。新会话先读本文档。
 

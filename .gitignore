@@ -8,3 +8,6 @@ openspec/
 node_modules/
 # 系统垃圾
 .DS_Store
+feishu_qr_shortcut/config.local.json
+feishu_qr_shortcut/output/
+feishu_qr_shortcut/node_modules/
