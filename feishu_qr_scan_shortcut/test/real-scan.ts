@@ -89,6 +89,7 @@ async function main() {
 
   let existingAtt: any[] | null = null;
   let existingField = '';
+  let createdRecordId: string | null = null;
   if (attField) {
     // 造一条带附件的记录：上传 QR -> 写记录（用户操作「上传图片到附件字段」的 API 等价）
     const qrBuf = await QRCode.toBuffer('existing-att-roundtrip', { width: 400 });
@@ -104,6 +105,7 @@ async function main() {
         },
       );
       const createJson = (await createRes.json()) as Record<string, any>;
+      createdRecordId = createJson?.data?.record?.record_id ?? null;
       check('写入附件记录', createJson.code === 0, createJson.code === 0 ? '' : JSON.stringify(createJson).slice(0, 200));
     }
     // 读回记录
@@ -161,6 +163,16 @@ async function main() {
       context,
     );
     check(`${label} execute 识别`, r.code === 0 && r.data === expectText, `返回: ${JSON.stringify(r.data)?.slice(0, 80)}`);
+  }
+
+  // ---- 清理：删除 A 组造的记录（原则 20 测试后清状态；需 base:record:delete scope）----
+  if (createdRecordId) {
+    const del = await fetch(
+      `https://open.feishu.cn/open-apis/bitable/v1/apps/${cfg.baseAppToken}/tables/${cfg.tableId}/records/batch_delete`,
+      { method: 'POST', headers: { ...authHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ records: [createdRecordId] }) },
+    );
+    const delJson = (await del.json()) as Record<string, any>;
+    check('清理测试记录', delJson.code === 0, delJson.code === 0 ? createdRecordId : JSON.stringify(delJson).slice(0, 150));
   }
 
   console.log(`\n========== 结果: ${pass} 通过 / ${fail} 失败 ==========`);
