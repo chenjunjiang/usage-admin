@@ -1,0 +1,36 @@
+{
+  "name": "feishu-qr-scan-shortcut",
+  "version": "1.0.0",
+  "description": "飞书多维表格字段捷径：附件图片识别二维码/条形码内容回写文本字段",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "block-basekit-cli start:field",
+    "build": "block-basekit-cli build:field",
+    "pack": "block-basekit-cli pack:field",
+    "dev": "block-basekit-cli dev:field",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:real": "ts-node test/real-scan.ts"
+  },
+  "engines": {
+    "node": "^14 || ^16 || ^18 || ^20 || ^22 || ^24"
+  },
+  "dependencies": {
+    "@lark-opdev/block-basekit-server-api": "1.0.6",
+    "@zxing/library": "0.21.3",
+    "jpeg-js": "0.4.4",
+    "jsqr": "1.4.0",
+    "pngjs": "6.0.0"
+  },
+  "devDependencies": {
+    "@lark-opdev/block-basekit-cli": "1.0.5",
+    "@types/jpeg-js": "^0.3.7",
+    "@types/node": "^18.0.0",
+    "@types/pngjs": "^6.0.5",
+    "bwip-js": "4.11.4",
+    "qrcode": "1.5.4",
+    "ts-node": "^10.9.2",
+    "typescript": "^4.9.5",
+    "vitest": "^1.6.1"
+  }
+}
