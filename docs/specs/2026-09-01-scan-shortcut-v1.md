@@ -159,13 +159,13 @@ basekit.addField({
 | 沙箱冒烟 | 打包产物在 Node 14 + 无 document/ImageData/Canvas 环境 import 并跑通解码 | +1 |
 | 真实链路 | test:real：生成器三码型 + 真实表格既有附件 execute 级下载 + 手机拍摄 JPEG（QR/Code128/EAN-13） | 6 项 |
 
-## Task 0（云端/生产未验证项，实施第一步探针闭环）
+## Task 0（云端/生产未验证项；2026-09-02 实测状态更新）
 
-1. 生产 execute 内 `drive/v1/medias/{attachmentToken}/download` + Bearer context.token 真实下载既有附件（200/401/403/404 行为留证）
-2. 沙箱 Node 14.16 下 pngjs@6/jpeg-js/jsqr/@zxing/library@0.21.3 打包产物可 import 可解码（冒烟）
-3. tmp_url 在生产 FieldSelect 传值中是否存在（不存在则 fallback 路径必须 100% 覆盖）
-4. `field.t` 是否翻译 option label：不支持则 codeType 三个选项回退中文硬编码（与已上架生成包一致）
-5. 生产 `context.fetch` 的 `Response.body` 流式能力（资源防线门控）：可流式 → 累计 >10MB 立即中止；不可流式 → 对缺失/非法 Content-Length 的响应失败关闭（拒收）
+1. ✅ **已验证**：生产 execute 内 `drive/v1/medias/{attachmentToken}/download` + Bearer 真实下载并识别（test:real A 组 11/11，2026-09-02 留证）
+2. ⏳ 沙箱 Node 14.16 冒烟：本地静态兼容证据已留（构建产物 + 四依赖 dist 零 ES2021+ 语法、engines 全兼容 Node 14）；云端运行时冒烟待上架后验证（与生成包同口径）
+3. ⏳ tmp_url：API list-records 附件对象实测含 `tmp_url`（keys: file_token,name,size,tmp_url,type,url）；FieldSelect 生产传值形态待上架后验证（fallback 路径已 100% 覆盖兜底）
+4. ⏳ `field.t` 是否翻译 option label：待调试助手验证；不支持则回退中文硬编码（与已上架生成包一致）
+5. ⏳ 生产 `context.fetch` 流式能力：本地 undici 实测 `ReadableStream`+`getReader`（流式中止路径可用）；生产形态待调试助手/上架验证，不可流式则缺失 Content-Length 失败关闭
 
 ## Rollback Plan
 
