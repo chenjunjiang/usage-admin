@@ -1,7 +1,7 @@
-# SPEC：飞书多维表格·打印台边栏插件（v1）
+# SPEC：飞书多维表格·打印台边栏插件（v1.2）
 
-> 状态：草案（Phase 4 review 中）
-> 日期：2026-09-02
+> 状态：**门控通过**（codex 3 轮评分 5 → 6 → **7**，≥7 达标；放行条件 4 P1 + 4 P2 已全部写回 SPEC，见各节标注）
+> 日期：2026-09-02（v1.2 修订 2026-09-02）
 > 上游：PRD.md 候选簇第 2 项 + 生成捷径 PRD P0「标签排版下载」+ 系列前三包（生成/识别/水印）
 > 形态：**多维表格边栏插件**（block SDK，系列首个非 FaaS 形态——用户已拍板）
 
@@ -9,7 +9,7 @@
 
 ## Context
 
-记录要变成纸：二维码标签贴实物（生成包 P0 配套，"生成图片必须可打印否则贴不了实物"）、出库单/报名表套打、排版图存档。官方「排版打印」覆盖部分场景，但需求池证实五条缝隙（2026-09-02 查证）：
+记录要变成纸：二维码标签贴实物（生成包 P0 配套）、出库单/报名表套打、排版图存档。官方「排版打印」覆盖部分场景，但需求池证实五条缝隙（2026-09-02 查证）：
 
 | 缝隙 | 需求原话证据 | +1 |
 |---|---|---|
@@ -19,153 +19,205 @@
 | 排版→图片存附件列官方无 | rec3nJqZfV | 6 |
 | 模板不持久（每次重进重设计） | rec27oZD4GIJ0x（2026-05） | 2 |
 
-**范围（用户已拍板 A+B+C 全做）**：A. 标签批量排版打印（选中多行 → 网格排版 → PDF/打印）；B. Word 模板套打（上传 docx 模板 → 按记录填充 → 下载/打印）；C. 排版→图片写回附件列。
+**范围（用户已拍板 A+B+C 全做）**：A. 标签批量排版打印；B. Word 模板套打；C. 排版→图片写回附件列。
 
 ## Verified Current State（证据链，2026-09-02 查证）
 
 | 事实 | 证据 |
 |---|---|
-| 字段捷径 formItems 仅 6 种组件（SingleSelect/Input/Radio/FieldSelect/MultipleSelect/TableSelect），**无文件上传组件**——Word 模板上传在 FaaS 形态不可行 | server-api dist/index.d.ts:528 |
-| 边栏插件支持**多记录选择**：`view.getSelectedRecordIdList() -> string[]` | 官方 js-sdk 文档 /api/view/grid |
-| 边栏插件**附件写回直传 File**：`attachmentField.setValue(recordId, file)`——浏览器原生，无需手动 multipart/token（比 FaaS 附件闭环简单一个量级） | 官方 js-sdk 文档 /api/field/attachment |
-| 边栏插件**附件读取**：`attachmentField.getValue(recordId) -> IOpenAttachment[]`（含 token/name/size/type）；`getAttachmentUrls(recordId) -> string[]`（10 分钟临时 URL） | 官方 js-sdk 文档 /api/field/attachment |
-| **上架链路：GitHub 仓库 -> Replit 导入托管 -> Replit publish -> 填上架表单**（插件 URL 形态 replit_xxx，与官方「排版打印」一致）——与 FaaS 包 zip 上传完全不同 | 官方 js-sdk 文档 /start/release + 用户提供的官方插件链接 |
-| 本地开发：fork 官方模板仓库，`npm run start` 后把 URL 粘贴到多维表格「扩展脚本」加载调试 | 官方 js-sdk 文档 /start/env |
-| 边栏插件 = 浏览器 iframe Web 应用：**DOM/Canvas/字体/打印全部浏览器原生**，无 FaaS 的 Node 14/无 Canvas/沙箱超时/base64 字体全部约束 | 官方 js-sdk 文档 |
-| 数据合规：全部计算在浏览器内，模板与记录数据不出飞书（Replit 仅托管静态页面） | 架构决策 |
-| Word 高保真转 PDF 客户端无轻量方案（LibreOffice wasm ~100MB 不可行）；**docxtemplater 填模板出 .docx 成熟**（纯 JS） | 库调研 |
-| 浏览器「打印 -> 另存为 PDF」是零依赖 PDF 通道；jsPDF + html2canvas 可直出 PDF（图片型） | 库调研 |
+| 字段捷径 formItems 仅 6 种组件，**无文件上传组件**——Word 模板上传在 FaaS 形态不可行 | server-api dist/index.d.ts:528 |
+| 边栏插件支持**多记录选择**：`view.getSelectedRecordIdList() -> string[]`（返回顺序暂按视图顺序使用，**待 Task 0.3 验证**） | 官方 js-sdk 文档 /api/view/grid |
+| 边栏插件**附件写回直传 File**：`attachmentField.setValue(recordId, file)`；**对现有多附件是覆盖还是追加未验证，列 Task 0** | 官方 js-sdk 文档 /api/field/attachment |
+| 边栏插件**附件读取**：`getValue -> IOpenAttachment[]`（token/name/size/type）；`getAttachmentUrls -> string[]`（**10 分钟临时 URL**） | 官方 js-sdk 文档 /api/field/attachment |
+| **上架链路：GitHub 仓库 -> Replit 导入 -> publish（审核用 URL）-> 上架表单**；官方指南写明**发布后由官方托管部署**——Replit 是开发/审核通道，生产托管为官方（Task 0 核实） | 官方 js-sdk 文档 /start/release |
+| 边栏插件 = 浏览器 iframe Web 应用：DOM/Canvas/字体/打印全部浏览器原生 | 官方 js-sdk 文档 |
+| **`window.print()` 在飞书 iframe 中行为未验证**（sandbox/用户手势/桌面端差异）——Task 0 阻断门槛 | codex 门控指出 |
+| **iframe 内 localStorage 可能被分区/禁用/清理**（第三方存储策略）——需降级方案 | codex 门控指出 |
+| Word 高保真转 PDF 客户端无轻量方案；docxtemplater 填模板出 .docx 成熟（纯 JS） | 库调研 |
+| **docxtemplater 官方占位解析 API 可处理 Word 跨 run 拆分**（禁正则提取 XML） | docxtemplater 文档 |
+| 临时附件 URL 用于 Canvas 导出存在 **CORS 污染风险**（能显示 ≠ 能导出）——Task 0 验证 | codex 门控指出 |
 
 ## Proposed Change
 
-新建独立仓库 `feishu-print-dock`（边栏插件「打印台」，Replit 托管上架）。React + `@lark-base-open/js-sdk`，fork 官方插件模板。三功能共享一个排版引擎与记录读取层：
+新建独立仓库 `feishu-print-dock`（边栏插件「打印台」）。React + `@lark-base-open/js-sdk` + Vite，fork 官方插件模板。**依赖全部 npm 内嵌，禁 CDN/外链/遥测**（隐私承诺见下）。
 
-```
-选中记录（getSelectedRecordIdList / 视图全量）
-  -> 读取字段值与附件（getValue / getAttachmentUrls）
-  -> 排版引擎（HTML/CSS @page A4，浏览器原生字体）
-  -> 三出口：浏览器打印（另存 PDF）/ jsPDF 直出下载 / attachmentField.setValue 写回附件列
-```
+**隐私口径（codex 修正，替代"数据不出飞书"过度表述）**：记录与模板内容**不主动上传**任何服务器（全部计算在浏览器内）；仅加载静态页面时托管方可见 IP/UA/Referer 元数据；网络白名单 = 托管域 + feishu 域名，验收用浏览器 Network 面板全量核对。
 
 **MVP 范围**：
-- A. 标签排版打印：选标签附件字段（生成包产物）+ 标题文字字段 → 网格（行×列可调，A4）→ 打印/下载 PDF
-- B. Word 套打：上传 .docx 模板（`{字段名}` 占位）→ 每条记录出一份填好的 .docx（批量 zip 下载）+ 在线预览 → 浏览器打印转 PDF；**直接 PDF 输出 v2**（诚实标注：客户端无高保真 docx→PDF 轻量方案）
-- C. 排版→附件：A/B 的排版结果一键写回当前记录附件字段（setValue 直传 File）
-- 模板持久化：排版配置存 `localStorage`（baseId 维度），重进不丢（rec27oZD4GIJ0x 诉求）
+- A. 标签排版打印：选标签附件字段 + 标题文字字段 → 网格（行×列可调，A4）→ 打印/下载 PDF
+- B. Word 套打：上传 .docx 模板（`{字段名}` 文本占位）→ **批量填好 .docx（zip 下载）+ 单条预览打印**；**批量 PDF/批量打印 v2**（合并文档，诚实标注）
+- C. 排版→附件：**每条记录写回该条的单件排版产物**（A = 该记录单标签图；B = 该记录套打渲染图），不写整页副本
+- 持久化：**配置（localStorage）+ DOCX 模板文件（IndexedDB）双持久**（rec27oZD4GIJ0x 诉求；localStorage 5MB 配额放不下 10MB 模板）
 
 ### Implementation Details
 
 **仓库与工程**：
-- `feishu-print-dock/`（新 GitHub 仓库，Replit 导入源）；Vite + React + TS + vitest
-- 纯静态构建（`npm run build` -> dist），Replit 托管即静态服务
-- 排版引擎 `src/engine/` 纯函数/纯组件（可单测）：grid 计算、字段映射、模板占位解析
-- i18n：zh-CN 优先（界面文案），en/ja 预留结构
+- `feishu-print-dock/`（新 GitHub 仓库，Replit 导入源；**GitHub 仓库为代码真源，托管可迁移**）
+- Vite + React + TS + vitest；上架门控加：依赖许可证审计 + 包体积预算（首屏 gzip < 2MB）+ 大计算移 Web Worker 策略
+- **官方静态托管契约**（docs/官方边栏插件开发指南.md 硬要求）：`package.json.output="dist"`、dist 提交入仓库（从 .gitignore 移除）、Vite `base:'./'` 相对路径、**hash 路由（禁 history）**
+- **i18n 上架硬要求**：i18next + `locales/zh|en|jp.json` 三语全量（指南明示市场插件必须，审核阻断项）
+- **设计规范**（指南硬要求）：垂直布局适配侧栏宽度拖拽；`useTheme` hook（bridge.getTheme + onThemeChange）浅深主题；UIBuilder 优先、自定义样式符合 Base 开放设计规范
+- **变化监听**（指南硬要求）：base/table/view/field/record/selection 变化即时响应（切表后旧字段配置失效重校验 + 明确提示，禁继续使用旧配置）；初始化无法获取数据结构时给出引导提示
+- 批量数据操作走批量接口（getRecords/setRecords，指南性能要求）
+- 排版引擎 `src/engine/` 纯函数（可单测）：grid 计算、占位解析、字段序列化
 
 **A. 标签排版**：
 ```ts
-// 1. selection = await bitable.base.getSelection()；view = grid view
-//    recordIds = await view.getSelectedRecordIdList()；空选择 -> 提示「请先选择记录」
-// 2. 表单：标签图片字段（附件）、标题字段（文本，可选）、网格行×列（默认 4×8）、
-//    页边距档位、每标签边框开关
-// 3. 读取：attachmentField.getAttachmentUrls(recordId) -> <img> 排版
-// 4. 排版：CSS grid @page A4 210×297mm，标签 = 图片 + 标题行
-// 5. 出口：window.print()（浏览器打印/另存 PDF）；jsPDF 直出（html2canvas 逐页 raster，下载）
+// 1. recordIds = await view.getSelectedRecordIdList()（暂按返回顺序，待 Task 0.3 验证）；
+//    空选择 -> 显式提示「请先选择记录」（锁：无「视图全量」入口）；
+//    >200 条 -> 阻止执行 + 提示分批（不静默截断）
+// 2. 表单：标签图片字段（附件，多附件取第 0 个并 UI 注明）、标题字段（可选）、
+//    网格行×列（默认 4×8）、页边距档位、边框开关；前 5 条预览确认顺序
+// 3. 附件 URL 策略（codex 修正 10 分钟时效）：按页即时获取（不一次性全取），
+//    记录获取时间戳，<img> 加载或绘制 401/403 时按 recordId 重取一次；
+//    ObjectURL 用完即 revokeObjectURL
+// 4. 排版：CSS grid @page A4（mm 为布局真源；px 换算仅用于 raster 出口，分页舍入误差处理）
+// 5. 出口：
+//    a. window.print()（Task 0 阻断门槛：飞书桌面端 + Chrome 验证触发/@page/背景图；
+//       失败备选 = 新 tab 打开排版页打印）
+//    b. jsPDF 直出（图片型 PDF，UI 明示文字不可选）：
+//       html2canvas scale = 150/96 ≈ 1.5625（目标画布锁 1240×1754px = A4@150dpi，
+//       禁「scale=2≈150dpi」错误换算；断言 PDF 页面物理尺寸 210×297mm），
+//       单页 ≤16M px，按页渲染即释放，
+//       输出 >50MB 预估超限 -> 提示分批
+// 输入图片格式白名单：PNG/JPEG/WebP；HEIC/SVG/GIF 不支持显式提示；EXIF 旋转浏览器 <img> 原生处理
 ```
 
 **B. Word 套打**：
 ```ts
-// 1. <input type=file accept=.docx> 上传模板（浏览器原生，无平台组件依赖）
-// 2. docxtemplater + pizzip 解析 {字段名} 占位 -> 占位清单展示（用户核对映射）
-// 3. 逐记录填充：每条记录 -> 一份 .docx（ pizzip 打包批量 zip 下载）
-// 4. 预览：docx-preview 渲染首条记录到页面 -> window.print() 转 PDF
-// 5. 占位字段不存在于当前表 -> 红色标注 + 禁止执行（配置错误显式化）
+// 1. <input type=file accept=.docx>（≤10MB）；zip bomb 防线（顺序锁：
+//    **先读 ZIP central directory 预检**（文件数 ≤1000 / 声明解压总大小 ≤100MB /
+//    单文件 ≤50MB / 压缩比 ≤100:1），不合格直接拒绝不进入解压——但声明值不可信，
+//    **解压期间按实际输出字节实时硬限流**（累计 >100MB 立即终止 Worker）；
+//    受限工作集内解析全部 .rels，拒绝任何 `TargetMode="External"` 资源；
+//    解析移 Web Worker（10s 超时 terminate）；批量生成逐条写 zip 即释放 docx 缓冲，
+//    累计工作集 ≤200MB）
+// 2. 占位解析：**docxtemplater 官方解析 API**（处理 Word 跨 run 拆分；禁正则）；
+//    覆盖：页眉页脚/表格单元格/重复标签/相邻标签/转义字符/非法模板（显式报错）
+// 3. 占位 -> 字段映射清单：占位字段不存在 -> 红色标注 + 执行禁用
+// 4. 批量 ≤50 条/批；逐记录填充出 .docx -> zip 下载（输出 zip ≤200MB 预估超限拒绝）
+// 5. 预览：docx-preview 渲染单条（可选记录切换）-> window.print() 转 PDF
+// 6. 模板文件存 IndexedDB（刷新后免重传）；配置（映射/选项）存 localStorage
+// 字段值序列化（codex 修正，防 [object Object]）：v1 白名单 =
+//    Text/Number/SingleSelect/DateTime/Checkbox/Url/AutoNumber；
+//    优先 SDK 显示值 API，否则按类型格式化（DateTime -> 本地日期、Checkbox -> 是/否、
+//    SingleSelect -> 选项文本、数组 -> 逗号连接）；其他类型显式「暂不支持」标注；时区 = 浏览器本地
 ```
 
 **C. 排版→附件**：
 ```ts
-// A/B 排版结果（Canvas/HTML -> html2canvas -> Blob -> File）
-// attachmentField.setValue(recordId, file) 直传写回；
-// 多记录模式：逐记录写回（进度条 + 失败重试一次 + 结果清单）
-// 写回目标字段不存在/类型错 -> 显式报错，不静默
+// 粒度锁（codex 两轮修正）：每条记录写回该条单件产物，不写整页副本——
+//    A=该记录单标签图；B=该条套打渲染图（多页 docx -> **每页一张图**，
+//    命名 `${标题}-套打-p{N}.png`，页数 >5 截断 + 提示）；
+//    **多页写回 API 契约（Task 0.2 实测后定稿）**：setValue 支持 File[] 原子多附件 ->
+//    两语义均一组原子写；仅支持单 File -> 覆盖语义下逐页写会只剩末页，
+//    改锁「多页合并竖排长图一张」；追加语义下逐页写（每页一附件）
+// ≤50 条/批，串行流水线（读 -> 渲 -> 传 -> 释放，并发=1），可取消；
+// 断点续传：记录已完成 recordId 集，重试只补失败项
+// setValue 覆盖语义（Task 0.2 验证）：**以 Task 0.2 决策表为唯一规则**
+//    （含非本插件附件 -> 弹窗确认；纯本插件产物 -> 直接覆盖/按名删旧写新）；
+//    幂等：同 recordId 同文件名重试前按 name 匹配替换，禁重复文件
+// 命名：标题 = 表主字段值；空 -> recordId 短码；重名 -> 后缀(2)；Unicode 保留、ZIP 路径 sanitize
+// 任务前校验：表/字段/记录存在性 + 选择集未变；任务中删除/切换 -> 失败项列入结果清单
 ```
 
 **关键实现约束**：
-- 选中记录数上限：200 条/批（超出截断 + 提示；排版/写回时长与浏览器内存防线）
-- 附件 URL 10 分钟时效：批量排版前一次性获取，长任务中过期则按 recordId 重取
-- jsPDF 直出为**图片型 PDF**（html2canvas raster），文字不可选——UI 明示；可检索 PDF 走浏览器打印通道
-- docx 模板大小 ≤ 10MB；占位符仅支持 `{字段名}` 文本替换（图片/表格/循环占位 v2）
-- 写回附件命名：`${记录标题}-label.png` / `${记录标题}-套打.png`（sanitize 复用系列惯例）
+- 每功能独立批量上限：A ≤200 条、B ≤50 条、C ≤50 条（按资源模型分列，超限阻止执行不截断）
+- jsPDF 预算：scale=2 / 单页 ≤16M px / 按页释放 / 输出 ≤50MB / 超限预估提示
+- docx 模板 ≤10MB + zip bomb 解压预算（上）
+- 持久化键空间锁：`baseId + tableId` 维度隔离；B 的字段映射按**模板内容哈希**维度存；schema version 字段 + 迁移策略；跨表切换读取错误映射属功能性 bug（变化监听见工程段）
+- 模板/配置持久化降级：localStorage/IndexedDB 不可用（隐私模式/分区存储）-> 内存态 + 横幅提示「配置不会被保存」+ 配置导入导出 JSON 兜底
+- **最终产物硬校验**：PDF/ZIP 生成后读 Blob 实际字节数，超限（50MB/200MB）拒绝并释放（不止预估）
+- 全部出口 UI 明示技术口径（图片型 PDF 文字不可选、B 批量打印 v2）
 
 ## Acceptance Criteria
 
-1. 插件在测试表加载（扩展脚本 URL 方式），三个功能入口可用
-2. A：选中 6 条含二维码标签的记录 → 4×? 网格 A4 排版 → 浏览器打印预览可见全部标签（截图）；jsPDF 直出下载打开内容一致
-3. A：空选择 → 显式提示「请先选择记录」，不报错不白屏
-4. A：标签图 QR 在排版产物中可被 jsQR 解出（打印质量回环，单测/组件测）
-5. B：上传含 `{姓名}{订单编号}` 占位的 docx → 占位清单正确解析 → 3 条记录出 3 份填充 docx，内容逐字段正确（解压 XML 断言）
-6. B：占位字段不存在 → 红色标注 + 执行按钮禁用
-7. B：docx-preview 预览渲染首条记录 → 浏览器打印转 PDF 人工目检通过
-8. C：排版结果写回附件字段 → 记录附件列出现排版图，可打开（setValue 直传验证）
-9. C：多记录写回（10 条）→ 全部成功 + 结果清单；中途断网失败项标注可重试
-10. 模板持久化：配置刷新后不丢（localStorage，baseId 维度）
-11. 选中 >200 条 → 截断提示且只处理前 200
+1. 插件在测试表加载（扩展脚本 URL 方式），三功能入口可用；**个人版可安装**（Task 0.1）
+2. A：选中 20 条含二维码标签的记录 → 4×4 网格（每页 16）→ 打印预览：页数=2、无溢出、标题完整（截图）；jsPDF 直出页数=2、页面物理尺寸 210×297mm、单页 1240×1754px（150dpi）、总大小 ≤50MB（页数/尺寸/图数断言）
+3. A：空选择 → 显式提示；>200 条 → 阻止执行 + 分批提示
+4. A：最终 jsPDF 产物按 150dpi 重渲染后 jsQR 回扫通过；人工打印最小标签样张扫码通过（留证）
+5. B：上传含 `{姓名}{订单编号}` 占位 docx → 占位清单正确（含跨 run 场景）→ 3 条记录出 3 份 docx，解压 XML 逐字段断言 + **Word/WPS 打开无修复提示**（人工）
+6. B：占位字段不存在 → 红色标注 + 执行禁用；非法/损坏 docx → 显式报错不卡死（zip bomb 预算触发用例）
+7. B：预览单条 → 打印转 PDF 人工目检（页边距/字体/无截断）；批量打印出口 v1 不存在（UI 无此按钮）
+8. C：10 条写回 → 全部成功 + 结果清单 + 附件列可打开；中途断网 → 失败项标注可断点重试，无重复文件
+9. C：覆盖语义实测留证（Task 0.2）；决策表两场景分别断言——含用户附件记录弹窗确认、纯插件产物记录直接覆盖；同文件名重试按名替换
+10. 持久化：配置 + DOCX 模板刷新后不丢；存储禁用场景横幅提示 + 导入导出 JSON 可用
+10a. C 多页写回：2 页模板写回得 p1/p2 两附件；6 页仅写前 5 页 + 明确提示；重试无重复；File[] 原子/单 File 长图/追加逐页三种契约形态分别断言（依 Task 0.2 实测）
+11. 隐私验收：Network 面板全量核对——业务操作期间除**精确 origin 白名单**外零请求（截图）；白名单逐 origin 入库（含托管域、open.feishu.cn、base-api.larksuite.com 等，Task 0.1 产出，飞书/Lark 支持边界锁定）；产物注入 CSP `connect-src` 同一份白名单（平台允许 meta CSP 时）；**CSP 配置与 Network 验收共用同一真源文件**；官方硬规「禁止将多维表格数据向外部发送」逐条对照
 12. 全部组件测试通过（vitest，0 skip）；真实表格三功能 UI 端到端截图留证
 
 ## Testing Plan
 
 | 层 | 内容 | 数量 |
 |---|---|---|
-| 组件/单测 | 排版引擎：grid 计算（行列/边距/A4 换算 mm->px）/ 超页分页 | +6 |
-| 组件/单测 | 模板占位解析：{字段名} 提取 / 缺失字段标注 / 特殊字符 | +5 |
-| 组件/单测 | 字段映射：记录值 -> 占位填充（文本/数字/日期/空值） | +4 |
-| 组件/单测 | 标签排版 QR 可解回环（排版 raster -> jsQR） | +2 |
-| 组件/单测 | 配置持久化：localStorage 读写 / baseId 隔离 / 损坏配置回退默认 | +3 |
-| 组件/单测 | 选中数上限截断 / 空选择提示 / 写回命名 sanitize | +3 |
-| UI 端到端 | 真实表格：A 打印预览 + jsPDF 下载 / B 套打+预览打印 / C 写回附件，三功能截图 | 3 项 |
+| 单测 | 排版引擎：grid 计算（行列/边距/mm 真源/分页舍入） | +6 |
+| 单测 | 占位解析：跨 run/页眉页脚/表格单元格/重复标签/相邻标签/转义/非法模板 | +7 |
+| 单测 | 字段序列化：白名单 7 类型 + 数组连接 + 空值 + 不支持类型标注 | +6 |
+| 单测 | 持久化：localStorage/IndexedDB 读写 / 禁用降级内存态 / schema 迁移 / 导入导出 | +5 |
+| 单测 | 批量防线：A/B/C 上限阻止 / zip 输出预估 / jsPDF 页释放与体积预算 | +5 |
+| 单测 | 写回幂等：同名替换 / 断点 recordId 集 / 重试无重复 | +3 |
+| 单测 | URL 时效：按页获取 / 401 重取一次 / ObjectURL revoke | +3 |
+| 单测 | 文件名：空标题/重名/Unicode/路径 sanitize | +3 |
+| 组件 | 标签排版 raster -> jsQR 回扫；最终 PDF 150dpi 重渲染回扫 | +2 |
+| 单测 | 持久化键空间：baseId+tableId 隔离 / 模板哈希维度 / 跨表不错读 | +3 |
+| 单测 | 最终产物硬校验：Blob 字节数超限拒绝 + 释放 | +2 |
+| 组件 | 主题切换（浅/深）/ 侧栏宽度自适应 / 选择集与表变化响应 | +4 |
+| UI 端到端 | 真实表格三功能 + 打印兼容（桌面端+Chrome）+ Network 隐私核对 + i18n 三语切换 + 排序/筛选后顺序 | 7 项 |
 
-## Task 0（未验证项，实施第一步闭环）
+## Task 0（未验证项，实施第一步闭环；1/2/4/5 为阻断门槛）
 
-1. **Replit 上架链路全通**：GitHub 仓库 -> Replit 导入 -> publish -> 插件 URL 在测试表可装（含个人版可装性验证——官方排版打印个人版装不上是我们的缝）
-2. js-sdk 实测：getSelectedRecordIdList 返回形态 / getAttachmentUrls 时效 / setValue File 直传（类型/大小限制）
-3. 官方模板 fork 跑通本地调试（扩展脚本 URL 加载）
-4. docxtemplater/docx-preview/jsPDF/html2canvas 在插件 CSP/iframe 环境可用性（外链 CDN 禁用则全部 npm 内嵌）
-5. 上架表单与 FaaS 包差异（材料清单/审核口径）
+1. **Replit/官方托管链路**：GitHub -> Replit -> publish -> 测试表可装（**含个人版可装性**）；核实上架后生产托管方（官方托管部署 vs Replit 常驻）；休眠/冷启动/迁移路径
+2. **setValue 覆盖语义 + 写回决策表**（实测后按表执行）：
+   - 覆盖语义：先读现有附件 -> 含非本插件产物（命名前缀非 label/套打）-> 弹窗确认「将替换现有附件」；纯本插件产物 -> 直接覆盖（天然幂等）
+   - 追加语义：有删除附件 API -> 按 name 匹配删旧写新；无删除 API -> 文件名带内容哈希 6 位后缀（同名不再产生）+ 清单标注
+   - 决策不可实现时的降级：写回前全量列出现有附件名给用户确认
+   另测：附件删除 API 存在性 + 文件数/大小限制 + **setValue File[] 多附件原子写能力**（多页写回契约定稿依据）
+3. js-sdk 实测：**getSelectedRecordIdList 返回顺序是否为视图顺序（假设，非事实）** / getAttachmentUrls 时效与 401 行为 / 任务中删除记录行为 / 排序与筛选后顺序一致性
+4. **临时附件 URL 的 Canvas 链路（阻断门槛）**：图片一律走 `fetch -> 校验状态码 -> Blob -> ObjectURL -> img/canvas`（可拿 401/403，<img> error 事件拿不到状态码）+ crossOrigin 验证 + canvas.toBlob 导出 + 过期重取；CORS 不通过的处置锁：A 的 jsPDF 出口降级为提示浏览器打印通道；
+   **C 写回不得用打印替代——CORS 不通则 C 功能暂缓上线、回退范围（A/B 保留）**，
+   待平台链路可用后开启（功能开关 + UI 隐藏 C 入口）
+5. **window.print 在飞书 iframe（阻断门槛）**：桌面端 + Chrome 触发/@page/背景图；新 tab 备选独立验收（popup 手势限制/样式图片加载完成后再触发打印/临时 URL 过期行为）
+6. 存储可用性：localStorage/IndexedDB 在 iframe（含隐私模式/分区存储）桌面端+浏览器端
+7. 依赖 CSP：docxtemplater/docx-preview/jsPDF/html2canvas npm 内嵌后在插件 iframe 可用（无外链需求）
 
 ## Rollback Plan
 
-纯新增独立仓库，不影响系列三包。上架后问题：Replit 下架版本即可；localStorage 配置无服务端状态。
+纯新增独立仓库，不影响系列三包。上架后问题：下架版本即可；本地存储无服务端状态。代码真源在 GitHub，托管可迁移。
 
 ## Effort Estimate
 
-- 模板 fork + 本地调试 + Replit 链路（Task 0.1/0.3）：1 天
-- 记录读取层 + 排版引擎（grid/A4/分页）：1 天
-- A 标签排版 + 打印/PDF 双出口：1 天
-- B Word 套打（上传/占位/填充/预览/zip）：1.5 天
-- C 排版写回 + 持久化 + 防线：0.5 天
-- 组件测试 + UI 端到端：0.5 天
-- 上架材料 + 表单：0.5 天
-- 合计 ~6 天（CC 执行 1-2 天，含新栈趟路）
+- 模板 fork + Task 0 阻断门槛（Replit 链路/print/setValue/CORS/存储）：1.5 天
+- 记录读取层 + 排版引擎 + 打印兼容矩阵：1.5 天
+- A 标签排版 + 双出口：1 天
+- B Word 套打（上传/占位/填充/预览/zip/IndexedDB）：2 天
+- C 写回 + 幂等 + 断点 + 防线：1 天
+- 组件测试 + UI 端到端 + 隐私/压力验收：1 天
+- 上架材料 + 表单 + 许可证审计：0.5 天
+- 合计 ~8.5 天（CC 执行 2 天，含新栈趟路；codex 指出 6 天偏乐观，已上修）
 
 ## Files Reference
 
 | 文件 | 动作 |
 |---|---|
-| `feishu-print-dock/src/engine/grid.ts` | 新建：网格排版计算（纯函数） |
-| `feishu-print-dock/src/engine/template.ts` | 新建：docx 占位解析与填充映射 |
-| `feishu-print-dock/src/records.ts` | 新建：选中记录读取 + 附件 URL 管理（10 分钟时效重取） |
+| `feishu-print-dock/src/engine/grid.ts` | 新建：网格排版计算（mm 真源纯函数） |
+| `feishu-print-dock/src/engine/template.ts` | 新建：docx 占位解析（docxtemplater 官方 API）与填充映射 |
+| `feishu-print-dock/src/engine/serialize.ts` | 新建：字段值序列化（白名单 7 类型） |
+| `feishu-print-dock/src/records.ts` | 新建：选中记录读取 + 附件 URL 时效管理 |
 | `feishu-print-dock/src/views/LabelPrint.tsx` | 新建：A 标签排版视图 |
 | `feishu-print-dock/src/views/WordMerge.tsx` | 新建：B Word 套打视图 |
-| `feishu-print-dock/src/writeback.ts` | 新建：C 排版写回附件（setValue + 进度/重试） |
-| `feishu-print-dock/src/persist.ts` | 新建：配置持久化（localStorage） |
-| `feishu-print-dock/tests/*.test.ts` | 新建：组件/单测 |
+| `feishu-print-dock/src/writeback.ts` | 新建：C 写回（幂等/断点/确认弹窗） |
+| `feishu-print-dock/src/persist.ts` | 新建：配置 + 模板持久化（localStorage + IndexedDB + 降级 + 键空间隔离） |
+| `feishu-print-dock/locales/{zh,en,jp}.json` | 新建：三语文案（上架硬要求） |
+| `feishu-print-dock/tests/*.test.ts(x)` | 新建：组件/单测 |
 | 系列三包（feishu_qr_shortcut 等） | **不动** |
 
 ## Out of Scope
 
-- 直接高保真 docx->PDF 转换（客户端无轻量方案；v1 走浏览器打印转 PDF，v2 评估 wasm 或服务端）
+- 直接高保真 docx->PDF 转换与**批量打印/批量 PDF**（v1 = 批量 DOCX + 单条预览打印；v2 合并文档）
 - docx 复杂占位（图片/表格/循环/条件）；v1 仅文本占位
 - 可检索文字型 PDF 直出（jsPDF 图片型已明示；浏览器打印通道替代）
-- 打印模板云端共享/团队同步（localStorage 单机，v2）
+- 打印模板云端共享/团队同步（本地存储，v2）
+- HEIC/SVG/GIF 输入（白名单外显式提示）
 - tsc 条码打印机直连（recWyEqFmr 已有专门插件覆盖）
 - 扫码枪出入库（v2 边栏插件，本插件趟路后单独立项）
 
@@ -174,4 +226,4 @@
 - 生成捷径 PRD P0「标签排版下载」：PRD.md:71
 - 需求板：rec27qYRbyaINY / rec3nJqZfV / rec27oZD4GIJ0x / rec1VTeDO1 / reckLACZGy / recnd69BGg
 - 官方 js-sdk 文档：https://lark-base-team.github.io/js-sdk-docs/zh/
-- 官方「排版打印」竞品分析：本会话查证（五条缝隙，见 Context）
+- codex 门控：第 1 轮 5/10（16 P1+13 P2，v1.1）；第 2 轮 6/10（6 P1：AC2 改 20 条 4×4、i18n 三语补齐、官方托管契约【output/dist 提交/base './'/hash 路由】、写回决策表两语义+降级、CORS 升阻断+fetch→Blob→ObjectURL、ZIP central directory 预检+Worker 超时、B 写回多页粒度【每页一图 ≤5】；7 P2 全收，v1.2）；第 3 轮 **7/10 条件放行**（4 P1：dpi 换算锁 150/96+目标画布断言、ZIP 实时字节限流+.rels External 拒绝、多页写回 API 契约依 Task 0.2 定稿【File[] 原子/单 File 长图/追加逐页】、CORS 不通则 C 暂缓上线回退范围；4 P2：顺序表述统一为假设、决策表唯一规则、多页写回验收用例、origin 清单入库+CSP 真源共用，v1.3）
