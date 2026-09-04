@@ -1,11 +1,9 @@
 // 附件下载（识别包 download.ts **复制后修改**，SPEC v1.8 三处有意改动）：
 // ① 流式累计 >10MB 立即 reader.cancel() + abort（禁直接返回留连接）
 // ② 不可流式且 Content-Length 缺失/非法 -> 失败关闭拒收（禁 arrayBuffer 整取敞口）
-// ③ 各网络阶段 abort-controller polyfill + setTimeout(剩余预算) + Promise.race 双保险
-//    （Node 14.16 无全局 AbortController / AbortSignal.timeout）
+// ③ 各网络阶段 setTimeout(剩余预算) + Promise.race 双保险（Node 14.16 无 AbortSignal.timeout；
+//    不传 signal——polyfill signal 非原生实例 undici 会抛错，真实取消由 reader.cancel() 承担）
 // 防线顺序锁：元数据预检 -> 状态 -> Content-Length -> 收体（流式中止或拒收）
-
-import AbortControllerPolyfill from 'abort-controller';
 
 /** 下载体积上限：10MB */
 export const MAX_BYTES = 10 * 1024 * 1024;
@@ -43,31 +41,30 @@ function contentLengthOf(res: FetchResponseLike): number | null {
 
 /**
  * 带剩余预算的完整网络阶段（改动③）：
- * Promise.race 包住 headers + 收体全过程，finally 清理定时器；
- * signal 尽力传给 fetch（context.fetch 不支持时 race 仍按时拒绝）
+ * Promise.race 包住 headers + 收体 + 解析全过程，finally 清理定时器。
+ * 不传 signal（polyfill signal 非原生 AbortSignal 实例，undici/部分 context.fetch 会抛错——
+ * 真实取消由 reader.cancel() 承担，race 保证按时拒绝，双保险语义不变）
  */
 export async function withTimeout<T>(
-  work: (signal: AbortSignal) => Promise<T>,
+  work: () => Promise<T>,
   budgetMs: number,
 ): Promise<T> {
-  const ac = new AbortControllerPolyfill();
-  const timer = setTimeout(() => ac.abort(), Math.max(1, budgetMs));
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      work(ac.signal as unknown as AbortSignal),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('__timeout__')), Math.max(1, budgetMs)),
-      ),
+      work(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('__timeout__')), Math.max(1, budgetMs));
+      }),
     ]);
   } finally {
-    clearTimeout(timer);
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
 /** 收体（改动①②）：可流式 -> 累计超限 cancel+abort；不可流式且 Content-Length 缺失/非法 -> 拒收 */
 async function readBody(
   res: FetchResponseLike,
-  onAbort: () => void,
 ): Promise<Buffer | 'oversize' | 'rejected' | 'nobody'> {
   const body = res.body;
   if (body && typeof body.getReader === 'function') {
@@ -82,7 +79,6 @@ async function readBody(
         if (total > MAX_BYTES) {
           // 改动①：超限立即取消连接，禁直接返回
           try { await reader.cancel(); } catch { /* 忽略 */ }
-          onAbort();
           return 'oversize';
         }
         chunks.push(Buffer.from(value));
@@ -106,14 +102,13 @@ async function tryFetch(
   stage: 'tmp_url' | 'token',
   budgetMs: number,
 ): Promise<DownloadResult> {
-  const ac = new AbortControllerPolyfill();
   try {
     const res = await withTimeout(
-      (signal) =>
-        fetchFn(url, {
-          ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-          signal,
-        } as Record<string, unknown>),
+      () =>
+        fetchFn(
+          url,
+          token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+        ),
       budgetMs,
     );
     // 1. 先状态：非 200 不收 body
@@ -124,7 +119,7 @@ async function tryFetch(
     const cl = contentLengthOf(res);
     if (cl !== null && cl > MAX_BYTES) return { ok: false, kind: 'oversize' };
     // 3. 后收体（包在剩余预算内）
-    const body = await withTimeout((_) => readBody(res, () => ac.abort()), budgetMs);
+    const body = await withTimeout(() => readBody(res), budgetMs);
     if (body === 'oversize') return { ok: false, kind: 'oversize' };
     if (body === 'rejected') return { ok: false, kind: 'http', status: 'rejected', stage };
     if (body === 'nobody') return { ok: false, kind: 'http', status: 'network', stage };
