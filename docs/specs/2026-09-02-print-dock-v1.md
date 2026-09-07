@@ -29,7 +29,7 @@
 | 边栏插件支持**多记录选择**：`view.getSelectedRecordIdList() -> string[]`（返回顺序暂按视图顺序使用，**待 Task 0.3 验证**） | 官方 js-sdk 文档 /api/view/grid |
 | 边栏插件**附件写回直传 File**：`attachmentField.setValue(recordId, file)`；**对现有多附件是覆盖还是追加未验证，列 Task 0** | 官方 js-sdk 文档 /api/field/attachment |
 | 边栏插件**附件读取**：`getValue -> IOpenAttachment[]`（token/name/size/type）；`getAttachmentUrls -> string[]`（**10 分钟临时 URL**） | 官方 js-sdk 文档 /api/field/attachment |
-| **上架链路：GitHub 仓库 -> Replit 导入 -> publish（审核用 URL）-> 上架表单**；官方指南写明**发布后由官方托管部署**——Replit 是开发/审核通道，生产托管为官方（Task 0 核实） | 官方 js-sdk 文档 /start/release |
+| **上架链路：GitHub 仓库 -> Vercel 导入 -> xxx.vercel.app（审核用 URL）-> 上架表单**（2026-09-07 改定 Vercel，Replit 弃用）；官方指南写明**发布后由官方托管部署**——Vercel 是开发/审核通道，生产托管为官方 | 官方 js-sdk 文档 /start/release |
 | 边栏插件 = 浏览器 iframe Web 应用：DOM/Canvas/字体/打印全部浏览器原生 | 官方 js-sdk 文档 |
 | **`window.print()` 在飞书 iframe 中行为未验证**（sandbox/用户手势/桌面端差异）——Task 0 阻断门槛 | codex 门控指出 |
 | **iframe 内 localStorage 可能被分区/禁用/清理**（第三方存储策略）——需降级方案 | codex 门控指出 |
@@ -166,7 +166,7 @@
 
 ## Task 0（未验证项，实施第一步闭环；1/2/4/5 为阻断门槛）
 
-1. **Replit/官方托管链路**：GitHub -> Replit -> publish -> 测试表可装（**含个人版可装性**）；核实上架后生产托管方（官方托管部署 vs Replit 常驻）；休眠/冷启动/迁移路径
+1. **托管链路**（2026-09-07 定稿：**Vercel**，用户已有现成账号；Replit 免费档休眠/冷启动风险放弃）：GitHub -> Vercel 导入 -> xxx.vercel.app -> 上架表单；核实上架后生产托管方（官方托管部署 vs Vercel 常驻）；休眠/冷启动/迁移路径
 2. **setValue 覆盖语义 + 写回决策表**（实测后按表执行）：**✅ 2026-09-07 实测=覆盖语义**（[验证文档](../qa/2026-09-07-print-dock-task0-verification.md)），按覆盖分支执行：
    - 覆盖语义：先读现有附件 -> 含非本插件产物（命名前缀非 label/套打）-> 弹窗确认「将替换现有附件」；纯本插件产物 -> 直接覆盖（天然幂等）
    - ~~追加语义分支~~（不适用，实测为覆盖）
