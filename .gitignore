@@ -11,3 +11,4 @@ node_modules/
 feishu_qr_shortcut/config.local.json
 feishu_qr_shortcut/output/
 feishu_qr_shortcut/node_modules/
+.gstack/

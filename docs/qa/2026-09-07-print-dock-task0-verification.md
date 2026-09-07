@@ -1,5 +1,22 @@
 # 打印台 Task 0 阻断项实测验证（2026-09-07）
 
+## Task 0.1 托管链路（Vercel）补测（同日傍晚，无头浏览器自动化）
+
+链路定稿：GitHub `chenjunjiang/feishu-print-dock`（subtree split 推送，dist 随源码入库）→ Vercel 导入 → https://feishu-print-dock.vercel.app/ → 测试表「自定义插件」加载。
+
+| 验证点 | 结果 | 证据 |
+|---|---|---|
+| 托管探针 | 200 + 无 X-Frame-Options/frame-ancestors（iframe 可嵌入）+ 资源 ACAO:* | curl 响应头 |
+| 插件加载 | 插件面板完整渲染（双标签页/字段下拉/执行按钮） | 09-vercel-plugin-loaded.jpg |
+| 字段清单 API | 附件字段 2 个 + 文本字段 5 个正确列出 | iframe DOM 实测 |
+| 选中记录读取 | 「已选择 3 条记录」→ 插件拿到 3 个正确 recordId | iframe DOM（data-cell-record） |
+| 码图渲染 | 3 张 img complete，条码+标题排版正确 | 08-vercel-layout-labels.jpg |
+| 写回附件列 | 状态「完成 (3)」+ 网络日志 prepare/merge_block/finish ×3 全 200（mount_point=bitable_image）+ 附件列缩略图在 | 07-vercel-writeback-network.txt |
+
+**结论：Vercel 托管版全链路可用，Task 0.1 通过（个人版可装性待上架后实测）。**
+
+自动化过程中确认的 js-sdk 行为（回写 0.3 残留）：`getSelectedRecordIdList` **只认行复选框的整行选择**，单元格区域选择（Shift+方向键）不返回记录（插件报「请先选择记录」）。
+
 环境：Chrome（桌面浏览器，非飞书桌面客户端）+ vite dev server :3000 + 测试表 `WEIzbSfOtaVLfqsDqOtcnwRsnjd/tblHPf3eecXa7yjd`，插件经「插件面板 → 自定义插件 → 新增插件 → localhost:3000」加载。
 证据截图：`docs/qa/screenshots/2026-09-07-print-dock-task0/`
 
