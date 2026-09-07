@@ -167,16 +167,16 @@
 ## Task 0（未验证项，实施第一步闭环；1/2/4/5 为阻断门槛）
 
 1. **Replit/官方托管链路**：GitHub -> Replit -> publish -> 测试表可装（**含个人版可装性**）；核实上架后生产托管方（官方托管部署 vs Replit 常驻）；休眠/冷启动/迁移路径
-2. **setValue 覆盖语义 + 写回决策表**（实测后按表执行）：
+2. **setValue 覆盖语义 + 写回决策表**（实测后按表执行）：**✅ 2026-09-07 实测=覆盖语义**（[验证文档](../qa/2026-09-07-print-dock-task0-verification.md)），按覆盖分支执行：
    - 覆盖语义：先读现有附件 -> 含非本插件产物（命名前缀非 label/套打）-> 弹窗确认「将替换现有附件」；纯本插件产物 -> 直接覆盖（天然幂等）
-   - 追加语义：有删除附件 API -> 按 name 匹配删旧写新；无删除 API -> 文件名带内容哈希 6 位后缀（同名不再产生）+ 清单标注
+   - ~~追加语义分支~~（不适用，实测为覆盖）
    - 决策不可实现时的降级：写回前全量列出现有附件名给用户确认
-   另测：附件删除 API 存在性 + 文件数/大小限制 + **setValue File[] 多附件原子写能力**（多页写回契约定稿依据）
-3. js-sdk 实测：**getSelectedRecordIdList 返回顺序是否为视图顺序（假设，非事实）** / getAttachmentUrls 时效与 401 行为 / 任务中删除记录行为 / 排序与筛选后顺序一致性
-4. **临时附件 URL 的 Canvas 链路（阻断门槛）**：图片一律走 `fetch -> 校验状态码 -> Blob -> ObjectURL -> img/canvas`（可拿 401/403，<img> error 事件拿不到状态码）+ crossOrigin 验证 + canvas.toBlob 导出 + 过期重取；CORS 不通过的处置锁：A 的 jsPDF 出口降级为提示浏览器打印通道；
-   **C 写回不得用打印替代——CORS 不通则 C 功能暂缓上线、回退范围（A/B 保留）**，
-   待平台链路可用后开启（功能开关 + UI 隐藏 C 入口）
-5. **window.print 在飞书 iframe（阻断门槛）**：桌面端 + Chrome 触发/@page/背景图；新 tab 备选独立验收（popup 手势限制/样式图片加载完成后再触发打印/临时 URL 过期行为）
+   另测：附件删除 API 存在性 + 文件数/大小限制 + **setValue File[] 多附件原子写能力**（多页写回契约定稿依据）——**残留未测，列入上架前清单**
+3. js-sdk 实测：**getSelectedRecordIdList 返回顺序是否为视图顺序（假设，非事实）** —— 2026-09-07 弱证据：3 行勾选排版顺序与视图一致；排序/筛选后乱序注入测试残留未做 / getAttachmentUrls 时效与 401 行为 / 任务中删除记录行为 / 排序与筛选后顺序一致性
+4. **临时附件 URL 的 Canvas 链路（阻断门槛）**：**✅ 2026-09-07 实测通过**——tmp URL 带 `ACAO:*`，fetch cors 200；但踩中 html2canvas 默认 `useCORS:false` 静默丢图坑（不报错不污染 canvas），修复=全调用点 `useCORS:true` + 回归守卫测试（commit ba81a1d，[验证文档](../qa/2026-09-07-print-dock-task0-verification.md)）。
+   原防线保留：图片过期重取仍按 `fetch -> 校验状态码 -> Blob -> ObjectURL` 链路拿状态码（<img> error 事件拿不到状态码）；**C 写回暂缓条款不触发**（CORS 实测通过）；
+   飞书桌面客户端 Canvas 链路残留未测，列入上架前清单
+5. **window.print 在飞书 iframe（阻断门槛）**：**✅ 2026-09-07 Chrome 实测通过**——执行排版后触发正常弹系统打印对话框，预览排版正确（[证据](../qa/screenshots/2026-09-07-print-dock-task0/03-print-dialog.png)）；**残留：飞书桌面客户端未测**（列入上架前清单）；新 tab 备选方案暂不需要
 6. 存储可用性：localStorage/IndexedDB 在 iframe（含隐私模式/分区存储）桌面端+浏览器端
 7. 依赖 CSP：docxtemplater/docx-preview/jsPDF/html2canvas npm 内嵌后在插件 iframe 可用（无外链需求）
 
