@@ -45,10 +45,18 @@ async function main() {
   const accessToken = cfg.userAccessToken!;
   console.log('使用 user_access_token（长度', accessToken.length, '）');
 
+  // 生产形态 context（2026-10-13 凭据架构）：无 token；fetch 模拟平台授权注入层
+  // （第三参命中声明授权时自动带 Bearer，生产由平台代理注入）
   const context = {
     logID: 'real-scan-test',
-    token: accessToken,
-    fetch: (url: string, init?: any) => fetch(url, init),
+    fetch: async (url: string, init?: any, authId?: string) => {
+      let finalInit = init;
+      if (authId) {
+        if (authId !== 'feishu_user_auth') throw new Error(`未声明的授权 id: ${authId}`);
+        finalInit = { ...init, headers: { ...(init?.headers || {}), Authorization: `Bearer ${accessToken}` } };
+      }
+      return fetch(url, finalInit);
+    },
   };
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
 

@@ -1,10 +1,11 @@
 // 附件上传（生成包 index.ts:168-209 闭环抽模块，SPEC v1.8 多附件改造 + 判据收紧）：
-// - upload_all multipart（Bearer token；parent_node = baseToken/baseURL 解析/config 回退）
+// - upload_all multipart（凭据走 Auth：生产平台授权注入 fetch 第三参 / 本地调试手动头；
+//   parent_node = baseLink 提取的 app_token，生产 baseToken 不存在）
 // - 成功判据 = HTTP 200 **且** 飞书业务 code === 0（双查）
 // - 多附件：逐件 upload_all 后即释放 Buffer（仅留 file_token），最后一次批量换 URL
 // - batch_get_tmp_download_url：file_tokens 单 query 逗号拼接；响应按 file_token 映射（禁依赖 [0]）
 
-import { withTimeout } from './download';
+import { withTimeout, Auth } from './download';
 
 export interface UploadedFile {
   fileToken: string;
@@ -18,7 +19,7 @@ interface FetchJsonResponseLike {
   json(): Promise<unknown>;
 }
 
-type FetchLike = (url: string, init?: Record<string, unknown>) => Promise<FetchJsonResponseLike>;
+type FetchLike = (url: string, init?: Record<string, unknown>, authorizationId?: string) => Promise<FetchJsonResponseLike>;
 
 export type UploadResult =
   | { ok: true; fileToken: string }
@@ -41,7 +42,7 @@ function parseBizJson(json: unknown): { ok: boolean; fileToken?: string; raw: st
 /** 单文件上传（multipart upload_all）；调用方负责上传后释放图片 Buffer */
 export async function uploadOne(
   fetchFn: FetchLike,
-  token: string,
+  auth: Auth,
   parentNode: string,
   fileName: string,
   content: Buffer,
@@ -64,11 +65,11 @@ export async function uploadOne(
       return fetchFn('https://open.feishu.cn/open-apis/drive/v1/medias/upload_all', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          ...auth.authHeader,
           'Content-Type': `multipart/form-data; boundary=${boundary}`,
         },
         body,
-      });
+      }, auth.authorizationId);
     }, budgetMs);
     if (res.status !== 200) {
       let body = '';
@@ -91,7 +92,7 @@ export async function uploadOne(
  */
 export async function batchGetTmpUrls(
   fetchFn: FetchLike,
-  token: string,
+  auth: Auth,
   fileTokens: string[],
   budgetMs: number,
 ): Promise<BatchUrlResult> {
@@ -101,7 +102,8 @@ export async function batchGetTmpUrls(
       () =>
         fetchFn(
           `https://open.feishu.cn/open-apis/drive/v1/medias/batch_get_tmp_download_url?file_tokens=${fileTokens.join(',')}`,
-          { headers: { Authorization: `Bearer ${token}` } },
+          { headers: { ...auth.authHeader } },
+          auth.authorizationId,
         ),
       budgetMs,
     );

@@ -63,3 +63,17 @@ export function outputFileName(origName: unknown, ext: string, index: number): s
   const base = typeof origName === 'string' ? sanitizeFileName(origName.replace(/\.[^.]+$/, '')) : '';
   return `${base || `watermarked-${index + 1}`}.${ext}`;
 }
+
+/** 提取多维表格 app_token（2026-10-13 凭据架构修复，与生成包同构）：
+ *  生产 context 只有 baseID（数字内部 id 无法定位表格），upload_all 的 parent_node
+ *  必须是 app_token —— 由用户在配置表单粘贴表格链接后正则提取 */
+export function extractAppToken(input: string): string | null {
+  const trimmed = (input || '').trim();
+  if (!trimmed) return null;
+  const linkMatch = trimmed.match(/\/base\/([A-Za-z0-9]+)/);
+  if (linkMatch) return linkMatch[1];
+  // 裸 token：字母开头的字母数字串，排除纯数字 baseID；显式拒绝飞书其他 id 约定前缀（防误填）
+  if (/^(tbl|vew|rec|fld)[A-Za-z0-9]*$/.test(trimmed)) return null;
+  if (/^[A-Za-z][A-Za-z0-9]{14,}$/.test(trimmed)) return trimmed;
+  return null;
+}

@@ -29,7 +29,19 @@ interface FetchResponseLike {
   buffer?(): Promise<Buffer>;
 }
 
-type FetchLike = (url: string, init?: Record<string, unknown>) => Promise<FetchResponseLike>;
+type FetchLike = (url: string, init?: Record<string, unknown>, authorizationId?: string) => Promise<FetchResponseLike>;
+
+/** 授权上下文（2026-10-13 凭据架构修复，与生成包同构）：
+ *  生产 = 平台授权注入（authHeader 空、authorizationId 指向 addField 声明的授权 id，
+ *  fetch 第三参触发框架自动带 Bearer user_access_token）；
+ *  本地调试 = config.local.json 手动头（authHeader 带 Bearer、authorizationId 置空） */
+export interface Auth {
+  authHeader: Record<string, string>;
+  authorizationId?: string;
+}
+
+/** 无鉴权请求（tmp_url 带签名可直接 GET，不传授权 id 避免多余注入） */
+export const NO_AUTH: Auth = { authHeader: {} };
 
 /** Content-Length 预检：>10MB 直接超限；缺失/非法返回 null 由收体策略处理 */
 function contentLengthOf(res: FetchResponseLike): number | null {
@@ -98,7 +110,7 @@ async function readBody(
 async function tryFetch(
   fetchFn: FetchLike,
   url: string,
-  token: string | undefined,
+  auth: Auth,
   stage: 'tmp_url' | 'token',
   budgetMs: number,
 ): Promise<DownloadResult> {
@@ -107,7 +119,8 @@ async function tryFetch(
       () =>
         fetchFn(
           url,
-          token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+          Object.keys(auth.authHeader).length ? { headers: { ...auth.authHeader } } : undefined,
+          auth.authorizationId,
         ),
       budgetMs,
     );
@@ -142,14 +155,14 @@ async function tryFetch(
 export async function downloadAttachment(
   att: AttachmentLike,
   fetchFn: FetchLike,
-  token: string | undefined,
+  auth: Auth,
   budgetMs = 30_000,
 ): Promise<DownloadResult> {
   if (typeof att.size === 'number' && att.size > MAX_BYTES) {
     return { ok: false, kind: 'oversize' };
   }
   if (typeof att.tmp_url === 'string' && att.tmp_url) {
-    const r = await tryFetch(fetchFn, att.tmp_url, undefined, 'tmp_url', budgetMs);
+    const r = await tryFetch(fetchFn, att.tmp_url, NO_AUTH, 'tmp_url', budgetMs);
     // oversize（图本身就大）与 rejected（防线语义一致）不回退；http/timeout/network 回退鉴权路径
     if (r.ok || r.kind === 'oversize') return r;
     if (r.kind === 'http' && r.status === 'rejected') return r;
@@ -160,7 +173,7 @@ export async function downloadAttachment(
   return tryFetch(
     fetchFn,
     `https://open.feishu.cn/open-apis/drive/v1/medias/${att.attachmentToken}/download`,
-    token,
+    auth,
     'token',
     budgetMs,
   );

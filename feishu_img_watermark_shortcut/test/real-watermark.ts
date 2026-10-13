@@ -73,7 +73,20 @@ async function main() {
   );
   const accessToken = cfg.userAccessToken!;
   console.log('使用 user_access_token（长度', accessToken.length, '）');
-  const context = { logID: 'real-wm-test', token: accessToken, baseToken: cfg.baseAppToken, fetch: (url: string, init?: any) => fetch(url, init) };
+  // 生产形态 context（2026-10-13 凭据架构）：无 token/baseToken，baseID 用假数字防偷用；
+  // fetch 模拟平台授权注入层：第三参命中声明授权时自动带 Bearer（生产由平台代理注入）
+  const context = {
+    logID: 'real-wm-test',
+    baseID: '7395539782238404612',
+    fetch: async (url: string, init?: any, authId?: string) => {
+      let finalInit = init;
+      if (authId) {
+        if (authId !== 'feishu_user_auth') throw new Error(`未声明的授权 id: ${authId}`);
+        finalInit = { ...init, headers: { ...(init?.headers || {}), Authorization: `Bearer ${accessToken}` } };
+      }
+      return fetch(url, finalInit);
+    },
+  };
 
   // ---- A. 文字水印全链路 ----
   console.log('\n=== A. 文字水印（生产鉴权下载 -> 水印 -> 回读验证）===');
@@ -84,6 +97,7 @@ async function main() {
     const r = await capturedExecute!(
       {
         attachmentField: [{ attachmentToken: ft, name: 'wm-src-photo.png', size: photo.length, mimeType: 'image/png' }],
+        baseLink: cfg.baseAppToken,
         watermarkType: 'text',
         textField: [{ type: 'text', text: '订单编号 A-1024 巡检合格' }],
         position: 'br', fontSize: 'm', color: 'white', opacity: '70',
@@ -119,6 +133,7 @@ async function main() {
     const r = await capturedExecute!(
       {
         attachmentField: [{ attachmentToken: ft, name: 'wm-src-photo.png', size: photo.length, mimeType: 'image/png' }],
+        baseLink: cfg.baseAppToken,
         watermarkType: 'qr', position: 'br',
       },
       ctx2,

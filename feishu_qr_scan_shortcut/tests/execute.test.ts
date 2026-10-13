@@ -31,9 +31,9 @@ import '../src/index';
 
 const execute = (p: Record<string, unknown>, ctx: Record<string, any>) => h.capturedExecute!(p, ctx);
 
-/** mock context：fetch 按 URL 返回指定响应 */
-function makeContext(handler: (url: string, init?: any) => Promise<any>) {
-  return { logID: 'test-log', token: 'test-token', fetch: handler };
+/** mock context：fetch 按 URL 返回指定响应（生产形态：无 token，handler 收授权第三参） */
+function makeContext(handler: (url: string, init?: any, authId?: string) => Promise<any>) {
+  return { logID: 'test-log', fetch: handler };
 }
 
 /** 200 图片响应（整取路径：arrayBuffer） */
@@ -152,7 +152,7 @@ describe('execute 识别闭环', () => {
     const fetchSpy = vi.fn();
     const r = await execute(
       { attachmentField: [{ attachmentToken: 't', size: 11 * 1024 * 1024, tmp_url: 'https://tmp/x' }], codeType: 'auto' },
-      { logID: 'l', token: 't', fetch: fetchSpy },
+      { logID: 'l', fetch: fetchSpy },
     );
     expect(r).toEqual({ code: 0, data: WARN.oversize });
     expect(fetchSpy).not.toHaveBeenCalled();

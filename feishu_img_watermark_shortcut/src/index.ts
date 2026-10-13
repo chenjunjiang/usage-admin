@@ -3,12 +3,19 @@
 //   可预期失败 = 跳过 + debugLog（非图片/超限/小图/损坏/QR 容纳不下/输出超限）
 //   系统失败 = 整体 FieldCode.Error（下载非 200/超时/拒收/上传失败/换 URL 失败）
 //   空附件/全跳过/行级文字空/recordURL 空 = Success data: []
+//
+// 凭据架构（2026-10-13 云端 1254500 同源修复，与生成包同构）：
+//  - 生产 context 无 token/baseToken（官方字段表证实），凭据走 addField 声明的
+//    authorizations（feishu_user OAuth2）+ context.fetch 第三参授权注入
+//  - upload parent_node 必须是 app_token：生产 baseID 是无法定位表格的内部数字 id，
+//    由用户表单粘贴表格链接（baseLink）后 extractAppToken 提取
 import {
   basekit,
   FieldType,
   field,
   FieldComponent,
   FieldCode,
+  AuthorizationType,
 } from '@lark-opdev/block-basekit-server-api';
 import { messages } from './i18n-messages';
 import {
@@ -16,8 +23,9 @@ import {
   normalizeSelectValue,
   normalizeAttachments,
   outputFileName,
+  extractAppToken,
 } from './validation';
-import { downloadAttachment, AttachmentLike, MAX_BYTES } from './download';
+import { downloadAttachment, AttachmentLike, MAX_BYTES, Auth } from './download';
 import { decodeImage, DecodeError } from './decode';
 import {
   applyWatermark,
@@ -62,6 +70,20 @@ const formOptions = QR_MODE_ENABLED
 basekit.addField({
   // 三语文案（表单 label 与 option label）
   i18n: { messages },
+  // 平台授权：feishu_user OAuth2（用户安装字段时授权，框架托管 token 不进沙箱代码）
+  authorizations: [
+    {
+      id: 'feishu_user_auth',
+      platform: 'feishu_user',
+      type: AuthorizationType.OAuth2,
+      required: true,
+      label: t('authLabel'),
+      // CLI 硬校验：OAuth2 必须恰好含一个 key=redirect_url 的元素（不校验 value）。
+      // feishu_user 为平台内置凭证，授权页/回调由飞书托管，此值仅占位
+      authorizationInputData: [{ key: 'redirect_url', value: 'https://open.feishu.cn', isEncrypt: false }],
+      icon: { light: '', dark: '' },
+    },
+  ],
   // 返回附件字段（单元格直接缩略图预览）
   resultType: { type: FieldType.Attachment },
   formItems: [
@@ -70,6 +92,14 @@ basekit.addField({
       label: t('source'),
       component: FieldComponent.FieldSelect,
       props: { supportType: [FieldType.Attachment] },
+      validator: { required: true },
+    },
+    {
+      // 生产 context 无法拿到 app_token，上传 parent_node 由用户粘贴表格链接提取
+      key: 'baseLink',
+      label: t('baseLink'),
+      component: FieldComponent.Input,
+      props: { placeholder: t('baseLinkPlaceholder') },
       validator: { required: true },
     },
     {
@@ -191,30 +221,29 @@ basekit.addField({
         wmOpts = { type: 'qr', url: recordURL, position };
       }
 
-      // 4. 凭据（本地调试回退：config.local.json；云端 require 失败自动走原逻辑）
-      let token = context.token as string | undefined;
-      if (!token) {
+      // 4. 凭据与 app_token（2026-10-13 架构）：生产走授权注入，parent_node 从 baseLink 提取；
+      //    本地调试（disableCredential）回退 config.local.json 手动头，云端 require 失败自动走生产逻辑
+      const baseLinkNorm = normalizeSourceValue(formItemParams.baseLink);
+      let parentNode = baseLinkNorm.ok ? extractAppToken(baseLinkNorm.normalized) : null;
+      let auth: Auth = { authHeader: {}, authorizationId: 'feishu_user_auth' };
+      if (context.disableCredential) {
         try {
           // eslint-disable-next-line @typescript-eslint/no-var-requires
           const localCfg = require('../../../config.local.json');
-          token = localCfg.userAccessToken || localCfg.tenantAccessToken;
-          if (token) debugLog({ step: 'dev_credential_fallback' });
-        } catch {
-          /* 云端无此文件，忽略 */
-        }
-      }
-      const baseUrlMatch = typeof context.baseURL === 'string'
-        ? (context.baseURL as string).match(/\/base\/([A-Za-z0-9]+)/)?.[1]
-        : undefined;
-      let parentNode = (context.baseToken as string) || baseUrlMatch || (context.baseID as string);
-      if (token && (context.disableCredential || !context.baseToken)) {
-        try {
-          // eslint-disable-next-line @typescript-eslint/no-var-requires
-          const localCfg = require('../../../config.local.json');
+          const localToken = localCfg.userAccessToken || localCfg.tenantAccessToken;
+          if (localToken) {
+            auth = { authHeader: { Authorization: `Bearer ${localToken}` }, authorizationId: undefined };
+            debugLog({ step: 'dev_credential_fallback' });
+          }
           if (localCfg.baseAppToken) parentNode = localCfg.baseAppToken;
         } catch {
           /* 云端无此文件，忽略 */
         }
+      }
+      if (!parentNode) {
+        // app_token 提取不到属用户可修复的表单问题 -> InvalidArgument（1254406），非通用 Error
+        debugLog({ step: 'no_parent_node', hasBaseLink: baseLinkNorm.ok });
+        return { code: FieldCode.InvalidArgument, data: [] };
       }
 
       // 5. 逐附件串行处理（单元格全附件；>10 只处理前 10）
@@ -234,7 +263,7 @@ basekit.addField({
           break;
         }
         // a. 下载（网络阶段预算夹 processingDeadline；系统失败 -> 整体 Error）
-        const dl = await downloadAttachment(att, context.fetch.bind(context), token, Math.min(30_000, deadline.processingRemaining()));
+        const dl = await downloadAttachment(att, context.fetch.bind(context), auth, Math.min(30_000, deadline.processingRemaining()));
         if (!dl.ok) {
           if (dl.kind === 'oversize') {
             skipped++;
@@ -285,14 +314,10 @@ basekit.addField({
           continue;
         }
         // e. 上传（网络预算夹 processingDeadline；Buffer 即传即释放——enc 不再被引用）
-        if (!token || !parentNode) {
-          debugLog({ step: 'no_credential', hasToken: !!token, hasParent: !!parentNode });
-          return { code: FieldCode.Error, data: [] };
-        }
         const fileName = outputFileName(att.name, enc.ext, i);
         const up = await uploadOne(
           context.fetch.bind(context),
-          token,
+          auth,
           parentNode,
           fileName,
           enc.buffer,
@@ -315,7 +340,7 @@ basekit.addField({
       // 6. 批量换 URL（独占收尾 8s：预算夹 totalDeadline；失败 -> 整体 Error + 孤儿 token 数量可观测）
       const urlRes = await batchGetTmpUrls(
         context.fetch.bind(context),
-        token!,
+        auth,
         uploaded.map((u) => u.fileToken),
         Math.min(5_000, deadline.totalRemaining()),
       );

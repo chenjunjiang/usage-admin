@@ -24,7 +24,9 @@ vi.mock('@lark-opdev/block-basekit-server-api', async (importOriginal) => {
 
 import '../src/index';
 
-const execute = (p: Record<string, unknown>, ctx: Record<string, any>) => h.capturedExecute!(p, ctx);
+// 生产表单标准 baseLink（默认注入，个别用例可覆盖测试缺失/非法形态）
+const DEFAULT_BASE_LINK = 'https://xxx.larkoffice.com/base/Pc9OpwAV4nLdU7lTy71tabc?table=tblG8WiF7PBVncAj&view=vew1';
+const execute = (p: Record<string, unknown>, ctx: Record<string, any>) => h.capturedExecute!({ baseLink: DEFAULT_BASE_LINK, ...p }, ctx);
 
 /** 构造测试照片 PNG（渐变，100+px） */
 function photoPng(w = 600, h = 400): Buffer {
@@ -38,15 +40,16 @@ function photoPng(w = 600, h = 400): Buffer {
   return PNG.sync.write(png);
 }
 
-/** mock context：图片下载 + 上传 + 换 URL */
+/** mock context：图片下载 + 上传 + 换 URL（生产形态：无 token/baseToken，fetch 记录授权第三参） */
 function makeContext(opts: { downloadBody?: Buffer; downloadStatus?: number; recordURL?: string } = {}) {
   const { downloadBody = photoPng(), downloadStatus = 200, recordURL } = opts;
-  return {
+  const fetchCalls: { url: string; init?: any; authId?: string }[] = [];
+  const ctx = {
     logID: 'test-log',
-    token: 'test-token',
-    baseToken: 'base_token',
+    baseID: '7395539782238404612', // 生产是数字内部 id，非 app_token
     recordURL,
-    fetch: async (url: string) => {
+    fetch: async (url: string, init?: any, authId?: string) => {
+      fetchCalls.push({ url, init, authId });
       if (url.includes('tmp.feishucdn.com') || url.includes('/download')) {
         return {
           status: downloadStatus,
@@ -70,6 +73,7 @@ function makeContext(opts: { downloadBody?: Buffer; downloadStatus?: number; rec
       return { status: 404, json: async () => ({}) };
     },
   };
+  return { ctx, fetchCalls };
 }
 
 function attOf(body: Buffer, name = 'photo.png') {
@@ -88,7 +92,7 @@ describe('execute 文字水印', () => {
   it('PNG 照片 + 文字字段 -> 返回 1 张水印图（attachment/url）', async () => {
     const r = await execute(
       { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: [{ type: 'text', text: '订单编号 A-1024' }], position: 'br', fontSize: 'm', color: 'white', opacity: '70' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r.code).toBe(0);
     expect(r.data).toHaveLength(1);
@@ -105,7 +109,7 @@ describe('execute 文字水印', () => {
     ];
     const r = await execute(
       { attachmentField: atts, watermarkType: 'text', textField: '订单 X', position: 'br', fontSize: 'm', color: 'white', opacity: '70' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r.code).toBe(0);
     expect(r.data.map((d: any) => d.name)).toEqual(['a.png', 'b.png', 'c.png']);
@@ -119,7 +123,7 @@ describe('execute 文字水印', () => {
       { attachmentToken: 't2', tmp_url: 'https://tmp/feishu/2', name: 'b.png', size: 100 },
     ];
     const body = photoPng();
-    const ctx = makeContext();
+    const ctx = makeContext().ctx;
     const origFetch = ctx.fetch;
     ctx.fetch = async (url: string) => {
       if (url.includes('/1')) {
@@ -141,7 +145,7 @@ describe('execute 文字水印', () => {
   it('空附件 -> 空数组', async () => {
     const r = await execute(
       { attachmentField: [], watermarkType: 'text', textField: 'X' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r).toEqual({ code: 0, data: [] });
   });
@@ -149,7 +153,7 @@ describe('execute 文字水印', () => {
   it('文字未配置（textField 缺失）-> InvalidArgument', async () => {
     const r = await execute(
       { attachmentField: attOf(photoPng()), watermarkType: 'text' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r.code).not.toBe(0);
     expect(r.code).toBe(1254406); // FieldCode.InvalidArgument
@@ -158,7 +162,7 @@ describe('execute 文字水印', () => {
   it('行级文字为空 -> 空数组（区别于未配置）', async () => {
     const r = await execute(
       { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: '   ' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r).toEqual({ code: 0, data: [] });
   });
@@ -173,7 +177,7 @@ describe('execute 文字水印', () => {
     ]) {
       const r = await execute(
         { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: 'X', ...bad },
-        makeContext(),
+        makeContext().ctx,
       );
       expect(r.code).toBe(1254406);
     }
@@ -186,7 +190,7 @@ describe('execute QR 水印', () => {
     const body = photoPng();
     const atts = attOf(body);
     let uploadedPng: Buffer | null = null;
-    const ctx = makeContext({ recordURL });
+    const ctx = makeContext({ recordURL }).ctx;
     const origFetch = ctx.fetch;
     ctx.fetch = async (url: string, init?: any) => {
       if (url.includes('upload_all')) {
@@ -214,7 +218,7 @@ describe('execute QR 水印', () => {
   it('recordURL 空（调试模式）-> 空数组', async () => {
     const r = await execute(
       { attachmentField: attOf(photoPng()), watermarkType: 'qr' },
-      makeContext({ recordURL: '' }),
+      makeContext({ recordURL: '' }).ctx,
     );
     expect(r).toEqual({ code: 0, data: [] });
   });
@@ -224,13 +228,13 @@ describe('execute 防线', () => {
   it('超限附件（size >10MB）-> 跳过；全跳过 -> 空数组', async () => {
     const r = await execute(
       { attachmentField: [{ attachmentToken: 't', size: 11 * 1024 * 1024, tmp_url: 'https://tmp/x' }], watermarkType: 'text', textField: 'X' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r).toEqual({ code: 0, data: [] });
   });
 
   it('下载 401（系统失败）-> FieldCode.Error（不被部分成功掩盖）', async () => {
-    const ctx = makeContext({ downloadStatus: 401 });
+    const ctx = makeContext({ downloadStatus: 401 }).ctx;
     const r = await execute(
       { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: 'X' },
       ctx,
@@ -242,9 +246,49 @@ describe('execute 防线', () => {
   it('附件名缺失 -> 兜底 watermarked-N.png', async () => {
     const r = await execute(
       { attachmentField: [{ attachmentToken: 't', tmp_url: 'https://tmp/x', size: 100 }], watermarkType: 'text', textField: 'X' },
-      makeContext(),
+      makeContext().ctx,
     );
     expect(r.code).toBe(0);
     expect(r.data[0].name).toBe('watermarked-1.png');
+  });
+});
+
+describe('生产凭据架构（2026-10-13 授权注入）', () => {
+  it('上传/换 URL 走授权注入（fetch 第三参），headers 无裸 Authorization，parent_node=baseLink 提取的 app_token', async () => {
+    const { ctx, fetchCalls } = makeContext();
+    const r = await execute(
+      { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: 'X' },
+      ctx,
+    );
+    expect(r.code).toBe(0);
+    const upCalls = fetchCalls.filter((c) => c.url.includes('upload_all'));
+    const urlCalls = fetchCalls.filter((c) => c.url.includes('batch_get_tmp_download_url'));
+    expect(upCalls.length).toBe(1);
+    expect(urlCalls.length).toBe(1);
+    // 授权注入：第三参 = addField 声明的授权 id
+    expect(upCalls[0].authId).toBe('feishu_user_auth');
+    expect(urlCalls[0].authId).toBe('feishu_user_auth');
+    // 凭证平台托管，代码不得携带裸 token 头
+    expect(upCalls[0].init.headers.Authorization).toBeUndefined();
+    // multipart body 里 parent_node 必须是 app_token（非数字 baseID）
+    const bodyStr = upCalls[0].init.body.toString();
+    expect(bodyStr).toContain('Pc9OpwAV4nLdU7lTy71tabc');
+    expect(bodyStr).not.toContain('7395539782238404612');
+  });
+
+  it('baseLink 缺失 -> InvalidArgument 1254406（表单问题非运行错误）', async () => {
+    const r = await execute(
+      { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: 'X', baseLink: null },
+      makeContext().ctx,
+    );
+    expect(r.code).toBe(1254406);
+  });
+
+  it('baseLink 是纯数字 baseID（常见误填）-> InvalidArgument 1254406', async () => {
+    const r = await execute(
+      { attachmentField: attOf(photoPng()), watermarkType: 'text', textField: 'X', baseLink: '7395539782238404612' },
+      makeContext().ctx,
+    );
+    expect(r.code).toBe(1254406);
   });
 });

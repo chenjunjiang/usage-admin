@@ -9,6 +9,7 @@ export interface I18nMessages {
 export const messages: I18nMessages['messages'] = {
   'zh-CN': {
     source: '附件字段',
+    authLabel: '飞书用户授权（读取附件图片）',
     codeType: '识别码型',
     optAuto: '自动（QR/条形码都试）',
     optQr: '仅 QR 二维码',
@@ -20,6 +21,7 @@ export const messages: I18nMessages['messages'] = {
   },
   'en-US': {
     source: 'Attachment Field',
+    authLabel: 'Feishu User Authorization (read attachment images)',
     codeType: 'Code Type',
     optAuto: 'Auto (try QR and barcodes)',
     optQr: 'QR Code only',
@@ -31,6 +33,7 @@ export const messages: I18nMessages['messages'] = {
   },
   'ja-JP': {
     source: '添付ファイルフィールド',
+    authLabel: 'Feishu ユーザー認証（添付画像の読み取り用）',
     codeType: 'コードタイプ',
     optAuto: '自動（QR/バーコード両方）',
     optQr: 'QR コードのみ',
