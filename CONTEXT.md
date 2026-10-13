@@ -9,13 +9,15 @@
 - **依据**：需求板二维码簇 34 条，付费意愿远优于 PDF（非免费 24/34）；竞品全部未完成附件闭环
 - **SPEC/Plan**：docs/specs/2026-08-31-qr-shortcut-v1.md、docs/plans/2026-08-31-qr-shortcut-v1.md
 - **代码**：feishu_qr_shortcut/（FaaS 字段捷径，@lark-opdev/block-basekit-server-api）
-- **状态**：代码完成，单测 51/51，真实凭据全链路三码型验证通过（docs/qa/2026-09-01-task0-verification.md），output.zip 已打包。待办：上架材料 + 提交捷径插件表单
+- **上架/更新表单**：首次上架 https://feishu.feishu.cn/share/base/form/shrcnwTXnFVAbMPOSeaOFwIAnbf ；**版本更新 https://bytedance.larkoffice.com/share/base/form/shrcn8nl0khEF0QQA3zptS3vYhg**（2026-10-13 官方提供，捷径更新走此表）
+- **状态**：v2 修复版已提交官方更新表（2026-10-13，不兼容更新+旧插件永久下架）。修复内容：云端 1254500 根因（生产 context 无 token）→ authorizations 授权注入 + baseLink 配置提取 app_token；单测 61/61 + 真链路三码型全绿。**待办：过审后（1-2 工作日小助手通知）用新插件 ID 重建表中附件字段（同意授权+粘贴表格链接）→ 云端首验（日志查开发助手，step=v3-auth-injection）**
 - **关键技术结论**（勿再重复验证）：
-  1. 附件闭环 = 手动 multipart upload_all（Bearer context.token）-> batch_get_tmp_download_url -> attachment/url 返回。SDK uploadAttachments 是 action 场景专用，字段捷径不可用
+  1. 附件闭环 = 手动 multipart upload_all -> batch_get_tmp_download_url -> attachment/url 返回。SDK uploadAttachments 是 action 场景专用，字段捷径不可用
   2. FieldSelect 文本字段传值 = 富文本段数组 [{type:'text',text:'...'}]
   3. FieldSelect supportType 运行时白名单仅 8 种（Text/Number/SingleSelect/MultiSelect/DateTime/Checkbox/Url/Attachment），AutoNumber 不在列
-  4. 调试模式 context 无凭据（disableCredential），上传只能真实凭据或云端验证；context 含 recordID/recordURL（调式空值，生产待验）
-  5. 自建应用 cli_aa1c350f8e78dbb6（二维码捷径测试）已建，凭据在 feishu_qr_shortcut/config.local.json（gitignore，0600）
+  4. **生产 context 无 token/baseToken/baseURL**（官方 faas.md context 字段表仅有 fetch/baseSignature/baseID/logID/tableID/packID/tenantKey/timeZone/baseOwnerID；d.ts 里的 token 字段生产为空）。2026-10-12 云端全行 1254500 事故根因：context.token 为空走 no_credential。**正确架构**：addField 声明 authorizations（platform: feishu_user，OAuth2）+ context.fetch(url, opts, 授权id) 第三参由框架注入 Bearer user_access_token；upload_all 的 parent_node 必须是 app_token（官方素材概述），生产 baseID 是数字内部 id「无法定位具体表格」→ 由用户表单粘贴表格链接提取（extractAppToken）。本地调试（disableCredential）走 config.local.json 手动头回退
+  5. 自建应用 cli_aa1c350f8e78dbb6（二维码捷径测试）已建，凭据在 feishu_qr_shortcut/config.local.json（gitignore，0600）；user_access_token 约 2h 过期，过期跑 npm run oauth 刷新
+  6. 云端执行日志查询：字段捷径开发助手，参数（捷径id，tableID），限制 6h 内 500 条，console.log 输出可查（debugLog 带 logID）
 
 ---
 
