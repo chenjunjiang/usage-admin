@@ -10,7 +10,7 @@
 - **SPEC/Plan**：docs/specs/2026-08-31-qr-shortcut-v1.md、docs/plans/2026-08-31-qr-shortcut-v1.md
 - **代码**：feishu_qr_shortcut/（FaaS 字段捷径，@lark-opdev/block-basekit-server-api）
 - **上架/更新表单**：首次上架 https://feishu.feishu.cn/share/base/form/shrcnwTXnFVAbMPOSeaOFwIAnbf ；**版本更新 https://bytedance.larkoffice.com/share/base/form/shrcn8nl0khEF0QQA3zptS3vYhg**（2026-10-13 官方提供，捷径更新走此表）
-- **状态**：**三个捷径全部去凭据化完成（2026-10-15），待提审**：①二维码活码生成器 v4（渲染 URL 直链，qr-render-api 已部署 `qr.snapdiff.app` 直连 200，真表开发助手实证平台拉取转存真附件+中文扫码无损）②图片批量水印 v5（wm-render-api 已部署 `wm.snapdiff.app`，中文字体管线迁至服务端，本地视觉验收通过；捷径 3.18MB→14KB）③附件条码识别器 v5（tmp_url 签名直链直拉，无授权）。全部测试绿（47+36+57）。**关键待验：tmp_url 匿名拉取在生产的可用性**（识别/水印的共同前提，二维码已被平台拉取间接实证）——真表开发助手验证识别捷径即验此项。**待办：三个包提审更新表 → 过审后重建字段云端首验（重点：二维码存量行逐行出图+活码；水印出图质量；识别 tmp_url 生产可用）**。feishu_user 授权「关联失败」根因未查（已无捷径依赖）。另：print_dock 2026-10-14 绑定 `print-dock.snapdiff.app`（大陆直连验证 200），上架表单待提交（运行地址填新域名）
+- **状态**：**三个捷径去凭据化完成且真表全验证（2026-10-15），待提审**：①二维码活码生成器 v4（`qr.snapdiff.app`，真表实证：4 项配置/平台拉取转存真附件/中文扫码无损）②图片批量水印 v5（`wm.snapdiff.app`，真表实证：7 项配置/带水印图产出，中文水印视觉验收通过）③附件条码识别器 v5（真表实证：2 项配置/tmp_url 匿名拉取生产可用/识别正确——**关键前提 tmp_url 已实证，读取全程飞书域内零外发**）。全部测试绿（47+36+57+15）。提审包：qr `output_2026_10_15_14_38_10.zip`、scan `output_2026_10_15_16_32_08.zip`、watermark `output_2026_10_15_16_46_08.zip`。**待办：三包提审更新表 → 过审后重建字段云端首验（重点：二维码存量行逐行出图+活码；调试模式官方只跑第一行）**。feishu_user 授权「关联失败」根因未查（已无捷径依赖）。另：print_dock 2026-10-14 绑定 `print-dock.snapdiff.app`（大陆直连验证 200），上架表单待提交（运行地址填新域名）
 - **关键技术结论**（勿再重复验证）：
   1. 附件闭环 = 手动 multipart upload_all -> batch_get_tmp_download_url -> attachment/url 返回。SDK uploadAttachments 是 action 场景专用，字段捷径不可用
   2. FieldSelect 文本字段传值 = 富文本段数组 [{type:'text',text:'...'}]
