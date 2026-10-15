@@ -28,6 +28,7 @@ npm run test:real  # 真实凭据全链路验证（需 config.local.json）
 - FieldSelect 文本字段传值 = 富文本段数组 `[{type:'text',text:'...'}]`；supportType 运行时白名单仅 8 种（无 AutoNumber）
 - 本地调试凭据回退：`config.local.json`（gitignore + 0600，只在本机生效，云端自动失效）
 - 上架：代码仓库 github.com/chenjunjiang/feishu-qr-shortcut（subtree split 推送）；材料在 `feishu_qr_shortcut/store-assets/`；表单见 CONTEXT.md
+- **大陆可达性**：`*.vercel.app` 被墙（DNS 污染，2026-10-14 客户反馈实测）——边栏插件（print_dock/split_merge）发给客户/填审核表单的链接统一用 `snapdiff.app` 子域名（print_dock 已绑 `print-dock.snapdiff.app` 并验证直连 200；split_merge 用 `split-merge.snapdiff.app`），Vercel 绑定后照抄面板显示的**项目专属 CNAME**（非 cname.vercel-dns.com），发链接前断代理直连验证；上架后生产为飞书官方托管，vercel 仅开发/审核通道，字段捷径不受影响
 - i18n 中/英/日三语（`src/i18n-messages.ts` 单文件 18 key）
 - 需求数据源：`多维表格插件需求收集.xlsx`（后续功能：图片批量水印/表单打印/附件管理）
 

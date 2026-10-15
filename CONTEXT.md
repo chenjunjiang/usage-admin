@@ -10,7 +10,7 @@
 - **SPEC/Plan**：docs/specs/2026-08-31-qr-shortcut-v1.md、docs/plans/2026-08-31-qr-shortcut-v1.md
 - **代码**：feishu_qr_shortcut/（FaaS 字段捷径，@lark-opdev/block-basekit-server-api）
 - **上架/更新表单**：首次上架 https://feishu.feishu.cn/share/base/form/shrcnwTXnFVAbMPOSeaOFwIAnbf ；**版本更新 https://bytedance.larkoffice.com/share/base/form/shrcn8nl0khEF0QQA3zptS3vYhg**（2026-10-13 官方提供，捷径更新走此表）
-- **状态**：**三个字段捷径均已修复凭据架构并打包**（2026-10-13）。生成包已提交官方更新表（不兼容更新+旧插件永久下架）；水印包 `图片批量水印-20261013.zip`、识别包 `附件条码识别器-20261013.zip` 待同表提交（同为不兼容更新：改了 authorization/formItems）。验证：生成 61/61+真链路 3 码型、水印 86/86+真链路 6/6、识别 56/56+真链路 12/12。**待办：过审后各用新插件 ID 重建字段（同意授权；生成/水印还需粘贴表格链接）→ 云端首验（开发助手日志 step）**
+- **状态**：**三个字段捷径均已修复凭据架构并打包，且全部已提交官方更新表**（生成 2026-10-13；水印 `图片批量水印-20261013.zip`、识别 `附件条码识别器-20261013.zip` 2026-10-14 已提交，用户确认；均为不兼容更新：改了 authorization/formItems）。验证：生成 61/61+真链路 3 码型、水印 86/86+真链路 6/6、识别 56/56+真链路 12/12。**待办：三个包均等审核 → 过审后各用新插件 ID 重建字段（同意授权；生成/水印还需粘贴表格链接）→ 云端首验（开发助手日志 step）**。另：print_dock 2026-10-14 绑定 `print-dock.snapdiff.app`（大陆直连验证 200），上架表单待提交（运行地址填新域名）
 - **关键技术结论**（勿再重复验证）：
   1. 附件闭环 = 手动 multipart upload_all -> batch_get_tmp_download_url -> attachment/url 返回。SDK uploadAttachments 是 action 场景专用，字段捷径不可用
   2. FieldSelect 文本字段传值 = 富文本段数组 [{type:'text',text:'...'}]
