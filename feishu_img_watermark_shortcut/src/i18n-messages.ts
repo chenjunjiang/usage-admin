@@ -20,10 +20,6 @@ export const messages: I18nMessages['messages'] = {
     color: '颜色',
     colorWhite: '白色', colorBlack: '黑色', colorRed: '红色', colorYellow: '黄色',
     opacity: '透明度',
-    authLabel: '飞书用户授权（上传生成的图片）',
-    baseLink: '多维表格链接',
-    baseLinkPlaceholder: '粘贴当前多维表格的链接（浏览器地址栏复制即可）',
-    baseLinkInvalid: '无法从多维表格链接中识别表格标识',
   },
   'en-US': {
     source: 'Image Attachment Field',
@@ -40,10 +36,6 @@ export const messages: I18nMessages['messages'] = {
     color: 'Color',
     colorWhite: 'White', colorBlack: 'Black', colorRed: 'Red', colorYellow: 'Yellow',
     opacity: 'Opacity',
-    authLabel: 'Feishu User Authorization (upload generated images)',
-    baseLink: 'Base Link',
-    baseLinkPlaceholder: 'Paste the link of the current base (copy from browser address bar)',
-    baseLinkInvalid: 'Cannot recognize the base token from the link',
   },
   'ja-JP': {
     source: '画像添付フィールド',
@@ -60,9 +52,5 @@ export const messages: I18nMessages['messages'] = {
     color: '色',
     colorWhite: '白', colorBlack: '黒', colorRed: '赤', colorYellow: '黄',
     opacity: '不透明度',
-    authLabel: 'Feishu ユーザー認証（生成画像のアップロード用）',
-    baseLink: 'Base リンク',
-    baseLinkPlaceholder: '現在の Base のリンクを貼り付け（ブラウザのアドレスバーからコピー）',
-    baseLinkInvalid: 'リンクから Base トークンを認識できません',
   },
 };

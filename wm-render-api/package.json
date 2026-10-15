@@ -1,0 +1,30 @@
+{
+  "name": "wm-render-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "图片水印即时渲染服务：GET /api/watermark?src=<飞书附件tmp_url>&type=text|qr&text=... -> 加水印图片（飞书水印捷径 attachment/url 数据源）",
+  "scripts": {
+    "dev": "WM_DEV_LOCAL=1 vite-node dev-server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "opentype.js": "1.3.4",
+    "pngjs": "6.0.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/opentype.js": "^1.3.6",
+    "@types/pngjs": "^6.0.5",
+    "@types/qrcode": "^1.5.0",
+    "@vercel/node": "^3.0.0",
+    "typescript": "^4.9.5",
+    "vite-node": "^1.6.1",
+    "vitest": "^1.6.1"
+  }
+}

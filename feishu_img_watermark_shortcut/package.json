@@ -9,27 +9,19 @@
     "pack": "block-basekit-cli pack:field",
     "dev": "block-basekit-cli dev:field",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:real": "ts-node test/real-watermark.ts",
-    "gen:font": "ts-node scripts/gen-font-data.ts"
+    "test": "vitest run"
   },
   "engines": {
     "node": "^14 || ^16 || ^18 || ^20 || ^22 || ^24"
   },
   "dependencies": {
-    "@lark-opdev/block-basekit-server-api": "1.0.6",
-    "jpeg-js": "0.4.4",
-    "opentype.js": "1.3.4",
-    "pngjs": "6.0.0",
-    "qrcode": "1.5.4"
+    "@lark-opdev/block-basekit-server-api": "1.0.6"
   },
   "devDependencies": {
     "@lark-opdev/block-basekit-cli": "1.0.5",
     "@types/jpeg-js": "^0.3.7",
     "@types/node": "^18.0.0",
-    "@types/opentype.js": "^1.3.10",
     "@types/pngjs": "^6.0.5",
-    "@types/qrcode": "^1.5.6",
     "bwip-js": "4.11.4",
     "jsqr": "1.4.0",
     "ts-node": "^10.9.2",

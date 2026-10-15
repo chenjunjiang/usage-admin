@@ -76,6 +76,10 @@ describe('注册形态', () => {
     const keys = h.capturedField.formItems.map((f: any) => f.key);
     expect(keys).toEqual(['attachmentField', 'codeType']);
   });
+
+  it('v5：不声明 authorizations（tmp_url 直链无需授权）', () => {
+    expect(h.capturedField.authorizations).toBeUndefined();
+  });
 });
 
 describe('execute 识别闭环', () => {
@@ -165,26 +169,23 @@ describe('execute 识别闭环', () => {
     expect(r).toEqual({ code: 0, data: WARN.corrupt });
   });
 
-  it('下载 401（无 tmp_url，鉴权路径被拒）-> FieldCode.Error', async () => {
+  it('直链 401（过期/无权限）-> FieldCode.Error（无凭据不回退）', async () => {
     const ctx = makeContext(async () => ({ status: 401, headers: { get: () => null } }));
     const r = await execute(
-      { attachmentField: [{ attachmentToken: 'tok', size: 100 }], codeType: 'auto' },
+      { attachmentField: [{ tmp_url: 'https://tmp.feishucdn.com/expired', size: 100 }], codeType: 'auto' },
       ctx,
     );
     expect(r.code).not.toBe(0);
     expect(r.data).toBeNull();
   });
 
-  it('tmp_url 403 过期 -> 回退鉴权路径成功', async () => {
-    const qr = await qrPng('fallback-ok');
-    const ctx = makeContext(async (url: string) =>
-      url.includes('tmp.feishucdn.com') ? { status: 403, headers: { get: () => null } } : imgRes(qr),
-    );
+  it('缺 tmp_url -> ⚠️ 提示重传附件（非 Error）', async () => {
+    const ctx = makeContext(async () => { throw new Error('不应下载'); });
     const r = await execute(
-      { attachmentField: [{ attachmentToken: 'tok', tmp_url: 'https://tmp.feishucdn.com/expired', size: qr.length }], codeType: 'auto' },
+      { attachmentField: [{ attachmentToken: 'tok', size: 100 }], codeType: 'auto' },
       ctx,
     );
-    expect(r).toEqual({ code: 0, data: 'fallback-ok' });
+    expect(r).toEqual({ code: 0, data: '⚠️ 附件缺少临时链接，请删除后重新上传附件' });
   });
 
   it('codeType 两形态：{value,label} 对象与字符串等价', async () => {

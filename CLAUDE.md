@@ -5,7 +5,7 @@
 
 ## 概述
 
-飞书多维表格 FaaS 字段捷径：字段内容自动生成二维码/Code128/EAN-13 条码图片写入附件字段（活码，字段变码变）。v4 起图片由自有渲染服务 `qr.snapdiff.app`（qr-render-api，Vercel）即时生成，沙箱零凭据零上传，官方 attachment/url 直链模式。背景与已验证结论见 [CONTEXT.md](CONTEXT.md)，产品定义见 [PRD.md](PRD.md)。
+飞书多维表格 FaaS 字段捷径三件套：①二维码·条形码活码生成器（feishu_qr_shortcut）②附件条码识别器（feishu_qr_scan_shortcut）③图片批量水印（feishu_img_watermark_shortcut）。写图片的两个捷径走「渲染 URL 直链」架构（官方 faas.md「返回附件字段」标准姿势）：沙箱零凭据零上传，图片由自有渲染服务即时生成——`qr.snapdiff.app`（qr-render-api）/ `wm.snapdiff.app`（wm-render-api），内容瞬时处理不落盘；识别捷径走附件 tmp_url 签名直链直拉（无凭据）。背景与已验证结论见 [CONTEXT.md](CONTEXT.md)，产品定义见 [PRD.md](PRD.md)。
 
 ## 快速命令
 
@@ -18,18 +18,19 @@ npm start          # 本地调试服务 :8080（配合「字段捷径开发助�
 npm run dev        # CLI 模拟 execute
 npm run pack       # 打包 output/output_*.zip（上架提交物）
 
-cd ../qr-render-api
-npm test           # 渲染服务单测（11 例，真库渲染三码型）
-npm run dev        # 渲染服务本地 :3001（vite-node），curl 出图自测
+cd ../qr-render-api && npm test        # 二维码渲染服务单测（11 例）
+cd ../wm-render-api && npm test        # 水印渲染服务单测（36 例）
+cd ../feishu_qr_scan_shortcut && npm test   # 识别捷径单测（57 例）
 ```
 
 ## 关键约定
 
-- 技术栈：捷径 `@lark-opdev/block-basekit-server-api`（FaaS，Node.js+TS，跑飞书沙箱）；渲染服务 qrcode + bwip-js（Vercel Node 函数，与捷径校验规则逐条对齐，改任一侧双端同步跑测试）
-- **附件输出 = 渲染 URL 直链**（v4，官方 faas.md「返回附件字段」标准姿势）：execute 校验后拼 `https://qr.snapdiff.app/api/code?type=…&data=…` 直接返回 `attachment/url`，飞书平台服务端拉取转存为真附件。**勿加回 authorizations/上传闭环**（v3 凭据注入架构 2026-10-15 废弃：配置面板被迫出现「关联账号+粘贴表格链接」两步，且 feishu_user 授权在个人开发者模式下关联失败，根因未查）
+- 技术栈：捷径 `@lark-opdev/block-basekit-server-api`（FaaS，Node.js+TS，跑飞书沙箱）；渲染服务 qr-render-api（qrcode+bwip-js）/ wm-render-api（pngjs+jpeg-js+opentype.js+qrcode，中文字体 Noto Sans CJK 子集）——校验/档位规则与捷径逐条对齐，改任一侧双端同步跑测试
+- **附件输出 = 渲染 URL 直链**（v4/v5，官方 faas.md「返回附件字段」标准姿势）：写图片的捷径 execute 校验后拼 `https://qr.snapdiff.app/api/code` / `https://wm.snapdiff.app/api/watermark` 直链返回 `attachment/url`，飞书平台服务端拉取转存为真附件；源图经附件自带 tmp_url 签名直链传给渲染服务（匿名可 GET）。**勿加回 authorizations/上传闭环**（v3 凭据注入架构 2026-10-15 废弃：配置面板被迫出现「关联账号+粘贴表格链接」两步，且 feishu_user 授权在个人开发者模式下关联失败，根因未查）
+- **识别捷径 = tmp_url 直拉**（v5）：附件运行时形态自带 tmp_url 签名直链，匿名 GET 下载后本地解码；缺 tmp_url → ⚠️ 提示重传附件
 - FieldSelect 文本字段传值 = 富文本段数组 `[{type:'text',text:'...'}]`；supportType 运行时白名单仅 8 种（无 AutoNumber）
 - 上架：代码仓库 github.com/chenjunjiang/feishu-qr-shortcut（subtree split 推送）；材料在 `feishu_qr_shortcut/store-assets/`；表单见 CONTEXT.md
-- **大陆可达性**：`*.vercel.app` 被墙（DNS 污染，2026-10-14 客户反馈实测）——发给客户/填审核表单的链接统一用 `snapdiff.app` 子域名（print_dock=`print-dock.snapdiff.app`、qr-render-api=`qr.snapdiff.app` 均已绑并验证直连 200；split_merge 用 `split-merge.snapdiff.app`），Vercel 绑定后照抄面板显示的**项目专属 CNAME**（非 cname.vercel-dns.com），发链接前断代理直连验证；上架后生产为飞书官方托管，vercel 仅开发/审核通道，字段捷径不受影响
+- **大陆可达性**：`*.vercel.app` 被墙（DNS 污染，2026-10-14 客户反馈实测）——发给客户/填审核表单的链接统一用 `snapdiff.app` 子域名（print_dock=`print-dock.snapdiff.app`、qr-render-api=`qr.snapdiff.app` 均已绑并验证直连 200；wm-render-api=`wm.snapdiff.app`；split_merge 用 `split-merge.snapdiff.app`），Vercel 绑定后照抄面板显示的**项目专属 CNAME**（统一 `8b5fe152724480f1.vercel-dns-017.com`，非 cname.vercel-dns.com），发链接前断代理直连验证；上架后生产为飞书官方托管，vercel 仅开发/审核通道，字段捷径不受影响
 - i18n 中/英/日三语（`src/i18n-messages.ts` 单文件 17 key）
 - 需求数据源：`多维表格插件需求收集.xlsx`（后续功能：图片批量水印/表单打印/附件管理）
 

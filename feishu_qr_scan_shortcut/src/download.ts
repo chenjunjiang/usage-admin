@@ -1,6 +1,7 @@
-// 附件下载（防线顺序锁定，SPEC v1.4：先状态、再体积、后收体）
-// tmp_url（feature-detect，非 200/网络错误自动回退）-> medias/download（Auth 授权注入/本地调试手动头）
-// 失败分类：oversize=可预期超限（⚠️ 提示）；http=系统级失败（FieldCode.Error）
+// 附件下载（v5 无凭据版，2026-10-15）：仅走附件自带 tmp_url 签名直链（官方 faas.md
+// 附件字段运行时形态自带 tmp_url，带签名可匿名 GET），不再声明授权、不再回退鉴权路径
+// 防线顺序锁定（SPEC v1.4）：先状态、再体积、后收体
+// 失败分类：oversize=可预期超限（⚠️ 提示）；noTmpUrl/http=系统级失败（FieldCode.Error）
 
 /** 下载体积上限（SPEC 锁定）：10MB */
 export const MAX_BYTES = 10 * 1024 * 1024;
@@ -15,9 +16,10 @@ export interface AttachmentLike {
 }
 
 export type DownloadResult =
-  | { ok: true; buffer: Buffer; via: 'tmp_url' | 'token' }
+  | { ok: true; buffer: Buffer; via: 'tmp_url' }
   | { ok: false; kind: 'oversize' }
-  | { ok: false; kind: 'http'; status: number | 'network'; stage: 'tmp_url' | 'token' };
+  | { ok: false; kind: 'noTmpUrl' }
+  | { ok: false; kind: 'http'; status: number | 'network' };
 
 interface FetchResponseLike {
   status: number;
@@ -27,18 +29,7 @@ interface FetchResponseLike {
   buffer?(): Promise<Buffer>;
 }
 
-type FetchLike = (url: string, init?: Record<string, unknown>, authorizationId?: string) => Promise<FetchResponseLike>;
-
-/** 授权上下文（2026-10-13 凭据架构修复，与生成包同构）：
- *  生产 = 平台授权注入（authHeader 空、authorizationId 指向 addField 声明的授权 id）；
- *  本地调试 = config.local.json 手动头（authHeader 带 Bearer、authorizationId 置空） */
-export interface Auth {
-  authHeader: Record<string, string>;
-  authorizationId?: string;
-}
-
-/** 无鉴权请求（tmp_url 带签名可直接 GET，不传授权 id 避免多余注入） */
-export const NO_AUTH: Auth = { authHeader: {} };
+type FetchLike = (url: string, init?: Record<string, unknown>) => Promise<FetchResponseLike>;
 
 /** Content-Length 预检：>10MB 直接超限（不收 body）；缺失/非法返回 null 由收体后复核兜底 */
 function contentLengthOf(res: FetchResponseLike): number | null {
@@ -48,7 +39,7 @@ function contentLengthOf(res: FetchResponseLike): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-/** 收体：可流式则累计 >10MB 立即中止；整取则收完复核（Task 0 门控生产流式能力） */
+/** 收体：可流式则累计 >10MB 立即中止；整取则收完复核 */
 async function readBody(res: FetchResponseLike): Promise<Buffer | 'oversize' | 'nobody'> {
   const body = res.body;
   if (body && typeof body.getReader === 'function') {
@@ -71,21 +62,17 @@ async function readBody(res: FetchResponseLike): Promise<Buffer | 'oversize' | '
   return 'nobody';
 }
 
-/** 单路下载：状态 -> Content-Length -> 收体复核；oversize 直返，http 由调用方决定回退或报错 */
-async function tryFetch(fetchFn: FetchLike, url: string, auth: Auth, stage: 'tmp_url' | 'token'): Promise<DownloadResult> {
+/** 单路下载：状态 -> Content-Length -> 收体复核；无鉴权头（tmp_url 带签名，多余注入反而可能干扰） */
+async function tryFetch(fetchFn: FetchLike, url: string): Promise<DownloadResult> {
   let res: FetchResponseLike;
   try {
-    res = await fetchFn(
-      url,
-      Object.keys(auth.authHeader).length ? { headers: { ...auth.authHeader } } : undefined,
-      auth.authorizationId,
-    );
+    res = await fetchFn(url);
   } catch {
-    return { ok: false, kind: 'http', status: 'network', stage };
+    return { ok: false, kind: 'http', status: 'network' };
   }
   // 1. 先状态：非 200 不收 body
   if (res.status !== 200) {
-    return { ok: false, kind: 'http', status: res.status, stage };
+    return { ok: false, kind: 'http', status: res.status };
   }
   // 2. 再体积：Content-Length 预检
   const cl = contentLengthOf(res);
@@ -93,37 +80,22 @@ async function tryFetch(fetchFn: FetchLike, url: string, auth: Auth, stage: 'tmp
   // 3. 后收体：流式中止或整取复核（覆盖无/虚假 Content-Length）
   const body = await readBody(res);
   if (body === 'oversize') return { ok: false, kind: 'oversize' };
-  if (body === 'nobody') return { ok: false, kind: 'http', status: 'network', stage };
+  if (body === 'nobody') return { ok: false, kind: 'http', status: 'network' };
   if (body.length > MAX_BYTES) return { ok: false, kind: 'oversize' };
-  return { ok: true, buffer: body, via: stage };
+  return { ok: true, buffer: body, via: 'tmp_url' };
 }
 
 /**
- * 下载附件字节：
+ * 下载附件字节（v5 无凭据）：
  * 1. attachment.size 元数据预检（>10MB 不下载）
- * 2. tmp_url 存在则先试（非 200/网络错误回退鉴权路径；超限不回退——图本身就大）
- * 3. 鉴权路径 medias/download（Bearer context.token），任意非 200（含 404）-> http 失败
+ * 2. 仅走 tmp_url 签名直链；缺失 -> noTmpUrl（用户可重传附件修复），过期/非 200 -> http 失败
  */
-export async function downloadAttachment(
-  att: AttachmentLike,
-  fetchFn: FetchLike,
-  auth: Auth,
-): Promise<DownloadResult> {
+export async function downloadAttachment(att: AttachmentLike, fetchFn: FetchLike): Promise<DownloadResult> {
   if (typeof att.size === 'number' && att.size > MAX_BYTES) {
     return { ok: false, kind: 'oversize' };
   }
-  if (typeof att.tmp_url === 'string' && att.tmp_url) {
-    const r = await tryFetch(fetchFn, att.tmp_url, NO_AUTH, 'tmp_url');
-    if (r.ok || r.kind === 'oversize') return r;
-    // http 失败（过期/非 200/网络）-> 回退鉴权路径
+  if (typeof att.tmp_url !== 'string' || !att.tmp_url) {
+    return { ok: false, kind: 'noTmpUrl' };
   }
-  if (!att.attachmentToken) {
-    return { ok: false, kind: 'http', status: 'network', stage: 'token' };
-  }
-  return tryFetch(
-    fetchFn,
-    `https://open.feishu.cn/open-apis/drive/v1/medias/${att.attachmentToken}/download`,
-    auth,
-    'token',
-  );
+  return tryFetch(fetchFn, att.tmp_url);
 }

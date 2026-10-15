@@ -15,7 +15,7 @@ import {
   exceedsLimits,
   belowMinSide,
   MIN_SHORT_SIDE,
-} from '../src/decode';
+} from '../lib/decode';
 
 const FIX = path.join(__dirname, 'fixtures');
 

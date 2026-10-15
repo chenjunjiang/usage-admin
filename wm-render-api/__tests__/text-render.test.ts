@@ -10,7 +10,7 @@ import {
   getFont,
   MAX_CODEPOINTS,
   MIN_FONT_SIZE,
-} from '../src/text-render';
+} from '../lib/text-render';
 
 describe('路径展平与扫描线填充', () => {
   it('M/L/Q/C/Z 全命令覆盖（「口」字含内孔轮廓）', () => {

@@ -9,7 +9,6 @@ export interface I18nMessages {
 export const messages: I18nMessages['messages'] = {
   'zh-CN': {
     source: '附件字段',
-    authLabel: '飞书用户授权（读取附件图片）',
     codeType: '识别码型',
     optAuto: '自动（QR/条形码都试）',
     optQr: '仅 QR 二维码',
@@ -18,10 +17,10 @@ export const messages: I18nMessages['messages'] = {
     warnNoCode: '⚠️ 未识别到码',
     warnOversize: '⚠️ 图片过大，请压缩后重试',
     warnCorrupt: '⚠️ 图片损坏或格式不支持',
+    warnNoDirectLink: '⚠️ 附件缺少临时链接，请删除后重新上传附件',
   },
   'en-US': {
     source: 'Attachment Field',
-    authLabel: 'Feishu User Authorization (read attachment images)',
     codeType: 'Code Type',
     optAuto: 'Auto (try QR and barcodes)',
     optQr: 'QR Code only',
@@ -30,10 +29,10 @@ export const messages: I18nMessages['messages'] = {
     warnNoCode: '⚠️ No code detected',
     warnOversize: '⚠️ Image too large, please compress and retry',
     warnCorrupt: '⚠️ Image corrupted or unsupported format',
+    warnNoDirectLink: '⚠️ Attachment has no temporary link, please delete and re-upload it',
   },
   'ja-JP': {
     source: '添付ファイルフィールド',
-    authLabel: 'Feishu ユーザー認証（添付画像の読み取り用）',
     codeType: 'コードタイプ',
     optAuto: '自動（QR/バーコード両方）',
     optQr: 'QR コードのみ',
@@ -42,5 +41,6 @@ export const messages: I18nMessages['messages'] = {
     warnNoCode: '⚠️ コードを認識できませんでした',
     warnOversize: '⚠️ 画像が大きすぎます。圧縮して再試行してください',
     warnCorrupt: '⚠️ 画像が破損しているか未対応の形式です',
+    warnNoDirectLink: '⚠️ 添付ファイルに一時リンクがありません。削除して再アップロードしてください',
   },
 };
