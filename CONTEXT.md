@@ -10,12 +10,13 @@
 - **SPEC/Plan**：docs/specs/2026-08-31-qr-shortcut-v1.md、docs/plans/2026-08-31-qr-shortcut-v1.md
 - **代码**：feishu_qr_shortcut/（FaaS 字段捷径，@lark-opdev/block-basekit-server-api）
 - **上架/更新表单**：首次上架 https://feishu.feishu.cn/share/base/form/shrcnwTXnFVAbMPOSeaOFwIAnbf ；**版本更新 https://bytedance.larkoffice.com/share/base/form/shrcn8nl0khEF0QQA3zptS3vYhg**（2026-10-13 官方提供，捷径更新走此表）
-- **状态**：**三个字段捷径均已修复凭据架构并打包，且全部已提交官方更新表**（生成 2026-10-13；水印 `图片批量水印-20261013.zip`、识别 `附件条码识别器-20261013.zip` 2026-10-14 已提交，用户确认；均为不兼容更新：改了 authorization/formItems）。验证：生成 61/61+真链路 3 码型、水印 86/86+真链路 6/6、识别 56/56+真链路 12/12。**待办：三个包均等审核 → 过审后各用新插件 ID 重建字段（同意授权；生成/水印还需粘贴表格链接）→ 云端首验（开发助手日志 step）**。另：print_dock 2026-10-14 绑定 `print-dock.snapdiff.app`（大陆直连验证 200），上架表单待提交（运行地址填新域名）
+- **状态**：**二维码捷径 v4（渲染 URL 架构）已验证、待提审**（2026-10-15）：qr-render-api 部署 Vercel 并绑定 `qr.snapdiff.app`（大陆直连 200，三码型+中文全验）；捷径删授权/贴链接/上传闭环（47/47 测试），真表开发助手实证：配置面板仅 4 项、平台服务端拉取 URL 转存真附件、中文扫码无损。调试模式官方只跑第一行且无自动更新（faas.md 调试章节），逐行出图/活码留待过审后云端首验。水印/识别捷径维持 v3 凭据注入架构未动（识别可后续优化为 tmp_url 匿名直拉；水印授权是硬依赖；feishu_user「关联失败」根因未查）。**待办：v4 提审更新表 → 过审后重建字段云端首验（重点：存量行逐行出图 + 活码自动更新）**。另：print_dock 2026-10-14 绑定 `print-dock.snapdiff.app`（大陆直连验证 200），上架表单待提交（运行地址填新域名）
 - **关键技术结论**（勿再重复验证）：
   1. 附件闭环 = 手动 multipart upload_all -> batch_get_tmp_download_url -> attachment/url 返回。SDK uploadAttachments 是 action 场景专用，字段捷径不可用
   2. FieldSelect 文本字段传值 = 富文本段数组 [{type:'text',text:'...'}]
   3. FieldSelect supportType 运行时白名单仅 8 种（Text/Number/SingleSelect/MultiSelect/DateTime/Checkbox/Url/Attachment），AutoNumber 不在列
-  4. **生产 context 无 token/baseToken/baseURL**（官方 faas.md context 字段表仅有 fetch/baseSignature/baseID/logID/tableID/packID/tenantKey/timeZone/baseOwnerID；d.ts 里的 token 字段生产为空）。2026-10-12 云端全行 1254500 事故根因：context.token 为空走 no_credential。**正确架构**：addField 声明 authorizations（platform: feishu_user，OAuth2）+ context.fetch(url, opts, 授权id) 第三参由框架注入 Bearer user_access_token；upload_all 的 parent_node 必须是 app_token（官方素材概述），生产 baseID 是数字内部 id「无法定位具体表格」→ 由用户表单粘贴表格链接提取（extractAppToken）。本地调试（disableCredential）走 config.local.json 手动头回退
+  4. **生产 context 无 token/baseToken/baseURL**（官方 faas.md context 字段表仅有 fetch/baseSignature/baseID/logID/tableID/packID/tenantKey/timeZone/baseOwnerID；baseID 是数字内部 id「无法定位具体表格」）。2026-10-12 云端全行 1254500 事故根因：context.token 为空走 no_credential。**附件输出正确架构（2026-10-15 v4 定稿）**：官方 faas.md「返回附件字段」= attachment/url 的 content 给「公共资源直链」，平台服务端拉取转存——沙箱不生成不上传，图片由自有渲染服务 qr-render-api（`qr.snapdiff.app`，Vercel）即时出图，零凭据零授权零贴链接。v3 凭据注入架构（feishu_user OAuth + 粘贴链接提取 app_token）已废弃：配置重，且个人开发者模式下授权「关联失败」根因未查（水印捷径仍用该架构，识别捷径可优化为 tmp_url 匿名直拉）
+  7. **调试助手语义**（faas.md 调试章节明文）：调试助手创建的字段「只会自动生成第一行的值」且「无法通过自动更新」——逐行出图/活码只能在过审后的生产环境验证，本地调试看不到属正常
   5. 自建应用 cli_aa1c350f8e78dbb6（二维码捷径测试）已建，凭据在 feishu_qr_shortcut/config.local.json（gitignore，0600）；user_access_token 约 2h 过期，过期跑 npm run oauth 刷新
   6. 云端执行日志查询：字段捷径开发助手，参数（捷径id，tableID），限制 6h 内 500 条，console.log 输出可查（debugLog 带 logID）
 
