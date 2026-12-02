@@ -139,3 +139,20 @@
 - 三个页签、「Word 模板套打」高亮下划线、上传行与文件名、灰色写法提示、按钮、批量说明的顺序正确
 - 错误文字为红色（`--pd-error`），占位清单的「— 字段不存在」为红色，嵌入片段提示为橙色（3 行折行，无截断）
 - 有缺失字段时下载/预览/写回是禁用态，打印始终可用；窄视口下四个按钮折成两行，没有重叠或截断
+
+## 7. 第三轮（同日第二轮）修复的真飞书复验
+
+环境：dev server 跑在 round-2 worktree（`:3000`），真飞书测试表 + 本地插件（打印台-本地）。
+
+| # | 场景 | 结果 | 证据 |
+|---|---|---|---|
+| 1 | 上传模板：9 占位识别、无缺失标注、真实 id 键写入 | ✅ | localStorage 出现 `print-dock:Rq8jbBRCIayS5Ashi9Ycn0IFnUT:tblr4TL52uAcHX7J:merge:currentTemplate`（不再是 unknown 键） |
+| 2 | **重开面板模板恢复**（本轮头号 bug）：刷新页面 → 关面板 → 走 dock 流程重开 → 切套打页签 | ✅（修复后） | `pd-sample-upload.docx · 模板已保存，刷新后免重传` + 9 占位全列出；截图 `screenshots/2026-12-02-print-dock-round2/restore-after-reopen.png` |
+| 3 | 修复前的中间态（版本无关打开落地前）：同流程 | ❌ 复现 | 控制台 `VersionError: The requested version (1) is less than the existing version (2)`——自愈升版后 `openDb` 硬编码 v1 打不开。由此发现并修复（persist.ts 版本无关打开 + 连接用完即关 + 升版 onblocked 拒绝），单测补「库已到 v2 再读写」回归用例 |
+| 4 | 写回·异名需确认：单元格现有 `record-label.png`、本次将写 `record-套打-p1.png` | ✅ | 确认弹窗点名「附件字段「测试」」；dismiss → `已取消写回，没有改动任何附件`；accept → 写入成功 `完成 (1)` |
+| 5 | 写回·同名免确认（expectedName 新语义）：写入后再点一次 | ✅ | 0 个 confirm 弹窗，直接 `完成 (1)`（幂等覆盖）；弹窗记录 `$B dialog` 为空 |
+| 6 | 控制台 | ✅ | 无插件报错（仅宿主 CDN preload 警告） |
+
+测试后表内数据：附件字段「测试」（第 1 行）内容为 `record-套打-p1.png`（本插件产物，验证 5 连续写入两次同文件）。字段未删。
+
+覆盖说明：标签排版页签（LabelPrint）的写回走同一条 `writeBackBatch` + 同一份 expectedName 判定（`writeback.ts` 是全插件唯一写附件入口，`tests/writeback-confirm.test.ts` 源码扫描守着），场景 4/5 的判定分支在两个页签共用，未在标签页签重复弹窗验证；占位 id（未连接宿主）场景无法在真宿主模拟，由组件测试覆盖（`wordMergeView.test.tsx` / `labelPrintView.test.tsx` 占位 id 守卫用例）。

@@ -171,3 +171,30 @@ R7 的修复第一版把渲染选项写成了 `renderAsync` 的第 3 个参数�
 - 25 个浏览器场景在最终代码上全部重跑，生产构建（`vite preview`）另做 6 个场景冒烟，控制台无报错。
 
 明细见 [docs/qa/2026-12-02-print-dock-word-merge-fixes.md](../qa/2026-12-02-print-dock-word-merge-fixes.md)。
+
+## 九、第三轮（同日第二轮）修复：面板重开模板消失 + SPEC 遗留债
+
+### 9.1 故障与修复
+
+| # | 故障 | 根因 | 修复 |
+|---|---|---|---|
+| 1 | 面板重开后模板不恢复（用户实测） | 两个独立缺陷叠加：① App 启动只调一次 `getSelection`，iframe 握手未完成时抛错即永远停在占位 id（`unknown:unknown` 的 localStorage 键实证）；② 持久化层把占位键/失败静默吞掉，错误无处可查 | `resolveBaseSelection` 指数退避重试 5 次；`isPlaceholderId` 闸住一切持久化读写（视图显式提示「尚未连接到表格」）；IndexedDB 缺表自愈（升版重建）；存储失败 `console.error` 留痕 |
+| 2 | SPEC v1.3 遗留：解压限流只有声明值预检 | 声明值可伪造，zip bomb 拦不住 | `verifyInflateBudget` 流式实解每个条目、实时计数（单条目预算 = 声明值 + 64KB，累计 100MB），上传与恢复共用；死代码 `safeReadZipText` 删除 |
+| 3 | R9 的「按名辨认」盲区（§8.2 登记的产品决策，本轮按收窄方案落地） | 模式匹配（`-label.png` 后缀）会放过改标题前的旧产物 | `WriteBackItem.expectedName`：现有附件与本次将写入的文件名完全一致才免确认。残余盲区（同名用户文件）与批级单次确认一并登记（§9.3） |
+
+### 9.2 过程中的错（诚实记录）
+
+- **诊断探针污染现场**：排查 IndexedDB 时我自己的探针 `indexedDB.open('print-dock', 1)` 没带 `onupgradeneeded`，建出了一个空表库——「库存在、表缺失」这个被修复的状态有一部分是探针自己造的。已删库重验。教训：对有状态服务做只读诊断也必须带完整的升级处理器，否则诊断行为本身改变状态
+- **pizzip 没有 `unsafeOriginalSize`**（JSZip 的属性）：限流第一版用它取声明值，读到的一直是 undefined，预算基线恒 0——正常 docx 的 document.xml 一超 64KB 余量就会被误杀。`verifyInflateBudget` 的单测（诚实大条目通过）抓住了它。教训：私有 API 的属性名以 `node_modules` 里的源码为准，不从记忆里类推
+- **一次 `tsc --noEmit` 干净是假的**：shell cwd 被重置后在主检出（master 代码）上跑了检查。worktree 里所有验证命令必须显式 `cd` 到 worktree 路径
+- **LabelPrint 括号失衡**：expectedName 编辑残留一个多余 `)`，esbuild/tsc 报错位置在错误下游，读报错行本身是平衡的——用括号深度脚本逐行追踪定位到 212 行
+
+### 9.3 遗留登记（用户可见的产品决策，均已写进 SPEC v1.5 / README）
+
+1. **同名盲区**：用户文件恰好与本次将写入的文件名完全相同时不确认直接覆盖。无持久标记时不可区分；替代方案（一律确认 / 输出文件加独有标记）各有代价，留产品负责人定
+2. **批级单次确认**：确认只在整批开始前读一次附件（SDK 无条件写入，做不到原子）；单人操作不会遇到
+3. **Worker 不做**：实测 3MB/12000 占位 docx 上 budget 9ms、解析 136ms、填充 100ms，主线程亚秒级；重估条件登记在 SPEC v1.5
+
+### 9.4 验证方式
+
+全量 245 测试（新增 23：限流 fixture 含谎报 central-directory 尺寸的 zip 手术、IndexedDB 缺表自愈走 fake-indexeddb 真 API、expectedName 判定矩阵、占位 id 守卫视图断言）、类型检查、构建通过；真飞书浏览器复验见 [docs/qa/2026-12-02-print-dock-word-merge-fixes.md](../qa/2026-12-02-print-dock-word-merge-fixes.md) §6。
