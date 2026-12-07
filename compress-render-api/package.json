@@ -1,0 +1,26 @@
+{
+  "name": "compress-render-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "图片压缩即时服务：GET /api/compress?src=<飞书附件tmp_url>&edge=keep|1920|1080|<100-8000>&q=85|75|60&fmt=keep|jpg -> 压缩图或原样回源（飞书压缩捷径 attachment/url 数据源）",
+  "scripts": {
+    "dev": "WM_DEV_LOCAL=1 vite-node dev-server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "pngjs": "6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/pngjs": "^6.0.5",
+    "@vercel/node": "^3.0.0",
+    "typescript": "^4.9.5",
+    "vite-node": "^1.6.1",
+    "vitest": "^1.6.1"
+  }
+}
