@@ -12,3 +12,6 @@ feishu_qr_shortcut/config.local.json
 feishu_qr_shortcut/output/
 feishu_qr_shortcut/node_modules/
 .gstack/
+
+# FaaS 打包产物不入库
+feishu_img_compress_shortcut/output/
