@@ -10,6 +10,6 @@
 
 ## 提交信息（上架表单其他字段）
 
-- 代码地址：github.com/chenjunjiang/feishu-qr-shortcut（subtree，含 compress-render-api 与捷径包）
+- 代码地址：github.com/chenjunjiang/feishu-img-compress-shortcut（含捷径包与 compress-render-api 渲染服务）
 - 运行地址（渲染服务）：https://cmp.snapdiff.app （大陆直连已验证）
 - 类别：字段捷径
