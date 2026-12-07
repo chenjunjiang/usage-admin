@@ -105,6 +105,35 @@ describe('downloadAttachment 防线（v5：仅 tmp_url 直链）', () => {
     expect(r).toMatchObject({ ok: false, kind: 'oversize' });
   });
 
+  it('截断复核：实收 < Content-Length -> http/truncated（2026-10-20 生产 corrupt 根因防线）', async () => {
+    // 平台网络层「200 + 提前断流」：半截 PNG 魔数合法、解码报损坏，必须在下载层拦截
+    const fetchFn = vi.fn(async () =>
+      res(200, { body: Buffer.alloc(50, 1), contentLength: '100', streaming: true }),
+    );
+    const r = await downloadAttachment(ATT, fetchFn);
+    expect(r).toMatchObject({ ok: false, kind: 'http', status: 'truncated' });
+  });
+
+  it('截断复核（整取路径同理）', async () => {
+    const fetchFn = vi.fn(async () => res(200, { body: Buffer.alloc(50, 1), contentLength: '100' }));
+    const r = await downloadAttachment(ATT, fetchFn);
+    expect(r).toMatchObject({ ok: false, kind: 'http', status: 'truncated' });
+  });
+
+  it('实收 == Content-Length：完整下发不受影响', async () => {
+    const fetchFn = vi.fn(async () =>
+      res(200, { body: Buffer.alloc(100, 1), contentLength: '100', streaming: true }),
+    );
+    const r = await downloadAttachment(ATT, fetchFn);
+    expect(r).toMatchObject({ ok: true, via: 'tmp_url' });
+  });
+
+  it('无 Content-Length（chunked）：无法比对，按原样收体', async () => {
+    const fetchFn = vi.fn(async () => res(200, { body: Buffer.from('img-bytes'), contentLength: null }));
+    const r = await downloadAttachment(ATT, fetchFn);
+    expect(r).toMatchObject({ ok: true, via: 'tmp_url' });
+  });
+
   it('缺 tmp_url -> noTmpUrl 失败（fetch 零调用，不 hang）', async () => {
     const fetchFn = vi.fn();
     const r = await downloadAttachment({ name: 'x.png' }, fetchFn);

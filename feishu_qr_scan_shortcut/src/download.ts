@@ -19,7 +19,7 @@ export type DownloadResult =
   | { ok: true; buffer: Buffer; via: 'tmp_url' }
   | { ok: false; kind: 'oversize' }
   | { ok: false; kind: 'noTmpUrl' }
-  | { ok: false; kind: 'http'; status: number | 'network' };
+  | { ok: false; kind: 'http'; status: number | 'network' | 'truncated' };
 
 interface FetchResponseLike {
   status: number;
@@ -82,6 +82,10 @@ async function tryFetch(fetchFn: FetchLike, url: string): Promise<DownloadResult
   if (body === 'oversize') return { ok: false, kind: 'oversize' };
   if (body === 'nobody') return { ok: false, kind: 'http', status: 'network' };
   if (body.length > MAX_BYTES) return { ok: false, kind: 'oversize' };
+  // 4. 完整性复核（2026-10-20 生产 corrupt 根因修复）：平台网络层会出现
+  //    「200 + 提前断流」——半截 PNG 魔数检查通过、解码报损坏。收到字节数
+  //    少于 Content-Length 一律判截断（系统级失败），不得当作完整图片下发
+  if (cl !== null && body.length < cl) return { ok: false, kind: 'http', status: 'truncated' };
   return { ok: true, buffer: body, via: 'tmp_url' };
 }
 

@@ -103,7 +103,9 @@ basekit.addField({
         text = recognize(img, mode);
       } catch (e) {
         if (e instanceof DecodeError) {
-          debugLog({ step: 'decode_' + e.kind });
+          // 临时诊断（2026-10-20 排查平台转码附件 corrupt 根因）：记录字节长度 + 魔数 16 字节
+          // + 解析器报错原文。不含码内容/URL，合规；定位后回滚本行
+          debugLog({ step: 'decode_' + e.kind, len: dl.buffer.length, magic: dl.buffer.subarray(0, 16).toString('hex'), msg: String(e.message).slice(0, 120) });
           const warn =
             e.kind === 'notImage' ? WARN.warnNotImage : e.kind === 'oversize' ? WARN.warnOversize : WARN.warnCorrupt;
           return { code: FieldCode.Success, data: warn };
