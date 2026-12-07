@@ -21,6 +21,8 @@ npm run pack       # 打包 output/output_*.zip（上架提交物）
 cd ../qr-render-api && npm test        # 二维码渲染服务单测（11 例）
 cd ../wm-render-api && npm test        # 水印渲染服务单测（36 例）
 cd ../feishu_qr_scan_shortcut && npm test   # 识别捷径单测（57 例）
+cd ../compress-render-api && npm test       # 压缩渲染服务单测（38 例）
+cd ../feishu_img_compress_shortcut && npm test   # 压缩捷径单测（21 例）
 ```
 
 ## 关键约定
