@@ -1,0 +1,97 @@
+{
+  "parentChildWithHierarchyView": {
+    "parentId": "reczz28lKXSD1olP",
+    "childIds": [
+      "reczz28lKXWY9Nbg",
+      "reczz28lKXaSNebl"
+    ],
+    "hierarchySetCode": 0,
+    "beforeItems": [
+      {
+        "id": "reczz28lKXSD1olP",
+        "title": "父记录_P1",
+        "parent": [
+          {
+            "table_id": "tblRyewXnDEBTnH0",
+            "text_arr": [],
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "id": "reczz28lKXWY9Nbg",
+        "title": "子记录_C1",
+        "parent": [
+          {
+            "record_ids": [
+              "reczz28lKXSD1olP"
+            ],
+            "table_id": "tblRyewXnDEBTnH0",
+            "text": "父记录_P1",
+            "text_arr": [
+              "父记录_P1"
+            ],
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "id": "reczz28lKXaSNebl",
+        "title": "子记录_C2",
+        "parent": [
+          {
+            "record_ids": [
+              "reczz28lKXSD1olP"
+            ],
+            "table_id": "tblRyewXnDEBTnH0",
+            "text": "父记录_P1",
+            "text_arr": [
+              "父记录_P1"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "deleteCode": 0,
+    "afterItems": [
+      {
+        "id": "reczz28lKXWY9Nbg",
+        "title": "子记录_C1",
+        "parent": [
+          {
+            "record_ids": [
+              "reczz28lKXSD1olP"
+            ],
+            "table_id": "tblRyewXnDEBTnH0",
+            "text_arr": [],
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "id": "reczz28lKXaSNebl",
+        "title": "子记录_C2",
+        "parent": [
+          {
+            "record_ids": [
+              "reczz28lKXSD1olP"
+            ],
+            "table_id": "tblRyewXnDEBTnH0",
+            "text_arr": [],
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+  "batchCreate1000": {
+    "status": 200,
+    "code": 0,
+    "msg": "success",
+    "created": 1000,
+    "ms": 4564
+  },
+  "batchCreate500Fallback": null,
+  "restoredTableTotal": 20000
+}

@@ -1,0 +1,173 @@
+{
+  "startedAt": "2026-12-14T05:53:21.751Z",
+  "sdkVersion": "1.0.2",
+  "readonly": {
+    "finishedAt": "2026-12-14T05:53:26.795Z",
+    "selection": {
+      "baseIdHash16": "380688dbf52f2359",
+      "baseIdLen": 27,
+      "tableId": "tblf11BydABJ3kxd",
+      "viewId": "vewht4kJLK"
+    },
+    "env": {
+      "ok": true,
+      "value": {
+        "product": "feishu",
+        "needChangeBase": false
+      }
+    },
+    "theme": {
+      "ok": true,
+      "value": "LIGHT"
+    },
+    "locale": {
+      "ok": true,
+      "value": "zh-CN"
+    },
+    "tenantKey": {
+      "ok": true,
+      "empty": false,
+      "length": 16,
+      "sha256_16": "77e2ef4ee66e4e39"
+    },
+    "baseUserId": {
+      "ok": true,
+      "empty": false,
+      "length": 35,
+      "sha256_16": "37a483d8db49c0a9"
+    },
+    "userId": {
+      "ok": true,
+      "empty": false,
+      "length": 35,
+      "sha256_16": "37a483d8db49c0a9"
+    },
+    "isEditable": {
+      "ok": true,
+      "value": true
+    },
+    "tableCount": 3,
+    "tableList": [
+      {
+        "id": "tblwYXHN1yR5xgZW",
+        "name": "数据表",
+        "isSync": false
+      },
+      {
+        "id": "tblf11BydABJ3kxd",
+        "name": "数据表 2",
+        "isSync": false
+      },
+      {
+        "id": "tblQcq6OXrGPTX2y",
+        "name": "_m0_20k_bench",
+        "isSync": false
+      }
+    ],
+    "workspaceGetBaseList": {
+      "ok": false,
+      "error": "Error: TIMEOUT after 5000ms"
+    },
+    "permissions": {
+      "baseEditable": {
+        "ok": true,
+        "value": true
+      },
+      "baseManageable": {
+        "ok": true,
+        "value": true
+      },
+      "tableAddable": {
+        "ok": true,
+        "value": true
+      },
+      "tableDeletable": {
+        "ok": true,
+        "value": true
+      },
+      "recordDeletable": {
+        "ok": true,
+        "value": true
+      },
+      "fieldEditable": {
+        "ok": true,
+        "value": true
+      },
+      "cellEditable": {
+        "ok": true,
+        "value": false
+      }
+    },
+    "idPageSample": {
+      "ok": true,
+      "value": {
+        "total": 5,
+        "hasMore": false,
+        "recordIds": [
+          "reczz28lHivRQhG6",
+          "reczz28lHivRPx3F",
+          "reczz28lHivRQgis",
+          "reczz28lHivRPt1j",
+          "reczz28lHivRQCwM"
+        ]
+      }
+    },
+    "recordSample": {
+      "ok": true,
+      "value": {
+        "total": 5,
+        "hasMore": true,
+        "pageTokenPresent": true,
+        "count": 2,
+        "firstRecordKeys": [
+          "recordId",
+          "fields"
+        ],
+        "fieldCount": 2
+      }
+    }
+  },
+  "parentChildDeleteProbe": {
+    "tmpTableId": "tblbOqbTGzA01CZL",
+    "parentId": "reczz28lJvxehxKX",
+    "childIds": [
+      "reczz28lJvzB5fDo",
+      "reczz28lJw0S00Al"
+    ],
+    "beforeCount": 3,
+    "beforeChild1Link": {
+      "recordIds": [
+        "reczz28lJvxehxKX"
+      ],
+      "tableId": "tblbOqbTGzA01CZL",
+      "record_ids": [
+        "reczz28lJvxehxKX"
+      ],
+      "table_id": "tblbOqbTGzA01CZL",
+      "text": "父记录_P1",
+      "type": "text"
+    },
+    "deleteParentResult": {
+      "ok": true,
+      "value": true
+    },
+    "afterCount": 2,
+    "afterRemainingIds": [
+      "reczz28lJvzB5fDo",
+      "reczz28lJw0S00Al"
+    ],
+    "afterChild1Link": {
+      "recordIds": [],
+      "tableId": "tblbOqbTGzA01CZL",
+      "record_ids": [],
+      "table_id": "tblbOqbTGzA01CZL",
+      "text": "",
+      "type": "text"
+    },
+    "behavior": "CHILDREN_PRESERVED_AS_ORPHAN_TOP_LEVEL",
+    "cleaned": {
+      "ok": true,
+      "value": true
+    }
+  }
+}

@@ -69,6 +69,7 @@ def link_rules(ws, date, version):
         (base + "docs/reviews/", ""),                       # 上一轮的报告和快照，文件名不变
         (base + "PRD.md", "%s-prd-%s-reviewed-snapshot.md" % (date, version)),
         (base + "PROJECT-CLAUDE.md", "../CLAUDE.md"),
+        (base + "CHANGELOG.md", "../../CHANGELOG.md"),   # v2.10 起工作区带上了修订日志
         (base + "docs/", "../"),
         (base + "evidence-index.md", "%s-review-prd-%s-evidence-index.md" % (date, version)),
         (base + "external-facts.md", "%s-review-prd-%s-external-facts.md" % (date, version)),

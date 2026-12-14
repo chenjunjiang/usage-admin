@@ -1,0 +1,118 @@
+{
+  "measuredAt": "2026-12-14T06:46:49Z",
+  "platform": "Vercel Hobby (existing Hobby team)",
+  "runtime": "Node.js v26.15.0 + Hono 5.0.2 + Nitro 3 + workflow 5.10.1 (no Next.js)",
+  "region": "hkg1",
+  "cronAcceptedOnHobby": "0 3 * * *",
+  "bundleSizeMB": 7.6,
+  "healthCheck": {
+    "ok": true,
+    "region": "hkg1",
+    "node": "v26.15.0"
+  },
+  "vaultCheck_M0_01_2": {
+    "ok": true,
+    "roundTrip": true,
+    "expiredBlocked": true,
+    "region": "hkg1"
+  },
+  "runIds": {
+    "noRetry": "wrun_41M9SMVRZE9GHBZZ04B81FB1Q3",
+    "bench20k": "wrun_41M9SMVVP29GW8S10NXTHEPZSP",
+    "autoDelete": "wrun_41M9SMVY2J9GZ7Y1TYBYKRTRZZ"
+  },
+  "bench20k_M0_03_1": {
+    "runId": "wrun_41M9SMVVP29GW8S10NXTHEPZSP",
+    "status": "completed",
+    "result": {
+      "jobId": "m0_1797230816961",
+      "steps": 4,
+      "totalPages": 40,
+      "totalRecords": 20000,
+      "totalBytes": 2522193,
+      "regions": [
+        "hkg1"
+      ],
+      "stepLogs": [
+        {
+          "stepIndex": 0,
+          "pagesRead": 10,
+          "recordsRead": 5000,
+          "bytesRead": 628896,
+          "nextPageToken": "cGFnZVRva2VuOjUwMDA=",
+          "hasMore": true,
+          "elapsedMs": 12267,
+          "region": "hkg1"
+        },
+        {
+          "stepIndex": 1,
+          "pagesRead": 10,
+          "recordsRead": 5000,
+          "bytesRead": 631110,
+          "nextPageToken": "cGFnZVRva2VuOjEwMDAw",
+          "hasMore": true,
+          "elapsedMs": 11231,
+          "region": "hkg1"
+        },
+        {
+          "stepIndex": 2,
+          "pagesRead": 10,
+          "recordsRead": 5000,
+          "bytesRead": 631110,
+          "nextPageToken": "cGFnZVRva2VuOjE1MDAw",
+          "hasMore": true,
+          "elapsedMs": 11009,
+          "region": "hkg1"
+        },
+        {
+          "stepIndex": 3,
+          "pagesRead": 10,
+          "recordsRead": 5000,
+          "bytesRead": 631077,
+          "nextPageToken": null,
+          "hasMore": false,
+          "elapsedMs": 11083,
+          "region": "hkg1"
+        }
+      ]
+    },
+    "error": null,
+    "region": "hkg1"
+  },
+  "autoDeleteRetention0_M0_03_3": {
+    "runId": "wrun_41M9SMVY2J9GZ7Y1TYBYKRTRZZ",
+    "status": "completed",
+    "result": null,
+    "error": "RunExpiredError: Run \"wrun_41M9SMVY2J9GZ7Y1TYBYKRTRZZ\" completed, but its data expired at 2026-12-14T06:47:03.727Z and is no longer readable.",
+    "region": "hkg1"
+  },
+  "noRetry_M0_03_2": {
+    "runId": "wrun_41M9SMVRZE9GHBZZ04B81FB1Q3",
+    "dashboardStatus": "Failed",
+    "dashboardRegion": "HKG1",
+    "dashboardDuration": "1s",
+    "runtimeLogProof": "14:46:55.10 Encountered FatalError while executing step noRetryGuardStep -> 14:46:55.11 Error while running workflow (1 attempt, 0 retries)"
+  },
+  "teamUsageDeltaObserved": {
+    "note": "Hobby 面板仅展示团队 30 天聚合读数，以下为部署与 3 次实测 run 前后的面板实测读数差，不含单次 run 独立账单拆分",
+    "before_14_03": {
+      "fluidActiveCpu": "9m 36s / 4h",
+      "functionsStorage": "356.15 MB / 10 GB"
+    },
+    "after_14_55": {
+      "fluidActiveCpu": "9m 46s / 4h",
+      "fluidProvisionedMemoryTeam30d": "0.54 GB-Hrs",
+      "functionInvocationsTeam30d": "6.1K"
+    }
+  },
+  "derivedPer20kReadRunEstimates": {
+    "note": "以下除 wallClockSec=49 为实测墙钟外，其余为基于团队聚合增量及官方计费公式的理论推算，上线后需以自有计量校准",
+    "wallClockSecObserved": 49,
+    "activeCpuSecDerived": "5-8s (upper bound < 10s; observed 3-run team delta ~10s)",
+    "provisionedMemoryGbHrDerived": 0.027,
+    "workflowEventsDerived": "20-30",
+    "workflowDataWrittenKBDerived": "< 10 KB (cursor & counters only, zero record payloads)",
+    "invocationsDerived": "~12",
+    "pbtInWorkflowPayloads": "0 bytes (read at runtime from encrypted secret store/env)"
+  }
+}

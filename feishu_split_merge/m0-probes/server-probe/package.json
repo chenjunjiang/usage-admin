@@ -1,0 +1,9 @@
+{
+  "name": "fsg-m0-server-probe",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@lark-base-open/node-sdk": "1.0.1"
+  }
+}

@@ -34,10 +34,13 @@ MAX_LINE = 260
 # 仓库里的相对路径 → 工作区里的相对路径（None 表示原名不变）
 COPIES = [
     ("PRD.md", "PRD.md"),
+    ("CHANGELOG.md", "CHANGELOG.md"),
     ("CLAUDE.md", "PROJECT-CLAUDE.md"),
     ("docs/user-group-scan-20261211.md", None),
     ("docs/live-test-20260903.md", None),
     ("docs/m1-market-and-retest-20261214.md", None),
+    ("docs/m0/m0-feasibility-report-20261214.md", None),
+    ("docs/m0/m0-external-facts-20261214.md", None),
     ("docs/rebuild-spec-merge-plugin.md", None),
     ("docs/rebuild-spec-frontend-plugins.md", None),
     ("docs/manual-merge-plugin.txt", None),
@@ -197,7 +200,16 @@ def main():
 
     # 1. 仓库材料
     for rel, target in COPIES:
-        shutil.copyfile(os.path.join(REPO, rel), os.path.join(ws, target or rel))
+        src = os.path.join(REPO, rel)
+        dst = os.path.join(ws, target or rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+    m0_ev_dir = os.path.join(REPO, "docs", "m0", "evidence")
+    if os.path.isdir(m0_ev_dir):
+        os.makedirs(os.path.join(ws, "docs", "m0", "evidence"), exist_ok=True)
+        for fn in sorted(os.listdir(m0_ev_dir)):
+            if fn.endswith(".json"):
+                shutil.copyfile(os.path.join(m0_ev_dir, fn), os.path.join(ws, "docs", "m0", "evidence", fn))
     for name in reports + snaps:
         shutil.copyfile(os.path.join(REPO, "docs", "reviews", name), os.path.join(ws, "docs", "reviews", name))
     # 2. 评审框架：只要 SKILL.md 和 references/
@@ -230,10 +242,13 @@ def main():
 ## 文件清单
 
 - `PRD.md`：被评审的 PRD（%(version)s）。
+- `CHANGELOG.md`：历次版本修订与跨模型评审回填记录（含 v2.9 → v2.10 的 M0 回填摘要）。
 - `PROJECT-CLAUDE.md`：该项目的说明文件。它与 PRD 冲突时以 PRD 为准，冲突本身可以算一条发现。
 - `check-prd/SKILL.md`、`check-prd/references/`：评审框架，先读 `check-prd/SKILL.md`。
 - `docs/user-group-scan-20261211.md`：原作者用户群的调研纪要。PRD 里的「#位置号」都指向它。
 - `docs/live-test-20260903.md`：原版插件的实测（2026-09-03）。
+- `docs/m1-market-and-retest-20261214.md`：M-1 市场扫描与原版 5 插件复测报告（2026-12-14）。
+- `docs/m0/m0-feasibility-report-20261214.md`、`docs/m0/m0-external-facts-20261214.md`、`docs/m0/evidence/*.json`：M0（23 项）可行性验证报告、外部官方原文摘录与真机实测原始 JSON 证据。
 - `docs/rebuild-spec-merge-plugin.md`、`docs/rebuild-spec-frontend-plugins.md`：两份功能规格书。
 - `docs/manual-merge-plugin.txt`、`docs/manual-split-rows.txt`、`docs/manual-split-to-table.txt`：原版手册全文。
 - `docs/reviews/%(report)s`：上一轮的评审报告。

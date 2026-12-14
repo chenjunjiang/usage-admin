@@ -1,0 +1,8 @@
+# 探针的依赖与构建产物不入库
+node_modules/
+dist/
+.vercel/
+# 凭据只留本机
+secrets/
+.env
+.env.*

@@ -1,0 +1,113 @@
+{
+  "startedAt": "2026-12-14T06:21:17.888Z",
+  "sdkVersion": "1.0.1",
+  "baseOrigin": "https://base-api.feishu.cn",
+  "tableId": "tblQcq6OXrGPTX2y",
+  "m0_05_appMeta": {
+    "status": 200,
+    "code": 0,
+    "ms": 528,
+    "dataKeys": [
+      "app_token",
+      "formula_type",
+      "is_advanced",
+      "name",
+      "revision",
+      "time_zone"
+    ],
+    "isAdvanced": false,
+    "tenantHeaderKeys": [],
+    "hasTenantKeyInBody": false
+  },
+  "m0_16_automaticFields": {
+    "status": 200,
+    "code": 0,
+    "ms": 1251,
+    "itemKeys": [
+      "created_by",
+      "created_time",
+      "fields",
+      "id",
+      "last_modified_by",
+      "last_modified_time",
+      "record_id"
+    ],
+    "hasLastModifiedTime": true,
+    "hasCreatedTime": true,
+    "sampleLastModifiedTime": 1797227309000
+  },
+  "m0_23_pointQuery": {
+    "searchSupported": true,
+    "sample": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "total": 2,
+      "returned": 2,
+      "hasLastModifiedTime": true,
+      "returnedFieldKeys": [
+        "Source Record ID",
+        "Source Split Index"
+      ]
+    },
+    "runs": 10,
+    "minMs": 982,
+    "p50Ms": 1069,
+    "p95Ms": 1446,
+    "maxMs": 1446
+  },
+  "m0_23_projectionScan": {
+    "pages": 40,
+    "totalFetched": 20000,
+    "first5PageSizes": [
+      500,
+      500,
+      500,
+      500,
+      500
+    ],
+    "totalBytes": 2522193,
+    "totalMB": 2.41,
+    "elapsedMs": 46487
+  },
+  "m0_02_serverFullList": {
+    "pages": 40,
+    "totalFetched": 20000,
+    "first5PageSizes": [
+      500,
+      500,
+      500,
+      500,
+      500
+    ],
+    "totalMB": 4.35,
+    "elapsedMs": 51729
+  },
+  "m0_17_csvEstimate": {
+    "rows": 20000,
+    "csvBytes": 1875652,
+    "csvMB": 1.79,
+    "serializeMs": 7
+  },
+  "m0_09_bisectProbe": {
+    "batchSize": 64,
+    "injectedBadIndex": 41,
+    "firstErrCode": {
+      "status": 200,
+      "code": 1254061,
+      "msg": "NumberFieldConvFail"
+    },
+    "okWritten": 63,
+    "detectedBadIndices": [
+      {
+        "index": 41,
+        "code": 1254061,
+        "msg": "NumberFieldConvFail"
+      }
+    ],
+    "apiCalls": 13,
+    "elapsedMs": 27648,
+    "cleaned": true
+  },
+  "finishedAt": "2026-12-14T06:23:40.881Z"
+}

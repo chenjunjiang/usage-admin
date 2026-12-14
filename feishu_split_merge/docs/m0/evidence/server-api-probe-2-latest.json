@@ -1,0 +1,208 @@
+{
+  "startedAt": "2026-12-14T06:26:10.110Z",
+  "sdkVersion": "1.0.1",
+  "baseOrigin": "https://base-api.feishu.cn",
+  "tableId": "tblQcq6OXrGPTX2y",
+  "m0_21_rateLimit": {
+    "runs": 30,
+    "ok": 30,
+    "limited": 0,
+    "codes": {
+      "0": 30
+    },
+    "latencies": [
+      1963,
+      819,
+      970,
+      1003,
+      944,
+      786,
+      1055,
+      1023,
+      804,
+      958,
+      922,
+      888,
+      936,
+      1025,
+      1020,
+      897,
+      912,
+      1073,
+      1012,
+      859,
+      913,
+      956,
+      857,
+      922,
+      856,
+      807,
+      1207,
+      891,
+      1013,
+      812
+    ],
+    "p50Ms": 936,
+    "p95Ms": 1207
+  },
+  "m0_02_pageSizeLimit": {
+    "500": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "returned": 500,
+      "total": 20000,
+      "ms": 1463
+    },
+    "1000": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "returned": 500,
+      "total": 20000,
+      "ms": 1524
+    },
+    "5000": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "returned": 500,
+      "total": 20000,
+      "ms": 1076
+    }
+  },
+  "m0_23_positionScan": [
+    {
+      "key": "rec_src_1",
+      "runs": [
+        {
+          "ms": 1017,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 1244,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 832,
+          "code": 0,
+          "total": 2
+        }
+      ]
+    },
+    {
+      "key": "rec_src_5000",
+      "runs": [
+        {
+          "ms": 816,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 1027,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 903,
+          "code": 0,
+          "total": 2
+        }
+      ]
+    },
+    {
+      "key": "rec_src_9500",
+      "runs": [
+        {
+          "ms": 935,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 1233,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 822,
+          "code": 0,
+          "total": 2
+        }
+      ]
+    },
+    {
+      "key": "rec_src_10000",
+      "runs": [
+        {
+          "ms": 926,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 1028,
+          "code": 0,
+          "total": 2
+        },
+        {
+          "ms": 823,
+          "code": 0,
+          "total": 2
+        }
+      ]
+    }
+  ],
+  "m0_02_parentChildServer": {
+    "tmpTableId": "tblrfq5nkNemtZzt",
+    "hierarchySet": {
+      "status": 200,
+      "code": 0,
+      "msg": "success"
+    },
+    "beforeCount": 1,
+    "deleteStatus": 200,
+    "deleteCode": 0,
+    "deletedFlags": [],
+    "afterCount": 1,
+    "afterTitles": [
+      null
+    ],
+    "afterChildLinks": [
+      [
+        {
+          "table_id": "tblrfq5nkNemtZzt",
+          "text_arr": [],
+          "type": "text"
+        }
+      ]
+    ],
+    "behavior": "CHILDREN_PRESERVED_AS_ORPHAN_TOP_LEVEL",
+    "cleaned": true
+  },
+  "m0_02_serverBatchDelete": {
+    "snapshotRows": 20000,
+    "snapshotMs": 48653,
+    "batches": [
+      {
+        "size": 500,
+        "status": 200,
+        "code": 0,
+        "msg": "success",
+        "deletedCount": 500,
+        "ms": 3584
+      },
+      {
+        "size": 500,
+        "status": 200,
+        "code": 0,
+        "msg": "success",
+        "deletedCount": 500,
+        "ms": 3771
+      }
+    ],
+    "deletedTotal": 1000,
+    "remainingTotal": 19000
+  },
+  "finishedAt": "2026-12-14T06:28:15.015Z"
+}

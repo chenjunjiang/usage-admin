@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>M0 Bitable Probe</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px; margin: 8px; line-height: 1.4; }
+      .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+      button { padding: 4px 8px; font-size: 12px; cursor: pointer; }
+      pre { background: #f5f6f7; color: #1f2329; padding: 8px; border-radius: 4px; overflow: auto; max-height: 75vh; white-space: pre-wrap; word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <h3 style="margin:0 0 6px">M0 可行性验证前端探针</h3>
+    <div class="btns">
+      <button id="btn-readonly">重跑只读探针</button>
+      <button id="btn-pbt">测 getPersonalBaseToken</button>
+      <button id="btn-pageread">测全表分页读取 (M0-02)</button>
+      <button id="btn-fields">测 26 种字段建表 (M0-15)</button>
+    </div>
+    <div id="status">初始化中…</div>
+    <pre id="probe-result">{}</pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
