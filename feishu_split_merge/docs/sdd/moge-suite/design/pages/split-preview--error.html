@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 预览（预检报错）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>拆分一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="split-config.html">拆分一次</a>
+          <a class="menu-item" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="拆分步骤">
+      <a class="step is-done" href="split-config.html"><span class="step-dot">1</span><span>选数据</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step is-done" href="split-config.html?step=2"><span class="step-dot">2</span><span>配规则</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="sec-head">
+        <h1 class="page-title">拆分前预览</h1>
+        <span class="tag tag-red">预检未通过</span>
+      </div>
+
+      
+
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+
+        <span class="demo-tag">原型演示</span>
+
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <a class="state-link" href="split-preview.html">预览通过</a>
+          <a class="state-link" href="split-preview--blocked.html">超限阻断</a>
+          <span class="state-link is-current">预检报错</span>
+          <a class="state-link" href="split-preview--legacy.html">老用户首跑</a>
+        </div>
+
+
+      </div>
+
+      <div class="alert alert-danger">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#forbid"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">已拦截本次执行，未写入任何数据</div>
+          <p class="alert-desc">有 2 项必须先处理的问题。处理后点「重新预检」。</p>
+        </div>
+      </div>
+
+      <!-- 阻断项（必须处理） -->
+      <section class="sec" aria-label="必须先处理的问题">
+        <div class="sec-head">
+          <h2 class="sec-title">必须先处理（2 项）</h2>
+          <span class="tag tag-red">阻断</span>
+        </div>
+        <div class="listBox">
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">订单明细 · Source Split Index</span>
+              <span class="tag tag-red">类型冲突</span>
+            </div>
+            <p class="err-reason"><span class="err-k">原因：</span>表里已有同名字段，当前是「文本」。溯源字段「Source Split Index」必须是数字。</p>
+            <p class="err-fix"><span class="err-k">修法：</span>把它改成「数字」类型；或改个名字，让插件重新建一个。</p>
+            <!-- 每张问题卡都有去处理的入口：这两项要在表结构和权限上处理，不在向导里 -->
+            <div class="alert-actions">
+              <button type="button" class="btn-secondary btn-sm" data-tip="已打开这张表的字段设置：把 Source Split Index 改成数字类型">去改字段类型</button>
+            </div>
+          </div>
+
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">订单明细 · 没有编辑权限</span>
+              <span class="tag tag-red">无权限</span>
+            </div>
+            <p class="err-reason"><span class="err-k">原因：</span>当前账号只能查看这张表，不能新增和编辑记录。</p>
+            <p class="err-fix"><span class="err-k">修法：</span>请文档所有者给你开通这张表的编辑权限。</p>
+            <div class="alert-actions">
+              <button type="button" class="btn-secondary btn-sm" data-tip="已复制说明，发给文档所有者就能开通编辑权限">复制给文档所有者的说明</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 提醒项（不拦截，写明执行时会怎么处理） -->
+      <section class="sec" aria-label="不拦截的提醒">
+        <div class="sec-head">
+          <h2 class="sec-title">不拦截，执行时会这样处理（2 项）</h2>
+          <span class="tag tag-orange">提醒</span>
+        </div>
+        <div class="listBox">
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">6 条记录的「标签」是空的</span>
+            </div>
+            <p class="err-fix">按位置配对时「标签」这一列留空，其它字段照常拆分。</p>
+          </div>
+          <!-- 手动拆分只写回本表，目标表就是源表，不会缺字段；会出现的提醒是只拆出 1 行的记录 -->
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">9 条记录的「标签」和「负责人」都只有 1 个值</span>
+            </div>
+            <p class="err-fix">只拆出 1 行。这类记录也照常写出一行拆分结果，和其它记录一样带上溯源字段。</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="split-config.html">返回修改</a>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" data-tip="重新预检：仍有 2 项未处理，已拦截">重新预检</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+</body>
+</html>

@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 自动化拆分参数</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>自动化拆分</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="split-config.html">拆分一次</a>
+          <a class="menu-item" href="split-d4.html">按值分表</a>
+          <a class="menu-item is-current" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      <!-- 破坏性选项开启后的顶部常驻警示 -->
+      <div class="alert alert-danger" id="dangerTopBar" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">高危参数：已开启「拆分后删除原始记录」</div>
+          <p class="alert-desc">每次执行都会在拆分成功后删除源记录；某条记录的拆出行没有全部写成功时，这条记录会保留。</p>
+        </div>
+      </div>
+      <!-- 自动建表也是破坏性选项（参数模式下在选它的时候确认）：开启后顶部常驻警示 -->
+      <div class="alert alert-danger" id="createTopBar" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">高危参数：已开启「自动建表」</div>
+          <p class="alert-desc">以后每次执行，遇到没配对的值都会按值名自动新建数据表，单次最多 20 张；回执里列出这次新建了哪些表。</p>
+        </div>
+      </div>
+
+      <!-- 授权码常驻安全提醒 -->
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">含永久授权码，求助时不要截图外传</div>
+          <p class="alert-desc">授权码和机器人地址默认隐藏，不会写进本机导出的配置。</p>
+        </div>
+      </div>
+
+      <!-- 状态直达（评审用）：示例表「订单明细」有溯源字段，不会触发首次运行保护；要看那一段，点下面的按钮 -->
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+        <span class="demo-tag">原型演示</span>
+        <button type="button" class="state-link" id="demoFirst">演示：没有溯源字段的表</button>
+      </div>
+
+      <!-- 处理范围：整张表 / 按视图 / 按新增记录。什么时候触发是在飞书自动化里配的，这里只定每次拆哪些 -->
+      <section class="sec" aria-label="处理范围">
+        <div class="sec-head">
+          <h2 class="sec-title">每次拆哪些记录</h2>
+        </div>
+        <div class="seg" role="group" aria-label="处理范围">
+          <button type="button" data-trig="all">整张表</button>
+          <button type="button" data-trig="view">按视图</button>
+          <button type="button" class="is-active" data-trig="record">按新增记录</button>
+        </div>
+
+        <div data-for-trig="all" hidden>
+          <p class="hint">每次触发都检查整张表，只拆还没拆过的记录。在自动化里配「定时触发」。</p>
+        </div>
+
+        <div data-for-trig="view" hidden>
+          <div class="fld-grid">
+            <span class="g-lab">视图</span>
+            <div class="select-wrap select-sm">
+              <select aria-label="按视图拆分的视图">
+                <option selected>待拆分（126 条）</option>
+                <option>全部记录（184 条）</option>
+              </select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+          <p class="hint">只处理视图里可见、并且还没拆过的记录。在自动化里配「定时触发」。</p>
+        </div>
+
+        <div data-for-trig="record">
+          <div class="alert alert-info">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+            <div class="alert-main">
+              <div class="alert-title">用「新增记录」触发时，请加一道筛选</div>
+              <p class="alert-desc">筛选条件选「Source Record ID 为空」。这样拆出来的行不会再触发一次，也省下没必要的请求。</p>
+            </div>
+          </div>
+          <!-- 这几行的标题是界面自己的话，不是用户数据：放不下要换行，不截成省略号（listBox--wrap） -->
+          <div class="listBox listBox--wrap">
+            <div class="row">
+              <span class="row-main">
+                <span class="row-title">只拆触发的那一条</span>
+                <span class="row-desc">新增一条拆一条，不扫全表</span>
+              </span>
+            </div>
+            <div class="row">
+              <span class="row-main">
+                <span class="row-title">请求体里要带上这一条的记录 ID</span>
+                <span class="row-desc">取法见下面的说明</span>
+              </span>
+            </div>
+            <div class="row">
+              <span class="row-main">
+                <span class="row-title">拆出的行再次触发时，直接跳过</span>
+                <span class="row-desc">这些行带着 Source Record ID，回执显示「已跳过」</span>
+              </span>
+            </div>
+          </div>
+          <!-- 取法照原版手册「按记录拆分」：请求参数 record_id、record_id_field -->
+          <p class="hint">记录 ID 这样取：先在表里加一个公式字段 RECORD_ID，公式写 RECORD_ID()；再到自动化「发送请求」节点的请求体里，把 record_id 的值换成「触发记录的 RECORD_ID」。</p>
+          <p class="hint">原来用原版参数、只换了请求地址的自动化不用改：原来加的 record_id、record_id_field 两个参数照样可用。</p>
+        </div>
+      </section>
+
+      <!-- 拆分规则：与手动模式共用同一份。服务端只拿到请求体，规则要写全 -->
+      <section class="sec" aria-label="拆分规则">
+        <div class="sec-head">
+          <h2 class="sec-title">拆什么</h2>
+          <a class="btn-text btn-sm" href="split-config.html?step=2&from=params">修改规则</a>
+        </div>
+        <div class="alert alert-success" id="updatedAlert" hidden>
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#check-one"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">规则已更新，请求体跟着变了</div>
+            <p class="alert-desc">请重新生成参数，并替换自动化里已经粘贴的旧参数。</p>
+          </div>
+        </div>
+        <div class="listBox">
+          <div class="summary-row"><span>数据表</span><span>订单明细</span></div>
+          <div class="summary-row"><span>待拆字段</span><span>标签（逗号「,」）、负责人</span></div>
+          <div class="summary-row"><span>组合方式</span><span>按位置配对（短的留空）</span></div>
+          <div class="summary-row"><span>分隔符之间是空的时</span><span>按位置保留，当作空值</span></div>
+          <div class="summary-row"><span>拆出的值写到</span><span>标签、负责人（原字段）</span></div>
+          <div class="summary-row"><span>同步字段</span><span>订单编号、金额、下单日期（3 个）</span></div>
+          <div class="summary-row"><span>保存形式</span><span>独立记录</span></div>
+        </div>
+        <p class="hint">这些规则和「拆分一次」共用同一份。请求体里会带全，服务端照它执行，结果和手动预览的一致。</p>
+        <!-- 改过已拆记录的值要先删旧拆出行：增量拆分的边界，自动化下同样适用（PRD 349 行⑤），和拆分配置页、预览页说的是同一句 -->
+        <p class="hint">改过某条已拆记录的待拆分字段，或手动删过它的一部分拆出行之后，要先删掉这条记录的全部旧拆出行再重跑，否则新旧值会混在一起。</p>
+      </section>
+
+      <!-- 其它参数 -->
+      <section class="sec" aria-label="其它参数">
+        <h2 class="sec-title">其它参数</h2>
+        <div class="listBox">
+          <div class="opt-row">
+            <div class="check-body">
+              <div class="label">只有一个值的记录</div>
+              <div class="opt-sub select-wrap select-sm">
+                <select id="singleSelect" aria-label="只有一个值的记录怎么处理">
+                  <option selected>照常拆出一行（默认）</option>
+                  <option>跳过不处理</option>
+                </select>
+                <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+              </div>
+              <span class="check-desc">照常拆出一行：这类记录也写出一行拆分结果。跳过不处理：这类记录原样留着，不写任何拆分行；开了「拆分后删除原始记录」也不会删它。</span>
+            </div>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <div class="label">写入位置</div>
+              <div class="opt-sub select-wrap select-sm">
+                <select id="targetSelect" aria-label="写入位置">
+                  <option selected>写回本表</option>
+                  <option>拆到其它表「订单明细-拆分明细」</option>
+                  <option>按值分表</option>
+                </select>
+                <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+              </div>
+              <span class="check-desc" id="targetDesc">拆出的行写回这张表。拆到其它表、按值分表，都在这里选。</span>
+            </div>
+          </div>
+
+          <!-- 按值分表：和手动的一样，有「分发到已有表 / 自动建表」两种，值与表的配对可以增删 -->
+          <div id="dispatchBlock" hidden>
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">按哪个字段的值分发</div>
+                <div class="opt-sub select-wrap select-sm">
+                  <select id="dispatchField" aria-label="按哪个字段的值分发">
+                    <option selected>部门（单选）</option>
+                    <option>所属区域（多选）</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <span class="check-desc">只能用单选或多选字段，单次最多 20 个值。</span>
+              </div>
+            </div>
+            <div class="sec-head">
+              <span class="label">分发方式</span>
+              <div class="seg" role="group" aria-label="分发方式">
+                <button type="button" class="is-active" data-d4mode="existing">分发到已有表</button>
+                <button type="button" data-d4mode="create">自动建表</button>
+              </div>
+            </div>
+            <p class="hint" id="d4ModeHint">只向已配对的表分发，没配对的值留在源表不动。</p>
+            <div class="sec-head">
+              <span class="label">每个值分发到哪张表</span>
+              <button type="button" class="btn-text btn-sm" id="addValue">添加一个值</button>
+            </div>
+            <div class="listBox" id="dispatchMap" aria-label="值与目标表的对应">
+              <div class="val-row" data-val="华东">
+                <span class="val-tag">华东</span>
+                <span class="val-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="「华东」分发到哪张表"><option selected>华东订单表</option><option>华南订单表</option><option>不分发，留在源表</option></select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+              </div>
+              <div class="val-row" data-val="华南">
+                <span class="val-tag">华南</span>
+                <span class="val-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="「华南」分发到哪张表"><option>华东订单表</option><option selected>华南订单表</option><option>不分发，留在源表</option></select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+              </div>
+              <div class="val-row" id="rowUnmatched" data-val="华北">
+                <span class="val-tag">华北</span>
+                <span class="val-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+                <div class="select-wrap select-sm" id="unmatchedSelect">
+                  <select aria-label="「华北」分发到哪张表"><option selected>不分发，留在源表</option><option>华东订单表</option><option>华南订单表</option></select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <span class="val-note" id="unmatchedNote" hidden>新建数据表「华北」<span class="tag tag-orange">待新建</span></span>
+              </div>
+            </div>
+            <p class="hint" id="unmatchedHint">「华北」还没有配对的表：这 32 条记录会留在源表，回执里会写明。</p>
+            <div class="listBox">
+              <div class="opt-row">
+                <div class="check-body">
+                  <div class="label">拆出的记录写入哪些字段</div>
+                  <span class="check-desc">订单编号、金额、下单日期（3 个）</span>
+                </div>
+                <a class="btn-text btn-sm" href="split-d4.html">修改</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 破坏性选项：勾选时确认，并在参数页顶部常驻警示 -->
+          <div class="opt-row">
+            <div class="check-body">
+              <div class="label">拆分后删除原始记录</div>
+              <span class="check-desc" id="delDesc">每条源记录的全部拆出行写成功后才删除。</span>
+            </div>
+            <button type="button" class="switch" id="delSwitch" role="switch" aria-checked="false" aria-label="拆分后删除原始记录"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 执行方式：同步等结果（最多 1 分钟）；拆分量很大时服务端转为后台执行，异步时把回执发到用户填的地址 -->
+      <section class="sec" aria-label="执行方式">
+        <div class="sec-head">
+          <span class="label">执行方式</span>
+          <div class="seg" role="group" aria-label="执行方式">
+            <button type="button" class="is-active" data-em="sync">同步</button>
+            <button type="button" data-em="async">异步</button>
+          </div>
+        </div>
+        <p class="hint" id="execHint">同步：飞书自动化发出请求后等结果，最多等 1 分钟。拆分量很大时会自动转为后台执行，结果在「最近的执行」里看。</p>
+        <div id="asyncHookRow" hidden>
+          <label class="label" for="asyncHook">异步回执地址</label>
+          <div class="secret-input">
+            <input type="password" id="asyncHook" value="DEMO-ASYNC-WEBHOOK-URL" aria-label="异步回执地址">
+            <button type="button" class="btn-text btn-sm" data-reveal="asyncHook" aria-label="显示或隐藏异步回执地址">显示</button>
+          </div>
+          <!-- 和合并的参数页同一句：写明这个地址从哪里拿（要另建一条由 Webhook 触发的自动化） -->
+          <p class="hint">这是另一条飞书自动化的 Webhook 触发地址：新建一条流程，触发器选「Webhook 触发」，把它的地址贴到这里。这条流程负责接收回执，可以把结果写进你指定的数据表。</p>
+          <p class="hint">回执地址只随请求内容发送，不会出现在网址里，也不会写进本机导出的配置。</p>
+        </div>
+      </section>
+
+      <!-- 老用户无溯源列：自动化首跑默认拒跑，带显式确认标志后才执行。只在表里没有溯源字段时出现 -->
+      <section class="sec" aria-label="首次运行确认" id="firstRunSec" hidden>
+        <div class="alert alert-warn">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">这张表里有历史数据，又没有 Source Record ID 字段，第一次运行会被拒绝执行</div>
+            <p class="alert-desc">服务端分不清哪些记录已经拆过，第一次会直接拒绝执行，并在回执里提示先做首次运行确认。处理好了再勾选下面这一项。</p>
+          </div>
+        </div>
+        <label class="check" id="firstRunAck">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">我已确认：表里原版拆出的历史行已经清理，或者接受这一次出现重复</span>
+        </label>
+      </section>
+      <p class="hint" id="traceOk" hidden>这张表已经有 Source Record ID 字段，第一次运行不会被拒绝，不需要确认。</p>
+
+      <!-- 授权码 -->
+      <section class="sec" aria-label="授权码">
+        <div class="sec-head">
+          <label class="label" for="tokenInput">多维表格授权码（PersonalBaseToken）<span class="req">*</span></label>
+          <button type="button" class="btn-text btn-sm" data-modal-open="adminGuideModal">拿不到授权码？</button>
+        </div>
+        <div class="secret-input">
+          <input type="password" id="tokenInput" value="DEMO-TOKEN-0000000000" aria-label="多维表格授权码">
+          <button type="button" class="btn-text btn-sm" data-reveal="tokenInput" aria-label="显示或隐藏授权码">显示</button>
+        </div>
+        <p class="hint">仅文档所有者/管理员可在多维表格网页端生成；第一次查看「最近的执行」时还要用它验证一次，创建任务管理凭据。</p>
+      </section>
+
+      <!-- D-6 飞书群机器人回执（折叠）：拆分的自动化和合并共用回执，所以这里也要能配 -->
+      <section class="listBox" aria-label="执行回执消息推送配置">
+        <button type="button" class="coll-btn" data-collapse="d6Body" aria-expanded="false">
+          <span>飞书群机器人回执推送（可选）</span>
+          <span class="tag tag-gray">仅异常时推送</span>
+        </button>
+        <div class="coll-body" id="d6Body" hidden>
+          <label class="label" for="botHook">飞书群自定义机器人 Webhook URL</label>
+          <div class="secret-input">
+            <input type="password" id="botHook" value="https://open.feishu.cn/open-apis/bot/v2/hook/DEMO-0000-0000-0001" aria-label="飞书群机器人 Webhook URL">
+            <button type="button" class="btn-text btn-sm" data-reveal="botHook" aria-label="显示或隐藏 Webhook URL">显示</button>
+          </div>
+          <p class="hint">只接受 open.feishu.cn 或 open.larksuite.com 的机器人地址。地址只随请求内容发送，不会出现在网址里，也不会写进本机导出的配置。</p>
+          <div class="sec-head">
+            <span class="label">推送时机</span>
+            <div class="seg" role="group" aria-label="群机器人推送时机">
+              <button type="button" class="is-active" data-push="err">仅异常时</button>
+              <button type="button" data-push="all">每次都推</button>
+            </div>
+          </div>
+          <p class="hint">异常指回执状态是「失败」「授权失效」或「已终止」。</p>
+          <div class="alert alert-info">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg>
+            <div class="alert-main">
+              <div class="alert-title">需要通知到个人？用飞书自动化自带的节点</div>
+              <p class="alert-desc">改成异步执行后，服务端会把回执发到你填的「异步回执地址」，这条接收回执的流程被触发。在它的末尾加一个「发送飞书消息」节点，条件设为回执状态是「失败」或「授权失效」，收到时 @ 负责人。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 生成的参数预览。请求地址和请求体要分别填进「发送请求」节点的两个位置 -->
+      <section class="sec" aria-label="生成的自动化参数" id="paramsSec">
+        <div class="sec-head">
+          <h2 class="sec-title">自动化请求参数（POST）</h2>
+        </div>
+        <p class="hint">「发送请求」节点里要填两处：请求地址填到节点的请求地址，请求体填到请求体（JSON）。</p>
+<pre class="code-box" id="paramsPre" data-no-i18n>POST https://split-merge.snapdiff.app/api/v1/split-rows
+{
+  "mode": "record",
+  "record_id": "〔插入：触发记录的 RECORD_ID〕",
+  "app_token": "••••••••••••",
+  "table_id": "tblOrderDm",
+  "split_fields": [
+    { "field": "标签", "delimiter": "," },
+    { "field": "负责人" }
+  ],
+  "combine": "pair_by_position",
+  "mismatch_policy": "pad_short",
+  "empty_segment": "skip",
+  "value_mappings": { "标签": "标签", "负责人": "负责人" },
+  "sync_fields": ["订单编号", "金额", "下单日期"],
+  "save_as": "independent",
+  "sync_single_value": true,
+  "target_table_id": null,
+  "delete_source": false,
+  "bot_webhook": "https://open.feishu.cn/••••••••••••••",
+  "base_token": "••••••••••••"
+}
+        </pre>
+        <div class="alert-actions">
+          <button type="button" class="btn-secondary btn-sm" data-tip="已复制请求地址。粘贴到「发送请求」节点的请求地址">复制请求地址</button>
+          <button type="button" class="btn-secondary btn-sm" data-tip="已复制请求体 JSON。粘贴到「发送请求」节点的请求体（授权码请填回明文）">复制请求体</button>
+        </div>
+      </section>
+
+      <div class="alert alert-info">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">每次执行都有回执</div>
+          <p class="alert-desc">写明拆了多少条、跳过多少条、失败多少条及原因。想把回执推到飞书群，在上面的「飞书群机器人回执推送」里填机器人地址。</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" id="btnGen">生成参数</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 破坏性确认：自动化模式下开启「拆分后删除原始记录」。删除的范围按触发方式讲清楚 -->
+  <div class="overlay" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="delTitle">开启「拆分后删除原始记录」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">自动化每次执行，都会在拆分成功后删除源记录，此操作不可撤销</div>
+            <p class="alert-desc" id="delScope">按新增记录触发时，每次只删触发的那一条。每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在回执里列明。</p>
+          </div>
+        </div>
+        <label class="check" id="delAck" style="margin-top:12px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnDelCancel">取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnDelConfirm" aria-disabled="true">确认开启</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 破坏性确认：自动化模式下选「自动建表」。参数模式不直接执行，只能确认「以后遇到没配对的值就会建表」，并列出眼下会新建的表；
+       同时开着「拆分后删除原始记录」时，那是另一步确认（一步只确认一件事） -->
+  <div class="overlay" id="createModal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="createTitle">开启「自动建表」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">以后每次执行，遇到没配对的值都会按值名自动新建数据表，此操作不可撤销</div>
+            <p class="alert-desc" id="createScope">眼下会新建的表：「华北」。以后跑出新的值时会直接建表，单次最多 20 张；回执里列出这次新建了哪些表。</p>
+          </div>
+        </div>
+        <label class="check" id="createAck" style="margin-top:12px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnCreateCancel">取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnCreateConfirm" aria-disabled="true">确认开启</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 向管理员要授权码：一键复制话术（获取路径照原版手册） -->
+  <div class="overlay" id="adminGuideModal" role="dialog" aria-modal="true" aria-labelledby="adminGuideTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="adminGuideTitle">向文档管理员获取授权码</h2>
+      <div class="modal-body">
+        <p class="hint">授权码只能由多维表格的所有者或管理员在网页端生成。复制下面说明发给管理员即可：</p>
+        <pre class="code-box" style="margin-top:8px;">你好，我正在为《订单明细》配置「墨格字段拆行」的自动化拆分，需要你协助：在飞书网页端打开这个多维表格，在「插件市场」里点「自定义插件」，再在自定义插件面板点「获取授权码」，把生成的授权码私发给我。人员离职或要收回权限时，随时可以在同一入口关闭或更新授权码。</pre>
+        <p class="hint" style="margin-top:8px;">授权码默认永久有效，只能在多维表格网页端关闭或更新；要停掉这条自动化，直接在飞书自动化里关掉那条流程。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>关闭</button>
+        <button type="button" class="btn-primary" data-modal-close data-tip="已复制向管理员申请授权码的说明话术">一键复制发给管理员</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var el = function (id) { return document.getElementById(id); };
+      var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+      var q = new URLSearchParams(location.search);
+      var state = { mode: 'record', firstrun: false };   /* firstrun：这张表没有溯源字段（示例表有，要看那一段用演示条） */
+
+      /* 请求体（键名是示意，技术方案阶段定）。按页面上的选择逐行拼。
+         服务端只拿到这份请求体，拆分规则要和手动模式一致，就得都带在这里 */
+      var REC_ID = '〔插入：触发记录的 RECORD_ID〕';
+      var TABLE_ID = { '华东订单表': 'tblOrderEast', '华南订单表': 'tblOrderSouth' };
+
+      function renderPre() {
+        var where = el('targetSelect').selectedIndex;
+        var d4 = where === 2;
+        var isAsync = $$('[data-em="async"]')[0].classList.contains('is-active');
+        var d4Create = $$('[data-d4mode="create"]')[0].classList.contains('is-active');
+        el('dispatchBlock').hidden = !d4;
+        el('createTopBar').hidden = !(d4 && d4Create);
+        /* i18n-off */
+        var L = ['{'];
+        L.push('  "mode": "' + state.mode + '",');
+        if (state.mode === 'record') L.push('  "record_id": "' + REC_ID + '",');
+        if (state.mode === 'view') L.push('  "view_id": "vewPending",');
+        L.push('  "app_token": "••••••••••••",');
+        L.push('  "table_id": "tblOrderDm",');
+        L.push('  "split_fields": [');
+        L.push('    { "field": "标签", "delimiter": "," },');
+        L.push('    { "field": "负责人" }');
+        L.push('  ],');
+        L.push('  "combine": "pair_by_position",');
+        L.push('  "mismatch_policy": "pad_short",');
+        /* 按位置配对时空段按位置保留（忽略会让后面的值整体前移、配错行） */
+        L.push('  "empty_segment": "keep_position",');
+        L.push('  "value_mappings": { "标签": "标签", "负责人": "负责人" },');
+        L.push('  "sync_fields": ["订单编号", "金额", "下单日期"],');
+        L.push('  "save_as": "independent",');
+        L.push('  "sync_single_value": ' + (el('singleSelect').selectedIndex === 1 ? 'false' : 'true') + ',');
+        L.push('  "target_table_id": ' + (where === 1 ? '"tblSplitDetail"' : 'null') + ',');
+        if (d4) {
+          var targets = [];
+          $$('#dispatchMap .val-row').forEach(function (r) {
+            var name = $$('select', r)[0].value;
+            if (TABLE_ID[name]) targets.push('"' + r.getAttribute('data-val') + '": "' + TABLE_ID[name] + '"');
+            else if (d4Create && r.classList.contains('is-new')) targets.push('"' + r.getAttribute('data-val') + '": "__new__"');
+          });
+          L.push('  "dispatch_by": "' + el('dispatchField').value.replace(/（.*$/, '') + '",');
+          L.push('  "value_targets": { ' + targets.join(', ') + ' },');
+          L.push('  "create_tables": ' + (d4Create ? 'true' : 'false') + ',');
+        }
+        L.push('  "delete_source": ' + (el('delSwitch').classList.contains('is-on') ? 'true' : 'false') + ',');
+        if (isAsync) L.push('  "webhook_url": "••••••••••••••",');
+        L.push('  "bot_webhook": "https://open.feishu.cn/••••••••••••••",');
+        if (state.mode !== 'record' && state.firstrun) {
+          L.push('  "first_run_ack": ' + (el('firstRunAck').classList.contains('is-checked') ? 'true' : 'false') + ',');
+        }
+        L.push('  "base_token": "••••••••••••"');
+        L.push('}');
+        /* i18n-on */
+        el('paramsPre').textContent = 'POST https://split-merge.snapdiff.app/api/v1/split-rows\n' + L.join('\n');
+
+        /* 首次运行确认：只在整张表 / 按视图、并且表里没有溯源字段时出现 */
+        var scope = state.mode !== 'record';
+        el('firstRunSec').hidden = !(scope && state.firstrun);
+        el('traceOk').hidden = !(scope && !state.firstrun);
+      }
+
+      /* 处理范围 */
+      function setTrig(k) {
+        state.mode = { all: 'table', view: 'view', record: 'record' }[k];
+        $$('[data-trig]').forEach(function (b) { b.classList.toggle('is-active', b === $$('[data-trig="' + k + '"]')[0]); });
+        $$('[data-for-trig]').forEach(function (d) { d.hidden = d.getAttribute('data-for-trig').split(' ').indexOf(k) < 0; });
+        renderPre();
+      }
+      $$('[data-trig]').forEach(function (b) {
+        b.addEventListener('click', function () { setTrig(b.getAttribute('data-trig')); });
+      });
+
+      ['singleSelect', 'targetSelect', 'dispatchField'].forEach(function (id) { el(id).addEventListener('change', renderPre); });
+      $$('#dispatchMap select').forEach(function (s) { s.addEventListener('change', renderPre); });
+
+      /* 按值分表的分发方式：自动建表默认关闭 */
+      function renderD4() {
+        var create = $$('[data-d4mode="create"]')[0].classList.contains('is-active');
+        el('d4ModeHint').textContent = create
+          ? '没配对的值会按字段值自动建一张新表。新表照源表的结构建，带不过去的字段类型会降级；服务端没有建表权限时整次不执行。'
+          : '只向已配对的表分发，没配对的值留在源表不动。';
+        el('unmatchedSelect').hidden = create;
+        el('unmatchedNote').hidden = !create;
+        el('rowUnmatched').classList.toggle('is-new', create);
+        el('unmatchedHint').textContent = create
+          ? '「华北」没有已配对的表：会自动新建数据表「华北」，并写入 32 条记录。'
+          : '「华北」还没有配对的表：这 32 条记录会留在源表，回执里会写明。';
+        renderPre();
+      }
+      /* 自动建表是破坏性选项：从「分发到已有表」切过去要先确认，取消就保持原样；切回「分发到已有表」不用确认 */
+      function setD4Mode(k) {
+        $$('[data-d4mode]').forEach(function (x) { x.classList.toggle('is-active', x.getAttribute('data-d4mode') === k); });
+        renderD4();
+      }
+      var createAck = el('createAck');
+      var createOk = el('btnCreateConfirm');
+      $$('[data-d4mode]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-d4mode');
+          if (k === 'create' && !b.classList.contains('is-active')) { el('createModal').classList.add('is-open'); return; }
+          setD4Mode(k);
+        });
+      });
+      createAck.addEventListener('click', function () {
+        var on = !createAck.classList.contains('is-checked');
+        createAck.classList.toggle('is-checked', on);
+        createAck.setAttribute('aria-checked', on ? 'true' : 'false');
+        createOk.classList.toggle('is-disabled', !on);
+        createOk.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+      createOk.addEventListener('click', function () {
+        if (!createAck.classList.contains('is-checked')) return;
+        el('createModal').classList.remove('is-open');
+        setD4Mode('create');
+      });
+      el('btnCreateCancel').addEventListener('click', function () { el('createModal').classList.remove('is-open'); });
+      /* 配对行可以增删：演示里多出来的值是「西北」 */
+      el('addValue').addEventListener('click', function () {
+        if (el('rowWest')) return;
+        var row = el('rowUnmatched').cloneNode(true);
+        row.id = 'rowWest';
+        row.setAttribute('data-val', '西北');
+        row.className = 'val-row';
+        row.querySelector('.val-tag').textContent = '西北';
+        row.querySelector('.val-note').hidden = true;
+        row.querySelector('.val-note').removeAttribute('id');
+        row.querySelector('.select-wrap').removeAttribute('id');
+        var sel = row.querySelector('select');
+        sel.setAttribute('aria-label', '「西北」分发到哪张表');
+        sel.selectedIndex = 0;
+        sel.addEventListener('change', renderPre);
+        el('dispatchMap').appendChild(row);
+        renderPre();
+      });
+
+      /* 执行方式：同步 / 异步。异步时才需要回执地址，请求体也才带上 */
+      $$('[data-em]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var isAsync = b.getAttribute('data-em') === 'async';
+          $$('[data-em]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          el('execHint').textContent = isAsync
+            ? '异步：请求马上返回，服务端在后台执行，完成后把回执发到你填的地址。适合数据量大的拆分。'
+            : '同步：飞书自动化发出请求后等结果，最多等 1 分钟。拆分量很大时会自动转为后台执行，结果在「最近的执行」里看。';
+          el('asyncHookRow').hidden = !isAsync;
+          renderPre();
+        });
+      });
+
+      /* 推送时机切换 */
+      $$('[data-push]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          $$('[data-push]').forEach(function (x) { x.classList.remove('is-active'); });
+          b.classList.add('is-active');
+        });
+      });
+
+      /* 删除原始记录：勾选时确认；取消则保持关闭 */
+      var sw = el('delSwitch');
+      var ack = el('delAck');
+      var ok = el('btnDelConfirm');
+      sw.addEventListener('click', function () {
+        if (sw.classList.contains('is-on')) {
+          sw.classList.remove('is-on');
+          sw.setAttribute('aria-checked', 'false');
+          el('dangerTopBar').hidden = true;
+          renderPre();
+          return;
+        }
+        /* 删除的范围按触发方式说清楚 */
+        el('delScope').textContent = state.mode === 'record'
+          ? '按新增记录触发时，每次只删触发的那一条。每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在回执里列明。'
+          : '整张表或视图里还没拆的原始记录，第一次运行就会删掉（这张表的示例里是 126 条），之后每次删当次拆完的。每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在回执里列明。';
+        el('delModal').classList.add('is-open');
+      });
+      ack.addEventListener('click', function () {
+        var on = !ack.classList.contains('is-checked');
+        ack.classList.toggle('is-checked', on);
+        ack.setAttribute('aria-checked', on ? 'true' : 'false');
+        ok.classList.toggle('is-disabled', !on);
+        ok.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+      ok.addEventListener('click', function () {
+        if (!ack.classList.contains('is-checked')) return;
+        el('delModal').classList.remove('is-open');
+        sw.classList.add('is-on');
+        sw.setAttribute('aria-checked', 'true');
+        el('dangerTopBar').hidden = false;
+        renderPre();
+      });
+      el('btnDelCancel').addEventListener('click', function () { el('delModal').classList.remove('is-open'); });
+
+      /* 首次运行确认 */
+      el('firstRunAck').addEventListener('click', function () {
+        this.classList.toggle('is-checked');
+        this.setAttribute('aria-checked', this.classList.contains('is-checked') ? 'true' : 'false');
+        renderPre();
+      });
+
+      /* 演示条：示例表有溯源字段，点一下换成「没有溯源字段」的那张表再看首次运行保护 */
+      el('demoFirst').addEventListener('click', function () {
+        state.firstrun = !state.firstrun;
+        this.classList.toggle('is-current', state.firstrun);
+        if (state.firstrun && state.mode === 'record') setTrig('view');
+        else renderPre();
+      });
+
+      /* 授权码、回执地址的掩码切换 */
+      $$('[data-reveal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var inp = el(btn.getAttribute('data-reveal'));
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+          btn.textContent = inp.type === 'password' ? '显示' : '隐藏';
+        });
+      });
+
+      /* 生成参数：请求地址和请求体分两步复制，分别填进「发送请求」节点的两个位置 */
+      el('btnGen').addEventListener('click', function () {
+        window.mogeToast('参数已生成。请依次复制下面的请求地址和请求体，填到自动化「发送请求」节点');
+        el('paramsSec').scrollIntoView({ block: 'start' });
+      });
+
+      /* 从「修改规则」回来：提示重新生成并替换旧参数 */
+      if (q.get('updated') === '1') el('updatedAlert').hidden = false;
+      setTrig(q.get('trig') || 'record');
+      if (q.get('d4') === '1') { el('targetSelect').selectedIndex = 2; renderPre(); }
+      /* ?create=1：按值分表已开了自动建表（体检用：平时要过确认才开） */
+      if (q.get('create') === '1') setD4Mode('create');
+      if (q.get('firstrun') === '1') { state.firstrun = true; el('demoFirst').classList.add('is-current'); }
+      if (q.get('exec') === 'async') $$('[data-em="async"]')[0].click();
+      renderPre();
+    })();
+  </script>
+</body>
+</html>

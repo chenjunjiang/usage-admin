@@ -1,0 +1,145 @@
+/* ==========================================================================
+   墨格数据工具套件 · 飞书多维表格原生设计令牌（tokens.css）
+   基线来源：
+     1. 飞书《官方边栏插件开发指南》L215/L230（字体栈、浅深主色与底色边框）
+     2. 真实飞书多维表格侧边栏截图实测（03-plugin-panel.png / 19-duohang-full-ui.png）
+     3. 同工作区已上架插件 feishu_print_dock/src/theme.ts
+   pages/ 下所有 HTML 禁止写死色值，一律通过 var(--...) 引用本文件。
+   ========================================================================== */
+
+:root {
+  /* 飞书官方指南字体栈（中英文） */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Tahoma,
+    "PingFang SC", "Microsoft Yahei", Arial, "Hiragino Sans GB", sans-serif;
+  /* 飞书官方指南字体栈（日文环境，lang="ja" 时启用） */
+  --font-sans-ja: "ヒラギノ角ゴ Pro W3", "Hiragino Kaku Gothic Pro", "Yu Gothic UI",
+    "游ゴシック体", "Noto Sans Japanese", "Microsoft Jhenghei UI", "Microsoft Yahei UI",
+    "ＭＳ Ｐゴシック", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 飞书桌面生产力字号阶梯（严禁套用手机 H5 大字报尺寸） */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* 4px 间距阶梯 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* 飞书原生控件尺寸与圆角（实测「分享」主按钮 & 下拉框高度均为 32px） */
+  --ctrl-h-sm: 28px;
+  --ctrl-h: 32px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+
+  /* 浅色模式（飞书官方原生色板） */
+  --color-bg: #FFFFFF;
+  --color-bg-subtle: #F5F6F7;
+  --color-bg-hover: #EFF0F1;
+  --color-surface: #FFFFFF;
+  --color-border: #DEE0E3;
+  --color-border-strong: #D0D3D6;
+
+  --color-text: #1F2329;
+  --color-text-secondary: #646A73;
+  --color-text-tertiary: #8F959E;
+  --color-bg-segment: #F2F3F5;
+
+  --shadow-card: 0 1px 3px rgba(15, 16, 20, 0.08);
+  --shadow-pop: 0 8px 28px rgba(15, 16, 20, 0.16);
+  --color-overlay: rgba(15, 16, 20, 0.55);
+
+  --color-primary: #1456F0;
+  --color-primary-hover: #0E48D4;
+  --color-primary-fg: #1456F0;
+  --color-primary-soft: #F0F4FF;
+  --color-primary-border: #BACDFF;
+  --color-primary-on-soft: #1456F0;
+  --color-primary-text: #FFFFFF;
+
+  /* 语义色：色相沿用飞书的红 / 橙 / 绿；文字色在各自的淡底与画布上都不低于 4.5:1（tools/check-contrast.py 实测）。
+     实心危险按钮的底色另用一组令牌，保证白字也不低于 4.5:1。 */
+  --color-danger: #CB342D;
+  --color-danger-solid: #D83931;
+  --color-danger-solid-hover: #BF2C25;
+  --color-danger-text: #FFFFFF;
+  --color-danger-soft: #FEF1F0;
+  --color-warn: #9C5A00;
+  --color-warn-soft: #FEF4E6;
+  --color-success: #1F7A3E;
+  --color-success-soft: #EAF7EE;
+
+  --color-toast-bg: #1F2329;
+  --color-toast-text: #FFFFFF;
+  --color-focus: #1456F0;
+
+  /* 飞书模拟宿主外壳色（仅 tools/lark-host.html 使用） */
+  --host-canvas: #F5F6F7;
+  --host-header: #FFFFFF;
+  --host-grid-line: #DEE0E3;
+  --host-cell-active: #F0F4FF;
+  --host-bar-bg: #1F2329;
+  --host-bar-text: #FFFFFF;
+  --host-bar-muted: #B8BEC7;
+  --host-bar-btn-bg: #313742;
+  --host-bar-btn-active: #1456F0;
+}
+
+/* 日文环境自动切官方日文字体栈 */
+:lang(ja) {
+  --font-sans: var(--font-sans-ja);
+}
+
+/* 深色模式（对齐官方开发指南 DARK 主题：#252525 底 + #434343 边框） */
+[data-theme="dark"] {
+  --color-bg: #252525;
+  --color-bg-subtle: #2E2E2E;
+  --color-bg-hover: #363636;
+  --color-surface: #2B2B2B;
+  --color-border: #434343;
+  --color-border-strong: #565656;
+
+  --color-text: #EBEBEB;
+  --color-text-secondary: #A6A6A6;
+  --color-text-tertiary: #6E6E6E;
+  --color-bg-segment: #363636;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --color-overlay: rgba(0, 0, 0, 0.65);
+
+  --color-primary: #2C5EE5;
+  --color-primary-hover: #3B6DF0;
+  --color-primary-fg: #7EA6FF;
+  --color-primary-soft: #22304D;
+  --color-primary-border: #36508A;
+  --color-primary-on-soft: #99B8FF;
+  --color-primary-text: #FFFFFF;
+
+  --color-danger: #EE7B76;
+  --color-danger-solid: #CB403B;
+  --color-danger-solid-hover: #CF433E;
+  --color-danger-text: #FFFFFF;
+  --color-danger-soft: #3D2424;
+  --color-warn: #F0B04C;
+  --color-warn-soft: #3D3223;
+  --color-success: #52C47A;
+  --color-success-soft: #1E3527;
+
+  --color-toast-bg: #EBEBEB;
+  --color-toast-text: #1F2329;
+  --color-focus: #7EA6FF;
+
+  --host-canvas: #1A1A1A;
+  --host-header: #252525;
+  --host-grid-line: #383838;
+  --host-cell-active: #22304D;
+}

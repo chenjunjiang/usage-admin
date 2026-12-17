@@ -1,0 +1,916 @@
+/* ==========================================================================
+   墨格数据工具套件 · 飞书多维表格原生表单与规则组件（form.css）
+   供「配规则」类页面共用：字段 chip、规则行、单选行、双卡片单选（D-3）、
+   小样例图示、掩码输入、代码框、状态直达条。零写死颜色，一律 var(--…)。
+   密度照飞书桌面端：chip 26px、规则行内边距 12px、说明 12px。
+   ========================================================================= */
+
+/* ---------- 字段 chip ---------- */
+.field-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.field-chip {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.field-chip .chip-type {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.field-chip.is-on {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-on-soft);
+}
+
+.field-chip.is-on .chip-type {
+  color: var(--color-primary-on-soft);
+  opacity: 0.75;
+}
+
+/* 不满足联动规则的字段：置灰并写明原因（悬停可见） */
+.field-chip.is-off {
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-tertiary);
+  cursor: not-allowed;
+}
+
+.field-chip.is-off .chip-type {
+  color: var(--color-text-tertiary);
+}
+
+/* ---------- 规则行 ---------- */
+.opt-row {
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.listBox > .opt-row + .opt-row,
+.listBox > .opt-row + .issue-row,
+.listBox > .issue-row + .opt-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.opt-row > .check-body {
+  padding-top: 2px;
+}
+
+/* ---------- 列表里的折叠块（标题行 + 展开后的内容）。合并、拆分两个参数页共用 ---------- */
+.coll-btn {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+}
+
+.coll-btn:hover {
+  background: var(--color-bg-subtle);
+}
+
+.coll-body {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 折叠块里的选项行：左右不再留内边距（折叠块自己有），行与行之间加分隔线 */
+.coll-body > .opt-row {
+  padding: var(--space-2) 0;
+}
+
+.coll-body > .opt-row + .opt-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.opt-sub {
+  margin-top: var(--space-2);
+}
+
+/* ---------- 单选行与分段置灰 ---------- */
+.radio-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--color-text);
+}
+
+.radio-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radio-line.is-on .radio-dot {
+  border-color: var(--color-primary);
+}
+
+.radio-line.is-on .radio-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.radio-line.is-off {
+  color: var(--color-text-tertiary);
+}
+
+.seg > .is-off {
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+
+/* ---------- 双卡片单选（D-3：按位置配对 / 两两组合） ---------- */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.duo-card {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  cursor: pointer;
+  text-align: left;
+}
+
+.duo-card:hover {
+  background: var(--color-bg-subtle);
+}
+
+.duo-card.is-on {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.duo-card.is-on:hover {
+  background: var(--color-primary-soft);
+}
+
+.duo-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-text);
+}
+
+.duo-desc {
+  display: block;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+
+/* 小样例图示：左边是源记录里的两个字段值，右边是拆出的行 */
+.demo {
+  display: grid;
+  grid-template-columns: auto 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.demo-cell {
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-subtle);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.duo-card.is-on .demo-cell {
+  background: var(--color-surface);
+}
+
+.demo-cell.is-empty {
+  border-style: dashed;
+  color: var(--color-text-tertiary);
+}
+
+.demo-row {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+}
+
+.demo-row .demo-cell {
+  padding: 0 4px;
+}
+
+.demo-arrow {
+  color: var(--color-text-tertiary);
+  display: inline-flex;
+  justify-content: center;
+}
+
+/* 两两组合：3 × 3 = 9 个小格代表 9 行 */
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 7px);
+  gap: 3px;
+  padding: 0 2px;
+}
+
+.demo-grid > i {
+  display: block;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--color-primary-border);
+}
+
+.duo-card.is-on .demo-grid > i {
+  background: var(--color-primary);
+}
+
+/* ---------- 熔断信息行 ---------- */
+.fuse {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-success-soft);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-success);
+}
+
+.fuse.is-warn {
+  background: var(--color-warn-soft);
+  color: var(--color-warn);
+}
+
+.fuse.is-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* 右边状态那一段不折行：日文在 360px 下「正常」两个字曾被挤成上下两行（2026-12-17 看截图发现，体检脚本查不出） */
+.fuse > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- 掩码输入（授权码、Webhook 地址） ---------- */
+.eye-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+
+.eye-btn:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+.secret-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--ctrl-h);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.secret-input:focus-within {
+  border-color: var(--color-primary);
+}
+
+.secret-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.secret-input input::placeholder {
+  color: var(--color-text-tertiary);
+  font-family: var(--font-sans);
+}
+
+.secret-input .btn-text {
+  flex-shrink: 0;
+}
+
+/* ---------- 参数页的源表行：表名 + 视图下拉；已失效的表标红，带一句原因和处理入口 ---------- */
+.src-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.listBox > .src-row + .src-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.src-row > .row-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.src-row > .select-wrap {
+  flex: 1 1 120px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.src-row > .row-desc {
+  margin-left: auto;
+  text-align: right;
+  min-width: 0;
+}
+
+.src-row--gone {
+  flex-wrap: wrap;
+}
+
+.src-row--gone > .row-title,
+.src-row--gone > .gone-why {
+  color: var(--color-danger);
+}
+
+.src-row--gone > .gone-why {
+  flex: 1 1 140px;
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.src-row--gone > .btn-text {
+  flex: 0 0 auto;
+}
+
+/* ---------- 代码 / JSON 预览框 ---------- */
+.code-box {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 600px;   /* 请求体是要照着复制的：放宽限高，正常情况下整框看得全；超长时在框内滚动 */
+  overflow: auto;
+}
+
+/* ---------- 状态直达条（评审用：同一页面的各个状态互跳） ---------- */
+.state-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.state-link {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-surface);
+  white-space: nowrap;
+}
+
+.state-link:hover {
+  background: var(--color-bg-subtle);
+}
+
+.state-link.is-current {
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-on-soft);
+}
+
+/* ---------- 配对行内的下拉 ---------- */
+.listBox > .map-row .select-wrap {
+  min-width: 0;
+}
+
+/* ---------- 执行记录卡片（最近的执行页） ---------- */
+.run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.run-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.run-meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.run-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.run-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.run-progress .progress {
+  flex: 1;
+}
+
+/* ---------- 小表格单元格辅助 ---------- */
+.mini-table .cell-empty {
+  color: var(--color-text-tertiary);
+}
+
+.mini-table .cell-key {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+/* 拆分值所在单元格：淡蓝底，突出「这一格就是拆出来的值」 */
+.mini-table .cell-hl {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-on-soft);
+}
+
+.mini-table .cell-keep {
+  color: var(--color-success);
+}
+
+/* ---------- 迁移步骤时间线 ---------- */
+.tl {
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.tl-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 20px;
+}
+
+.tl-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tl-item.is-later .tl-dot {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.tl-line {
+  flex: 1;
+  width: 1.5px;
+  margin: 4px 0;
+  background: var(--color-border);
+  min-height: 24px;
+}
+
+.tl-main {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tl-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.tl-desc {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- 预检问题卡（原因 + 修法 + 去处理） ---------- */
+.err-card {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.listBox > .err-card + .err-card {
+  border-top: 1px solid var(--color-border);
+}
+
+.err-head {
+  display: flex;
+  flex-wrap: wrap;   /* 英日文下右侧标签变长时，标签整体换到下一行，不挤压左边的问题位置 */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.err-loc {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+  min-width: 0;
+}
+
+.err-reason {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-text);
+}
+
+.err-fix {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+
+.err-k {
+  font-weight: 600;
+}
+
+.err-actions {
+  margin-top: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- 按值分表：值 → 目标表 配对行 ---------- */
+.val-row {
+  display: grid;
+  grid-template-columns: 64px 14px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.listBox > .val-row + .val-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.val-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-subtle);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+}
+
+.val-row.is-new .val-tag {
+  background: var(--color-warn-soft);
+  color: var(--color-warn);
+}
+
+.val-arrow {
+  color: var(--color-text-tertiary);
+  display: inline-flex;
+  justify-content: center;
+}
+
+.val-note {
+  min-height: var(--ctrl-h-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+
+/* 源记录 → 拆出行 的样例卡标题 */
+.src-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 20px;
+}
+
+.src-head .label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 参数页：规则摘要卡 */
+.summary-row {
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.listBox > .summary-row + .summary-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.summary-row > span:first-child {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  width: 84px;
+}
+
+.summary-row > span:last-child {
+  min-width: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 拆分向导：待拆字段配置行与表单栅格 ---------- */
+.fld-row {
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.listBox > .fld-row + .fld-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.fld-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* 标签在左、控件在右的两列表单栅格（窄屏下标签固定 72px） */
+.fld-grid {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.g-lab {
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+
+/* 配对行首列的序号 */
+.map-idx {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  display: inline-flex;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-pane[hidden] {
+  display: none;
+}
+
+/* ---------- 两段进度卡片：阶段 1 读源表 / 阶段 2 写目标表 ---------- */
+    .phase-card {
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .phase-card.is-running {
+      border-color: var(--color-primary-border);
+    }
+
+    .phase-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .phase-title {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-base);
+      font-weight: 600;
+    }
+
+    .phase-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: var(--text-xs);
+      color: var(--color-text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 右侧的「已写 / 总数」不折行，放不下时让左侧的说明折行 */
+    .phase-meta > span:last-child {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .bar-100 { width: 100%; }
+    .bar-68 { width: 68%; }
+    .bar-67 { width: 67%; }
+    .bar-75 { width: 75%; }
+
+/* ---------- 执行报告：五格数字条、分组失败明细、执行编号条 ---------- */
+    /* 排成 3 + 2，不排成一行五格：360px 下一行五格时每格只有六十多像素，数字和标签会贴到分隔线上
+       （2026-12-15 看截图发现）。分隔线用 1px 缝隙透出底色的做法：换到第二行的格子四边都有线，
+       不用判断哪一格在行首 */
+    .stats-5 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-border);
+      overflow: hidden;
+    }
+
+    .stats-5 .stat {
+      flex: 1 1 30%;
+      min-width: 0;
+      padding: var(--space-2) 2px;
+      background: var(--color-surface);
+    }
+
+    .stats-5 .stat-num {
+      font-size: var(--text-lg);
+      line-height: 24px;
+    }
+
+    .stat-num--err {
+      color: var(--color-danger);
+    }
+
+    .stat-num--ok {
+      color: var(--color-success);
+    }
+
+    .group-btn {
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .group-btn:hover {
+      background: var(--color-bg-subtle);
+    }
+
+    .listBox > .group-wrap + .group-wrap {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .group-detail {
+      padding: 0 var(--space-3) var(--space-2);
+      font-size: var(--text-xs);
+      line-height: 18px;
+      color: var(--color-text-secondary);
+    }
+
+    .detail-item {
+      padding: 4px 0;
+      border-top: 1px dashed var(--color-border);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .exec-id-bar {
+      display: flex;
+      flex-wrap: wrap;   /* 窄屏或英日文放不下时整段换行，执行编号本身不从中间断开 */
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-1) var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-subtle);
+      font-size: var(--text-xs);
+    }
+
+    .exec-id-bar > span {
+      white-space: nowrap;
+    }

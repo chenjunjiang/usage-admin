@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 预览（老用户首跑确认）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>拆分一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="split-config.html">拆分一次</a>
+          <a class="menu-item" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="拆分步骤">
+      <a class="step is-done" href="split-config.html"><span class="step-dot">1</span><span>选数据</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step is-done" href="split-config.html?step=2"><span class="step-dot">2</span><span>配规则</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="sec-head">
+        <h1 class="page-title">拆分前预览</h1>
+        <span class="tag tag-orange">需要你确认</span>
+      </div>
+
+      
+
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+
+        <span class="demo-tag">原型演示</span>
+
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <a class="state-link" href="split-preview.html">预览通过</a>
+          <a class="state-link" href="split-preview--blocked.html">超限阻断</a>
+          <a class="state-link" href="split-preview--error.html">预检报错</a>
+          <span class="state-link is-current">老用户首跑</span>
+        </div>
+
+
+      </div>
+
+      <!-- 老用户无溯源列首跑保护：手动模式强制预览 + 阻断式确认 -->
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">这张表里有 184 条记录，但没有 Source Record ID 字段</div>
+          <p class="alert-desc">里面可能有以前拆出的行。没有溯源字段，插件分不清哪些记录拆过，当前视图里的 184 条会全部再拆一遍。想避开重复，可以换一个只含未拆记录的视图。</p>
+          <div class="alert-actions">
+            <a class="btn-secondary btn-sm" href="split-config.html">改选只含未拆记录的视图</a>
+          </div>
+        </div>
+      </div>
+
+      <section class="card" aria-label="继续后的影响">
+        <div class="label">继续之后会发生什么</div>
+        <!-- 这几行的标题是界面自己的话，不是用户数据：放不下要换行，不截成省略号（listBox--wrap） -->
+        <div class="listBox listBox--wrap">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">对全部 184 条记录执行拆分</span>
+              <span class="row-desc">视图里全部可见的记录，可能有以前拆出的行</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">以前拆出的行会再拆一遍</span>
+              <span class="row-desc">这一次会出现重复行</span>
+            </span>
+            <span class="tag tag-red">注意</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">执行时自动新建两个溯源字段</span>
+              <span class="row-desc">之后再重跑，就不会再重复</span>
+            </span>
+          </div>
+        </div>
+        <label class="check" id="legacyAck" style="margin-top:4px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">我已确认：表里原版拆出的历史行已经清理，或者接受这一次出现重复</span>
+        </label>
+      </section>
+
+      <div class="alert alert-info">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">自动化拆分遇到同样情况，第一次会直接拒绝执行</div>
+          <p class="alert-desc">回执里会提示先做首次运行确认：在自动化拆分的参数页勾选确认后，才会执行。</p>
+          <div class="alert-actions">
+            <a class="btn-secondary btn-sm" href="split-params.html?trig=all&firstrun=1">去生成自动化参数</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="split-config.html?step=2">返回修改</a>
+      <div class="footbar-actions">
+        <a class="btn-primary is-disabled" id="btnContinue" href="split-preview.html?legacy=1" aria-disabled="true">确认并继续</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var ack = document.getElementById('legacyAck');
+      var btn = document.getElementById('btnContinue');
+      ack.addEventListener('click', function () {
+        var on = !ack.classList.contains('is-checked');
+        ack.classList.toggle('is-checked', on);
+        ack.setAttribute('aria-checked', on ? 'true' : 'false');
+        btn.classList.toggle('is-disabled', !on);
+        btn.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+    })();
+  </script>
+</body>
+</html>

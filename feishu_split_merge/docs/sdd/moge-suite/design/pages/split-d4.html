@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 按值分表</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>按值分表</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="split-config.html">拆分一次</a>
+          <a class="menu-item is-current" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="按值分表步骤">
+      <span class="step is-done"><span class="step-dot">1</span><span>选数据</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">2</span><span>配规则</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step" href="split-preview--d4.html"><span class="step-dot">3</span><span>预览</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="sec">
+        <h2 class="sec-title">数据表与视图</h2>
+        <!-- 选数据表：表多的时候要能搜索（群里有 31 张、90 多张表的），所以用带搜索的列表，不用普通下拉 -->
+        <label class="input" aria-label="搜索数据表">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg>
+          <input type="search" id="tableSearch" placeholder="搜索数据表（当前多维表格共 12 张）">
+        </label>
+        <div class="listBox" id="tableList" role="radiogroup" aria-label="选择数据表">
+          <div class="row is-picked" role="radio" aria-checked="true" tabindex="0" data-table="员工花名册">
+            <span class="row-main"><span class="row-title">员工花名册</span></span>
+            <span class="sec-aux num">256 条</span>
+          </div>
+          <div class="row" role="radio" aria-checked="false" tabindex="0" data-table="门店清单">
+            <span class="row-main"><span class="row-title">门店清单</span></span>
+            <span class="sec-aux num">48 条</span>
+          </div>
+        </div>
+        <div class="fld-grid">
+          <span class="g-lab">视图</span>
+          <div class="select-wrap">
+            <select id="viewSelect" aria-label="视图">
+              <option selected>全部记录（256 条）</option>
+              <option>在职（231 条）</option>
+            </select>
+            <svg class="ico caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2 class="sec-title">按哪个字段的值分发</h2>
+          <span class="sec-aux num">共 3 个值</span>
+        </div>
+        <div class="fld-grid">
+          <span class="g-lab">分发依据</span>
+          <div class="select-wrap">
+            <select aria-label="分发依据字段">
+              <option selected>部门（单选）</option>
+              <option>所属区域（多选）</option>
+              <option disabled>岗位（文本，不能作为依据）</option>
+            </select>
+            <svg class="ico caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+          </div>
+        </div>
+        <p class="hint">只能选单选或多选字段，单次最多 20 个值。多选字段一条记录含多个值时，会分别写入各值对应的表。</p>
+
+        <!-- 顶部分段切换：「自动建表」默认关闭 -->
+        <div class="seg" role="group" aria-label="分发方式">
+          <button type="button" class="is-active" data-d4mode="existing">分发到已有表</button>
+          <button type="button" data-d4mode="create">自动建表</button>
+        </div>
+        <p class="hint" id="d4ModeHint">只向已配对的表分发，没配对的值留在源表不动。</p>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2 class="sec-title">每个值分发到哪张表</h2>
+          <button type="button" class="btn-text btn-sm" data-tip="已按表名自动配对 2 个值">按表名自动配对</button>
+        </div>
+        <div class="listBox" aria-label="值与目标表的配对">
+          <div class="val-row">
+            <span class="val-tag">华东</span>
+            <span class="val-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+            <div class="select-wrap select-sm">
+              <select aria-label="「华东」分发到哪张表"><option selected>华东分表</option><option>华南分表</option><option>不分发，留在源表</option></select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+          <div class="val-row">
+            <span class="val-tag">华南</span>
+            <span class="val-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+            <div class="select-wrap select-sm">
+              <select aria-label="「华南」分发到哪张表"><option>华东分表</option><option selected>华南分表</option><option>不分发，留在源表</option></select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+          <div class="val-row" id="rowUnmatched">
+            <span class="val-tag">华北</span>
+            <span class="val-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+            <div class="select-wrap select-sm" id="unmatchedSelect">
+              <select aria-label="「华北」分发到哪张表"><option selected>不分发，留在源表</option><option>华东分表</option><option>华南分表</option></select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+            <span class="val-note" id="unmatchedNote" hidden>新建数据表「华北」<span class="tag tag-orange">待新建</span></span>
+          </div>
+        </div>
+        <p class="hint" id="unmatchedHint">「华北」还没有配对的表：这 32 条记录会留在源表，回执里会写明未匹配的值和条数。</p>
+      </div>
+
+      <div class="sec">
+        <div class="listBox">
+          <div class="opt-row">
+            <div class="check-body">
+              <div class="label">拆出的记录写入哪些字段</div>
+              <span class="check-desc">姓名、工号、岗位、入职日期、直属主管（5 个）</span>
+            </div>
+            <button type="button" class="btn-text btn-sm" data-tip="演示：在这里勾选要写入的字段">选择</button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <div class="label">分发后删除原始记录</div>
+              <span class="check-desc" id="d4DelDesc">默认是复制：写入目标表，源表保留。</span>
+            </div>
+            <button type="button" class="switch" id="d4DelSwitch" role="switch" aria-checked="false" aria-label="分发后删除原始记录"></button>
+          </div>
+        </div>
+        <div class="alert alert-warn" id="d4DelAlert" hidden>
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">有值没配到表的记录，不会被删除</div>
+            <p class="alert-desc">多选字段只配了部分值时，原始记录保留，报告里会单列这些记录，避免丢数据。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-info">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">重跑不会重复</div>
+          <p class="alert-desc">按 Source Record ID 判断，每张目标表第二次都新增 0 行。记录后来改了值，只会写进新值对应的表，旧表里的行不会自动搬走。</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <div class="footbar-actions">
+        <a class="btn-primary" id="btnD4Preview" href="split-preview--d4.html">预览</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var sw = document.getElementById('d4DelSwitch');
+
+      /* 选数据表：带搜索的单选列表，视图下拉跟着所选的表走 */
+      var VIEWS = {
+        '员工花名册': ['全部记录（256 条）', '在职（231 条）'],
+        '门店清单': ['全部记录（48 条）']
+      };
+      window.mogeTablePicker({ list: 'tableList', search: 'tableSearch', views: 'viewSelect', data: VIEWS });
+
+      /* 预览页的地址带上本次的选项：是否自动建表、是否删除原始记录 */
+      function syncHref() {
+        var p = [];
+        if (mode === 'create') p.push('create=1');
+        if (sw.classList.contains('is-on')) p.push('del=1');
+        document.getElementById('btnD4Preview').setAttribute('href', 'split-preview--d4.html' + (p.length ? '?' + p.join('&') : ''));
+      }
+
+      /* 顶部分段：分发到已有表 / 自动建表（默认关闭） */
+      var mode = 'existing';
+      document.querySelectorAll('[data-d4mode]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          mode = b.getAttribute('data-d4mode');
+          document.querySelectorAll('[data-d4mode]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          var create = mode === 'create';
+          document.getElementById('d4ModeHint').textContent = create
+            ? '没配对的值会按字段值自动建一张新表，执行前需要你再确认一次。新表照这张表的结构建，带不过去的字段类型会降级。'
+            : '只向已配对的表分发，没配对的值留在源表不动。';
+          document.getElementById('unmatchedSelect').hidden = create;
+          document.getElementById('unmatchedNote').hidden = !create;
+          document.getElementById('rowUnmatched').classList.toggle('is-new', create);
+          document.getElementById('unmatchedHint').textContent = create
+            ? '「华北」没有已配对的表：将新建数据表「华北」，并写入 32 条记录。'
+            : '「华北」还没有配对的表：这 32 条记录会留在源表，回执里会写明未匹配的值和条数。';
+          syncHref();
+        });
+      });
+
+      /* 分发后删除原始记录：默认关闭（复制语义） */
+      sw.addEventListener('click', function () {
+        var on = !sw.classList.contains('is-on');
+        sw.classList.toggle('is-on', on);
+        sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        document.getElementById('d4DelDesc').textContent = on
+          ? '各值都写入成功后才删除源记录；有未匹配值的记录保留。'
+          : '默认是复制：写入目标表，源表保留。';
+        document.getElementById('d4DelAlert').hidden = !on;
+        syncHref();
+      });
+      syncHref();
+      if (q.get('create') === '1') document.querySelector('[data-d4mode="create"]').click();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 首次打开</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../home.css">
+</head>
+<body>
+  <main class="plugin-root">
+    <div class="content">
+      <section aria-label="选择拆分方式">
+        <h1 class="intro-title">选择拆分方式</h1>
+        <p class="intro-sub">选一种方式开始；之后随时可以从顶部菜单切换</p>
+      </section>
+
+      <section class="primary-card" aria-label="拆分一次（免授权码）">
+        <div class="primary-head">
+          <span class="icon-box icon-box--primary" aria-hidden="true">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#branch-one"/></svg>
+          </span>
+          <div class="card-meta">
+            <div class="title-row">
+              <span class="item-title">拆分一次</span>
+              <span class="tag tag-blue-outline">免授权码</span>
+            </div>
+            <p class="item-desc">一条记录里的多个值，拆成多行</p>
+          </div>
+        </div>
+        <div class="primary-foot">
+          <span class="primary-hint">重跑不重复 · 不经过我们的服务器</span>
+          <a class="btn-primary" href="split-config.html">开始拆分</a>
+        </div>
+      </section>
+
+      <section aria-label="其他方式">
+        <h2 class="sec-label">更多方式</h2>
+        <div class="lark-list">
+          <a class="lark-row" href="split-d4.html">
+            <span class="icon-box icon-box--subtle" aria-hidden="true">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#tree-diagram"/></svg>
+            </span>
+            <span class="card-meta">
+              <span class="title-row">
+                <span class="item-title">按值分表</span>
+                <span class="tag tag-gray">按字段值分发</span>
+              </span>
+              <span class="item-desc">按部门、区域，把记录分发到对应的数据表</span>
+            </span>
+            <svg class="ico ico-sm row-caret" aria-hidden="true"><use href="../assets/icons.svg#right"/></svg>
+          </a>
+
+          <a class="lark-row" href="split-params.html">
+            <span class="icon-box icon-box--subtle" aria-hidden="true">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#time"/></svg>
+            </span>
+            <span class="card-meta">
+              <span class="title-row">
+                <span class="item-title">自动化拆分</span>
+                <span class="tag tag-gray">自动化参数</span>
+              </span>
+              <span class="item-desc">生成参数，新增记录时或定时自动拆</span>
+            </span>
+            <svg class="ico ico-sm row-caret" aria-hidden="true"><use href="../assets/icons.svg#right"/></svg>
+          </a>
+
+          <a class="lark-row" href="split-config.html">
+            <span class="icon-box icon-box--subtle" aria-hidden="true">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#table-file"/></svg>
+            </span>
+            <span class="card-meta">
+              <span class="item-title">用原版拆过的表</span>
+              <span class="item-desc">没有溯源列时，首次运行先确认再拆</span>
+            </span>
+            <svg class="ico ico-sm row-caret" aria-hidden="true"><use href="../assets/icons.svg#right"/></svg>
+          </a>
+
+          <a class="lark-row" href="runs.html">
+            <span class="icon-box icon-box--subtle" aria-hidden="true">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#history"/></svg>
+            </span>
+            <span class="card-meta">
+              <span class="item-title">最近的执行</span>
+              <span class="item-desc">查看回执与执行编号，可终止任务</span>
+            </span>
+            <svg class="ico ico-sm row-caret" aria-hidden="true"><use href="../assets/icons.svg#right"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <section aria-label="本机配置管理">
+        <div class="config-box">
+          <div class="config-top">
+            <span class="config-title">本机配置</span>
+            <div class="config-btns">
+              <button type="button" class="btn-secondary btn-sm" data-modal-open="cfgImportModal">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#upload"/></svg>
+                <span>导入 JSON</span>
+              </button>
+              <button type="button" class="btn-secondary btn-sm" data-modal-open="cfgExportModal">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg>
+                <span>导出 JSON</span>
+              </button>
+            </div>
+          </div>
+          <p class="config-note">导出不含授权码、任务管理凭据和两类回执地址</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="lark-bottom">
+      <nav class="bottom-links" aria-label="帮助与支持">
+        <button type="button" class="bottom-link" data-tip="打开公开《使用指引》文档">使用指引</button>
+        <span class="bottom-sep" aria-hidden="true"></span>
+        <button type="button" class="bottom-link" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+        <span class="bottom-sep" aria-hidden="true"></span>
+        <button type="button" class="bottom-link" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+      </nav>
+      <p class="bottom-corp">成都墨久宇科技有限公司</p>
+    </footer>
+  </main>
+
+  <div class="lark-toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="../proto.js"></script>
+</body>
+</html>

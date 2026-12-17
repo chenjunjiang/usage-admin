@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 定时合并与参数生成</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+  <style>
+    /* 本页专用的样式。表单、列表、代码框、折叠块等公共样式在 ../form.css 里（2026-12-15 起不再在页内重复一份） */
+    .tpl-scroll {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+
+    .tpl-chip {
+      height: 28px;
+      padding: 0 var(--space-2);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border);
+      background: var(--color-surface);
+      font-size: var(--text-xs);
+      color: var(--color-text);
+      white-space: nowrap;
+    }
+
+    .tpl-chip.is-active {
+      border-color: var(--color-primary-border);
+      background: var(--color-primary-soft);
+      color: var(--color-primary-on-soft);
+      font-weight: 500;
+    }
+
+    /* 窄屏 D-1 一对多目标表卡片 */
+    .target-card {
+      width: 100%;
+      min-width: 0;
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .listBox > .target-card + .target-card {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .target-card:hover {
+      background: var(--color-bg-subtle);
+    }
+
+    .drill-view[hidden],
+    .main-view[hidden] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>定时合并</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item is-current" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <button type="button" class="btn-secondary btn-sm" data-modal-open="oldParamModal">导入原版参数</button>
+      </div>
+    </header>
+
+    <!-- ==================== 主配置视图 ==================== -->
+    <div class="body main-view" id="mainView">
+      <!-- 授权码常驻安全提醒（PRD 统一能力硬要求） -->
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">含永久授权码，求助时不要截图外传</div>
+          <p class="alert-desc">授权码和机器人地址默认隐藏，不会写进本机导出的配置。</p>
+        </div>
+      </div>
+
+      <!-- 破坏性选项勾选时的顶部常驻警示（可由下方开关触发） -->
+      <div class="alert alert-danger" id="dangerTopBar" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">高危参数：已开启「同步删除」</div>
+          <p class="alert-desc">源表里删掉的记录，目标表里也整行删掉（连这一行的人工列一起）。让自动化跑起来之前，先并行对账。</p>
+        </div>
+      </div>
+      <div class="alert alert-danger" id="dangerTopBar2" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">高危参数：已开启「合并前清空目标表」</div>
+          <p class="alert-desc">「财务对账快照表」每次执行都会先被清空，连人工列一起，不可撤销。</p>
+        </div>
+      </div>
+
+      <!-- 5 个预置场景模板（手册第 10 节） -->
+      <section class="sec" aria-label="预置场景模板">
+        <div class="sec-head">
+          <h2 class="sec-title">预置场景模板</h2>
+          <span class="sec-aux">一键填入默认规则</span>
+        </div>
+        <div class="tpl-scroll">
+          <button type="button" class="tpl-chip is-active" data-tpl="纯汇总">纯汇总</button>
+          <button type="button" class="tpl-chip" data-tpl="单选/多选选项合并">选项合并</button>
+          <button type="button" class="tpl-chip" data-tpl="公式结果转文本/数字">公式转值</button>
+          <button type="button" class="tpl-chip" data-tpl="不同分表字段合并到一行">同行合并</button>
+          <button type="button" class="tpl-chip" data-tpl="同一多维表格内的参数合并">同文件合并</button>
+        </div>
+      </section>
+
+      <!-- 源表与跨文件多源 + 关键词选表 -->
+      <section class="sec" aria-label="源数据表与跨文件配置">
+        <div class="sec-head">
+          <h2 class="sec-title">源数据表（支持跨多维表格）</h2>
+          <span class="tag tag-blue">关键词自动选表</span>
+        </div>
+        <div class="card">
+          <div class="sec-head">
+            <span class="label">自动纳入含关键词的新源表</span>
+            <button type="button" class="switch is-on" id="kwSwitch" role="switch" aria-checked="true" aria-label="关键词自动选表"></button>
+          </div>
+          <label class="input">
+            <input type="text" value="门店日报" aria-label="源表名称关键词">
+          </label>
+          <p class="hint">以后新增的表，名字里带「门店日报」就会自动纳入，不用重新生成参数。</p>
+          <!-- 自动纳入的表在生成参数时还不存在，没法逐张选视图：照原版做法另填一组视图名（原版手册第 83、85 行） -->
+          <label class="label" for="kwViews" style="margin-top:4px;">自动纳入的表用的视图名（可不填）</label>
+          <label class="input">
+            <input type="text" id="kwViews" value="本月已审" aria-label="自动纳入的表用的视图名，多个用逗号分开">
+          </label>
+          <p class="hint">多个视图名用逗号分开。自动纳入的表按先后顺序，取它里面找得到的第一个；都找不到就合并整张表，回执里写明每张表用的是哪个视图。</p>
+          <div class="listBox" aria-label="选中的源表">
+          <div class="src-row">
+            <span class="row-title">华东门店日报</span>
+            <div class="select-wrap select-sm">
+              <select aria-label="华东门店日报的视图"><option>全部记录（1,286 行）</option><option>本月已审（312 行）</option></select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+          <div class="src-row">
+            <span class="row-title">华北门店日报</span>
+            <div class="select-wrap select-sm">
+              <select aria-label="华北门店日报的视图"><option>全部记录（415 行）</option><option>本月已审（98 行）</option></select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+          <div class="src-row">
+            <span class="row-title">华南门店日报</span>
+            <div class="select-wrap select-sm">
+              <select aria-label="华南门店日报的视图"><option>全部记录（449 行）</option><option>本月已审（77 行）</option></select>
+              <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+          <!-- 外部文件的表没有视图可选：标题和说明上下排，免得两段都被截成省略号 -->
+          <div class="src-row">
+            <span class="row-main">
+              <span class="row-title">其它多维表格的 3 张表</span>
+              <span class="row-desc">来自下面粘贴的外部文件 · 4,650 行</span>
+            </span>
+          </div>
+          <div class="src-row src-row--gone">
+            <span class="row-title">华西门店日报</span>
+            <span class="gone-why">以前选过，现在已被删除或改名。处理之后才能复制参数。</span>
+            <button type="button" class="btn-text btn-sm" id="btnReselectGone" data-tip="已重新选了改名后的「华西门店周报」">重新选表</button>
+          </div>
+        </div>
+          <p class="hint">每张源表可以选一个视图；不选就按全部记录。</p>
+          <div class="sec-head" style="margin-top:4px;">
+            <span class="sec-aux">来自其它多维表格的源表：已关联 1 个外部文件</span>
+            <button type="button" class="btn-text btn-sm" data-tip="已复制当前多维表格的信息，可以粘贴到另一个文件的配置里">导出本表信息</button>
+            <button type="button" class="btn-text btn-sm" data-tip="已展开粘贴框：把另一个多维表格导出的信息贴进来">粘贴其它文件的信息</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- D-1 一对多分发：窄屏多目标表卡片列表 + 点击二级钻取。写入方式按目标表各选各的（PRD D-1：清空目标表、索引字段是目标表级选项），卡片上写明这张表是哪一种 -->
+      <section class="sec" aria-label="目标数据表与一对多分发">
+        <div class="sec-head">
+          <h2 class="sec-title">目标数据表（支持一对多分发）</h2>
+          <button type="button" class="btn-text btn-sm" data-tip="只能在同一个目标多维表格里多选；写几张表，就算几次调用">+ 添加目标表</button>
+        </div>
+        <div class="listBox">
+          <button type="button" class="target-card" data-drill="全国汇总总表">
+            <span class="row-main">
+              <span class="row-title">全国汇总总表</span>
+              <span class="row-desc" id="descTotal">6 个字段 · 按「订单编号」去重更新 · 保留人工列</span>
+            </span>
+            <span class="tag tag-green">已配</span>
+            <svg class="ico ico-sm row-caret" aria-hidden="true"><use href="../assets/icons.svg#right"/></svg>
+          </button>
+
+          <button type="button" class="target-card" data-drill="财务对账快照表">
+            <span class="row-main">
+              <span class="row-title">财务对账快照表</span>
+              <span class="row-desc" id="descFinance">3 个字段 · 金额与日期 · 按「订单编号」更新</span>
+            </span>
+            <span class="tag tag-blue">配置字段</span>
+            <svg class="ico ico-sm row-caret" aria-hidden="true"><use href="../assets/icons.svg#right"/></svg>
+          </button>
+        </div>
+        <p class="hint">点任意一张目标表的卡片，进去单独配字段映射、清空和更新索引。这次要写 2 张表，按 2 次调用计；其中任何一张正有任务在执行时，这次合并不启动。</p>
+        <!-- 限额预检：快到这个多维表格的调用上限时提醒（数值是 M0-21 的建议值，M0.8 定稿）。?limit=1 直接看 -->
+        <div class="alert alert-warn" id="limitAlert" hidden style="margin-top:8px;">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">快到调用上限：今天这个多维表格的长任务已用 8 次，上限 10 次</div>
+            <p class="alert-desc">这次执行再占 1 次。到了上限，新的请求会被拒绝，回执里会写明原因；每小时的长任务也不超过 4 次。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 更新规则：D-5 按字段去重对参数模式同样适用，是整套参数一份；写入方式则是每张目标表自己的选项，在二级页里选（原版手册 9.3：索引字段留空就是每次都新增） -->
+      <section class="sec" aria-label="更新规则">
+        <div class="sec-head">
+          <h2 class="sec-title">更新规则</h2>
+          <span class="sec-aux">对两张目标表都生效</span>
+        </div>
+        <div class="listBox">
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">按字段去重</span>
+              <span class="check-desc">源数据里同一个键值出现多次时，只保留读取顺序靠后的一条。</span>
+            </div>
+            <button type="button" class="switch is-on" id="dedupSwitch" role="switch" aria-checked="true" aria-label="按字段去重"></button>
+          </div>
+          <div class="opt-row" id="dedupRow">
+            <div class="check-body">
+              <span class="label">去重依据字段</span>
+              <div class="opt-sub select-wrap select-sm">
+                <select id="dedupField" aria-label="去重依据字段">
+                  <option value="订单编号" selected>订单编号（文本）</option>
+                  <option value="门店名称">门店名称（文本）</option>
+                </select>
+                <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+              </div>
+              <span class="check-desc">开着时，每张目标表的更新索引默认对应这个字段；和高级选项里的「不同表的字段合并到同一行」不能同时开。</span>
+            </div>
+          </div>
+        </div>
+        <p class="hint">写入方式是每张目标表自己的选项，点上面的卡片进去选：选了更新索引字段，就是有则更新、无则新增；选「不按索引更新」，就是每次都新增。</p>
+      </section>
+
+      <!-- 执行方式：同步等结果（最多 1 分钟），异步由服务端在后台执行 -->
+      <section class="sec" aria-label="执行方式">
+        <div class="sec-head">
+          <span class="label">执行方式</span>
+          <div class="seg" role="group" aria-label="执行方式">
+            <button type="button" class="is-active" data-em="sync">同步</button>
+            <button type="button" data-em="async">异步</button>
+          </div>
+        </div>
+        <p class="hint" id="execHint">同步：飞书自动化发出请求后等结果，最多等 1 分钟。适合数据量小的合并。</p>
+        <div id="asyncHookRow" hidden>
+          <label class="label" for="asyncHook">异步回执地址</label>
+          <div class="secret-input">
+            <input type="password" id="asyncHook" value="DEMO-ASYNC-WEBHOOK-URL" aria-label="异步回执地址">
+            <button type="button" class="eye-btn" data-toggle-secret="asyncHook" aria-label="显示或隐藏异步回执地址">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#preview-open"/></svg>
+            </button>
+          </div>
+          <p class="hint">这是另一条飞书自动化的 Webhook 触发地址：新建一条流程，触发器选「Webhook 触发」，把它的地址贴到这里。这条流程负责接收回执，可以把结果写进你指定的数据表。</p>
+          <p class="hint">回执地址只随请求内容发送，不会出现在网址里，也不会写进本机导出的配置。</p>
+          <div class="alert alert-danger" id="asyncHookErr" hidden style="margin-top:8px;">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#forbid"/></svg>
+            <div class="alert-main">
+              <div class="alert-title">这个地址没有通过校验</div>
+              <p class="alert-desc">只接受飞书自动化里「Webhook 触发」的地址（HTTPS）。检查是不是复制全了，或者用错了别的网址。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 数据量提醒：超过 3,000 行提示改用异步；改用之后提示变成说明 -->
+      <div class="alert alert-warn" id="sizeAlert">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="sizeTitle">数据量提醒：预计 6,800 行 × 6 列，建议改用异步执行</div>
+          <p class="alert-desc" id="sizeDesc">超过 3,000 行。同步执行可能超过飞书自动化的 1 分钟上限；改成异步后由服务端在后台执行，完成后自动回执。</p>
+          <div class="alert-actions">
+            <button type="button" class="btn-secondary btn-sm" id="btnUseAsync">改用异步执行</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 授权码与向管理员要授权码指引卡片 -->
+      <section class="sec" aria-label="授权码配置">
+        <div class="sec-head">
+          <label class="label" for="tokenInput">多维表格授权码（PersonalBaseToken）<span class="req">*</span></label>
+          <button type="button" class="btn-text btn-sm" data-modal-open="adminGuideModal">拿不到授权码？</button>
+        </div>
+        <div class="secret-input">
+          <input type="password" id="tokenInput" value="DEMO-TOKEN-0000000000" aria-label="多维表格授权码">
+          <button type="button" class="eye-btn" data-toggle-secret="tokenInput" aria-label="显示或隐藏授权码">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#preview-open"/></svg>
+          </button>
+        </div>
+        <p class="hint">仅文档所有者/管理员可在多维表格网页端生成；第一次查看「最近的执行」时还要用它验证一次，创建任务管理凭据。</p>
+      </section>
+
+      <!-- D-6 飞书群机器人回执（折叠）+ 自动化里发消息到个人的指引 -->
+      <section class="listBox" aria-label="执行回执消息推送配置">
+        <button type="button" class="coll-btn" data-collapse="d6Body" aria-expanded="false">
+          <span>飞书群机器人回执推送（可选）</span>
+          <span class="tag tag-gray">仅异常时推送</span>
+        </button>
+        <div class="coll-body" id="d6Body" hidden>
+          <label class="label" for="botHook">飞书群自定义机器人 Webhook URL</label>
+          <div class="secret-input">
+            <input type="password" id="botHook" value="https://open.feishu.cn/open-apis/bot/v2/hook/DEMO-0000-0000-0000" aria-label="飞书群机器人 Webhook URL">
+            <button type="button" class="eye-btn" data-toggle-secret="botHook" aria-label="显示或隐藏 Webhook URL">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#preview-open"/></svg>
+            </button>
+          </div>
+          <p class="hint">只接受 open.feishu.cn 或 open.larksuite.com 的机器人地址。地址只随请求内容发送，不会出现在网址里。</p>
+          <div class="alert alert-danger" id="botHookErr" hidden style="margin-top:8px;">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#forbid"/></svg>
+            <div class="alert-main">
+              <div class="alert-title">这个机器人地址没有通过校验</div>
+              <p class="alert-desc">只接受 open.feishu.cn 或 open.larksuite.com 的机器人地址，而且必须是 HTTPS、路径以 /open-apis/bot/v2/hook/ 开头。检查是不是复制全了。</p>
+            </div>
+          </div>
+
+          <div class="sec-head">
+            <span class="label">推送时机</span>
+            <div class="seg" role="group" aria-label="群机器人推送时机">
+              <button type="button" class="is-active" data-push="err">仅异常时</button>
+              <button type="button" data-push="all">每次都推</button>
+            </div>
+          </div>
+          <!-- 2026-12-15 第二轮评审：和拆分线的参数页一致，写明「异常」指哪几种回执状态（PRD D-6：失败 / 授权失效 / 已终止） -->
+          <p class="hint">异常指回执状态是「失败」「授权失效」或「已终止」。</p>
+
+          <!-- 发消息到个人一步式原生指引 -->
+          <div class="alert alert-info">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg>
+            <div class="alert-main">
+              <div class="alert-title">需要通知到个人？用飞书自动化原生节点</div>
+              <p class="alert-desc">改成异步执行后，服务端会把回执发到你填的「异步回执地址」，这条接收回执的流程被触发。在它的末尾加一个「发送飞书消息」节点，条件设为回执状态是「失败」或「授权失效」，收到时 @ 负责人。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 高级选项：沿用原版的 8 项，默认折叠。同步删除是破坏性选项，勾选时确认 -->
+      <section class="listBox" aria-label="高级选项">
+        <button type="button" class="coll-btn" data-collapse="advBody" aria-expanded="false">
+          <span>高级选项（8 项）</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="coll-body" id="advBody" hidden>
+          <p class="hint">这些功能沿用原版的 8 项高级功能，平时不用动。</p>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">源表字段被清空时，保留目标表原来的值</span>
+              <span class="check-desc">默认开启。关掉后，源表里清空的字段在目标表也跟着清空。</span>
+            </div>
+            <button type="button" class="switch is-on" data-plain role="switch" aria-checked="true" aria-label="源表字段被清空时，保留目标表原来的值"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">源表字段为空时写入默认值</span>
+              <span class="check-desc">给指定字段设一个默认值，新增或更新时源表为空就写它。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="源表字段为空时写入默认值"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">字段引用映射</span>
+              <span class="check-desc">目标表的某个字段直接取另一个源字段的值。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="字段引用映射"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">不同表的字段合并到同一行</span>
+              <span class="check-desc">多张源表按索引字段拼成一行。和「按字段去重」不能同时开。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="不同表的字段合并到同一行"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">同步删除</span>
+              <span class="check-desc">源表里已经删掉的记录，目标表里也整行删掉。任何一张源表读不到时，这次不会执行同步删除。开启后，页面顶部会一直显示高危提示。</span>
+            </div>
+            <button type="button" class="switch" id="syncDelSwitch" role="switch" aria-checked="false" aria-label="同步删除"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">只合并触发的那一条记录</span>
+              <span class="check-desc">由表格按钮或表单提交触发，只合并触发的这一条，适合实时合并。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="只合并触发的那一条记录"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">合并时按字段拆分</span>
+              <span class="check-desc">多值字段先按分隔符拆成多行，再写入目标表。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="合并时按字段拆分"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">SQL 导出</span>
+              <span class="check-desc">用 SQL 语句把结果导出成 CSV 文件：文件加密暂存，下载链接 24 小时内自动删除；也可以直接写进一张数据表。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="SQL 导出"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 生成参数时就做字段预检（跨文件的附件字段也在内）：有问题在这里列出来，不用等自动化运行时才发现。?precheck=fail 看不通过的样子 -->
+      <section class="sec" aria-label="生成参数时的字段预检">
+        <div class="sec-head">
+          <h2 class="sec-title">字段预检</h2>
+          <span class="tag tag-green" id="preTag">通过</span>
+        </div>
+        <!-- 这一行标题是界面自己的话：放不下要换行，不截成省略号（listBox--wrap） -->
+        <div class="listBox listBox--wrap" id="preOk">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">2 张目标表的写入字段都能写</span>
+              <span class="row-desc">公式结果是文本或数字、目标也是文本或数字的，不会被误拦。</span>
+            </span>
+          </div>
+        </div>
+        <div class="listBox" id="preBad" hidden>
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">其它多维表格 · 华东门店日报 · 凭证（附件）</span>
+              <span class="tag tag-orange">运行时跳过这一列</span>
+            </div>
+            <p class="err-reason">原因：跨文件合并带不了附件字段。</p>
+            <p class="err-fix">修法：取消勾选「凭证」，或者把这张表放到和目标表同一个多维表格里。这一列跳过，记录的其它字段照常写入。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 生成的参数预览 -->
+      <section class="sec" aria-label="生成的自动化参数">
+        <div class="sec-head">
+          <h2 class="sec-title">自动化请求参数（POST）</h2>
+          <button type="button" class="btn-secondary btn-sm" data-tip="已复制请求地址：https://split-merge.snapdiff.app/api/v1/merge">复制地址</button>
+        </div>
+        <pre class="code-box">POST https://split-merge.snapdiff.app/api/v1/merge
+{
+  "mode": "<span id="reqMode">sync</span>",
+  "table_select_auto": true,
+  "table_select_keyword": "门店日报",
+  "auto_table_views": ["本月已审"],
+  "targets": ["tblTotal01", "tblFinance02"],
+  <span id="reqDedup">"dedup_field": "订单编号",</span>
+  "base_token": "••••••••••••••",
+  "bot_webhook": "https://open.feishu.cn/••••••••••••••",
+  <span id="reqHook" hidden>"webhook_url": "••••••••••••••",
+  </span>"sql_export": false
+}</pre>
+      </section>
+    </div>
+
+    <!-- ==================== D-1 二级钻取视图：单目标表的字段与选项 ==================== -->
+    <div class="body drill-view" id="drillView" hidden>
+      <!-- 主视图里开了「同步删除」时，二级视图顶部同样常驻这条提示（它是整套参数的选项，不只对某一张表） -->
+      <div class="alert alert-danger" id="dangerTopBarDrill" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">高危参数：已开启「同步删除」</div>
+          <p class="alert-desc">源表里删掉的记录，目标表里也整行删掉（连这一行的人工列一起）。让自动化跑起来之前，先并行对账。</p>
+        </div>
+      </div>
+      <div class="sec-head">
+        <button type="button" class="btn-secondary btn-sm" id="btnBackMain">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#left"/></svg>
+          <span>返回目标表列表</span>
+        </button>
+        <span class="tag tag-blue">一对多单表配置</span>
+      </div>
+      <h2 class="page-title" id="drillTitle">财务对账快照表</h2>
+      <p class="hint">这张表的写入字段、更新索引和下面的选项只对它自己生效，不影响其它目标表。</p>
+
+      <div class="listBox">
+        <div class="map-row">
+          <span class="tag tag-gray">1</span>
+          <span>订单编号</span>
+          <span class="map-arrow">→</span>
+          <span>对账单号</span>
+          <button type="button" class="map-del" aria-label="删除此行" data-tip="已移除「订单编号」映射">×</button>
+        </div>
+        <div class="map-row">
+          <span class="tag tag-gray">2</span>
+          <span>金额</span>
+          <span class="map-arrow">→</span>
+          <span>含税金额</span>
+          <button type="button" class="map-del" aria-label="删除此行" data-tip="已移除「金额」映射">×</button>
+        </div>
+        <div class="map-row">
+          <span class="tag tag-gray">3</span>
+          <span>下单日期</span>
+          <span class="map-arrow">→</span>
+          <span>入账日期</span>
+          <button type="button" class="map-del" aria-label="删除此行" data-tip="已移除「下单日期」映射">×</button>
+        </div>
+      </div>
+      <button type="button" class="btn-text btn-sm" id="btnAddMap" data-tip="已添加一行映射，选好源字段和目标字段">+ 添加字段映射</button>
+
+      <!-- 写入方式是这张表自己的选项：选了更新索引字段就是「有则更新、无则新增」；选「不按索引更新」就是「每次都新增」（原版手册第 185 行：索引字段留空即每次都新增），要显式确认 -->
+      <div class="card" id="drillIndexCard">
+        <label class="label" for="drillIndex">本表更新索引字段</label>
+        <div class="select-wrap select-sm">
+          <select id="drillIndex" aria-label="本表更新索引字段">
+            <option value="订单编号">对账单号（对应去重字段「订单编号」）</option>
+            <option value="Source Record ID">Source Record ID</option>
+            <option value="" id="optNoIndex">不按索引更新（每次都新增）</option>
+          </select>
+          <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </div>
+        <p class="hint">开着「按字段去重」时，每张目标表的更新索引默认对应去重字段；它在这张表里的列名是「对账单号」。</p>
+        <p class="hint" id="drillDedupLock" hidden>已开启按字段去重，每张目标表都要按索引更新，这张表不能选「不按索引更新」。</p>
+        <p class="hint" id="drillSyncDelLock" hidden>已开启「同步删除」，每张目标表都要按索引更新，这张表不能选「不按索引更新」。</p>
+        <div class="alert alert-warn" id="drillAlignAlert" hidden style="margin-top:8px;">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">更新索引和去重字段不是同一个字段</div>
+            <p class="alert-desc">这张表没有按「订单编号」更新，同一个键值的旧行不会被覆盖，可能多出重复行。</p>
+            <div class="alert-actions">
+              <button type="button" class="btn-secondary btn-sm" id="btnDrillAlign">一键对齐为「订单编号」</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="hint" id="drillNoIndexNote" hidden>这张表每次执行都新增，不按索引更新；同一个配置每跑一次，这张表就会多出一批重复的行。</p>
+
+      <!-- 破坏性选项：只有「每次都新增」的表才能清空（按索引更新的表清空了就没法更新），勾选时确认，之后顶部常驻警示 -->
+      <section class="listBox" aria-label="本表的选项">
+        <div class="opt-row">
+          <div class="check-body">
+            <span class="label">合并前清空这张表</span>
+            <span class="check-desc" id="clearTblDesc">这张表按索引更新（有则更新、无则新增）时不能清空，二者只能选一个。要清空，先把上面的更新索引改成「不按索引更新」。</span>
+          </div>
+          <button type="button" class="switch is-disabled" id="clearTblSwitch" role="switch" aria-checked="false" aria-disabled="true" aria-label="合并前清空这张表"></button>
+        </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">同步父子记录层级</span>
+              <span class="check-desc">合并后保留源表的父子关系。</span>
+            </div>
+            <button type="button" class="switch" data-plain role="switch" aria-checked="false" aria-label="同步父子记录层级"></button>
+          </div>
+          <div class="opt-row">
+            <div class="check-body">
+              <span class="label">单选 / 多选选项自动合并</span>
+              <span class="check-desc">各源表的选项自动并进这张表。</span>
+            </div>
+            <button type="button" class="switch is-on" data-plain role="switch" aria-checked="true" aria-label="单选 / 多选选项自动合并"></button>
+          </div>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="runs.html">最近的执行</a>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary is-disabled" id="btnCopyParams" aria-disabled="true" data-tip="已复制完整的请求体 JSON（里面有授权码，不要外传）" data-tip-disabled="还有已失效的源表没处理，处理之后才能复制参数">复制参数 JSON</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 旧参数导入弹窗（含不支持项醒目提示，不静默忽略） -->
+  <div class="overlay" id="oldParamModal" role="dialog" aria-modal="true" aria-labelledby="oldParamTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="oldParamTitle">导入原版参数</h2>
+      <div class="modal-body">
+        <p class="hint">粘贴此前生成的请求体 JSON，源表、目标表与高级选项都会填回页面，不用从头重配。</p>
+        <pre class="code-box" style="margin-top:8px;">{
+  "parameters": {
+    "base_id": "bascnDemo82k",
+    "table_list": ["tblHdDaily01", "tblHbDaily02", "tblHnDaily03", "tblHxDaily04"],
+    "（从略）": "目标表、写入字段等其余参数",
+    "base_token": "pt-••••••••••••••",
+    "delete_not_in_source": true
+  }
+}</pre>
+        <div class="alert alert-warn" style="margin-top:8px;">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">带回的参数里开着「同步删除」</div>
+            <p class="alert-desc">源表里删掉的记录，目标表里也整行删掉（连这一行的人工列一起）。填回后页面顶部会一直显示高危提示；不需要的话，在高级选项里关掉它。</p>
+          </div>
+        </div>
+        <div class="check" id="oldParamAck" role="checkbox" aria-checked="false" tabindex="0" style="margin-top:8px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓：填回后「同步删除」是开着的，无法撤销</span>
+        </div>
+        <div class="listBox" aria-label="导入结果" style="margin-top:8px;">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">已带回</span>
+              <span class="row-desc">3 张源表、2 张目标表、9 个字段映射，以及 8 项高级功能里的「同步删除」</span>
+            </span>
+            <span class="tag tag-green">完整</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">找不到源表「华西门店日报」</span>
+              <span class="row-desc">它已被删除或改名。填回后会标成「已失效」，处理之后才能复制参数，不用手改表 ID。</span>
+            </span>
+            <span class="tag tag-red">要处理</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">暂时不支持的项</span>
+              <span class="row-desc">没有。遇到时会在这一行逐项列出来，不会悄悄跳过。</span>
+            </span>
+            <span class="tag tag-gray">无</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-primary is-disabled" id="btnOldParamOk" aria-disabled="true" data-tip="已把旧参数填回页面，高级选项都保留" data-tip-disabled="先勾选「已知晓」才能填回">确认填回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「每次都新增」必须显式确认：重复运行会产生重复数据（按目标表各选各的，只影响这一张表） -->
+  <div class="overlay" id="alwaysNewModal" role="dialog" aria-modal="true" aria-labelledby="alwaysNewTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="alwaysNewTitle">这张表改用「每次都新增」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-warn">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">以后每次执行都会把源表数据原样新增到「财务对账快照表」</div>
+            <p class="alert-desc">这张表不再按索引更新，同一个配置每跑一次，它就会多出一批重复的行。只适合它每次执行前都会清空的情况；其它目标表不受影响。</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-danger" id="alwaysNewConfirm">确认改用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 破坏性确认：参数模式开启某张目标表的「合并前清空」 -->
+  <div class="overlay" id="clearTblModal" role="dialog" aria-modal="true" aria-labelledby="clearTblTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="clearTblTitle">开启「合并前清空这张表」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">每次执行都会先删掉《财务对账快照表》里的全部行，连人工列一起，此操作不可撤销</div>
+            <p class="alert-desc">已经删掉的行找不回来。任务中途被终止时，这张表会停在只剩一部分数据的状态。</p>
+          </div>
+        </div>
+        <div class="check" id="clearTblAck" role="checkbox" aria-checked="false" tabindex="0" style="margin-top:12px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnClearTblConfirm" aria-disabled="true">确认开启</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 向管理员要授权码指引卡片弹窗（一键复制话术） -->
+  <div class="overlay" id="adminGuideModal" role="dialog" aria-modal="true" aria-labelledby="adminGuideTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="adminGuideTitle">向文档管理员获取授权码</h2>
+      <div class="modal-body">
+        <p class="hint">授权码只能由多维表格的所有者或管理员在网页端生成。复制下面说明发给管理员即可：</p>
+        <pre class="code-box" style="margin-top:8px;">你好，我正在为《门店月度台账》配置「墨格多表汇总」定时合并，需要你协助：在飞书网页端打开这个多维表格，在「插件市场」里点「自定义插件」，再在自定义插件面板点「获取授权码」，把生成的授权码私发给我。人员离职或要收回权限时，随时可以在同一入口关闭或更新授权码。</pre>
+        <p class="hint" style="margin-top:8px;">授权码默认永久有效，只能在多维表格网页端关闭或更新；要停掉某条定时任务，直接在飞书自动化里关掉那条流程。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>关闭</button>
+        <button type="button" class="btn-primary" data-modal-close data-tip="已复制向管理员申请授权码的说明话术">一键复制发给管理员</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 破坏性确认：参数模式开启「同步删除」（勾选时确认，之后顶部常驻高危警示） -->
+  <div class="overlay" id="syncDelModal" role="dialog" aria-modal="true" aria-labelledby="syncDelTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="syncDelTitle">开启「同步删除」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">源表里删掉的记录，目标表会整行删除（含这一行的人工列），此操作不可撤销</div>
+            <p class="alert-desc">任何一张源表读不到时，这次不会执行同步删除。开启后，页面顶部会一直显示高危提示。</p>
+          </div>
+        </div>
+        <label class="check" id="syncDelAck" style="margin-top:12px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnSyncDelConfirm" aria-disabled="true">确认开启</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      /* 预置模板切换 */
+      document.querySelectorAll('.tpl-chip').forEach(function (ch) {
+        ch.addEventListener('click', function () {
+          document.querySelectorAll('.tpl-chip').forEach(function (x) { x.classList.remove('is-active'); });
+          ch.classList.add('is-active');
+          window.mogeToast('已套用预置模板：' + ch.getAttribute('data-tpl'));
+        });
+      });
+
+      /* 密码掩码切换 */
+      document.querySelectorAll('[data-toggle-secret]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var inp = document.getElementById(btn.getAttribute('data-toggle-secret'));
+          if (!inp) return;
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+      });
+
+      /* 开关：关键词选表。关掉之后关键词和视图名两栏都不能填 */
+      var kwSwitch = document.getElementById('kwSwitch');
+      kwSwitch.addEventListener('click', function () {
+        var on = !kwSwitch.classList.contains('is-on');
+        kwSwitch.classList.toggle('is-on', on);
+        kwSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+        document.querySelector('[aria-label="源表名称关键词"]').disabled = !on;
+        document.getElementById('kwViews').disabled = !on;
+      });
+
+      /* 同步删除是破坏性选项：参数模式不直接执行，所以在勾选时做阻断式确认，并在顶部常驻高危警示 */
+      var delSw = document.getElementById('syncDelSwitch');
+      var delAck = document.getElementById('syncDelAck');
+      var delOk = document.getElementById('btnSyncDelConfirm');
+      delSw.addEventListener('click', function () {
+        if (delSw.classList.contains('is-on')) {
+          delSw.classList.remove('is-on');
+          delSw.setAttribute('aria-checked', 'false');
+          setSyncDelDanger(false);
+          syncRules();
+          return;
+        }
+        /* 「同步删除」要按索引比对：有「每次都新增」的目标表时开不了（先给它选一个更新索引字段） */
+        if (tableAlwaysNew()) {
+          window.mogeToast('「财务对账快照表」是每次都新增。开启「同步删除」前，先给它选一个更新索引字段');
+          return;
+        }
+        document.getElementById('syncDelModal').classList.add('is-open');
+      });
+      delAck.addEventListener('click', function () {
+        var on = !delAck.classList.contains('is-checked');
+        delAck.classList.toggle('is-checked', on);
+        delAck.setAttribute('aria-checked', on ? 'true' : 'false');
+        delOk.classList.toggle('is-disabled', !on);
+        delOk.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+      delOk.addEventListener('click', function () {
+        if (!delAck.classList.contains('is-checked')) return;
+        document.getElementById('syncDelModal').classList.remove('is-open');
+        delSw.classList.add('is-on');
+        delSw.setAttribute('aria-checked', 'true');
+        setSyncDelDanger(true);
+        syncRules();
+      });
+
+      /* 推送时机切换 */
+      document.querySelectorAll('[data-push]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.querySelectorAll('[data-push]').forEach(function (x) { x.classList.remove('is-active'); });
+          b.classList.add('is-active');
+        });
+      });
+
+      /* 「同步删除」的高危提示：主视图和二级视图顶部各一条，一起出现、一起消失 */
+      function setSyncDelDanger(on) {
+        document.getElementById('dangerTopBar').hidden = !on;
+        document.getElementById('dangerTopBarDrill').hidden = !on;
+      }
+
+      /* D-1 窄屏二级钻取 */
+      var mainView = document.getElementById('mainView');
+      var drillView = document.getElementById('drillView');
+      var drillTitle = document.getElementById('drillTitle');
+      document.querySelectorAll('[data-drill]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          drillTitle.textContent = card.getAttribute('data-drill');
+          mainView.hidden = true;
+          drillView.hidden = false;
+          window.scrollTo(0, 0);
+        });
+      });
+      document.getElementById('btnBackMain').addEventListener('click', function () {
+        drillView.hidden = true;
+        mainView.hidden = false;
+      });
+
+      /* ?guide=token：从「授权失效」等页面过来时，直接打开获取授权码的指引 */
+      if (new URLSearchParams(location.search).get('guide') === 'token') {
+        document.getElementById('adminGuideModal').classList.add('is-open');
+      }
+
+      /* ?drill=1 直接进二级配置视图，?adv=1 直接展开高级选项，?d6=1 直接展开群机器人回执推送（体检用：这三块平时是收起的） */
+      var openQ = new URLSearchParams(location.search);
+      /* 进的是「财务对账快照表」：二级视图里的映射、清空提示是按这张表写的示例 */
+      if (openQ.get('drill') === '1') document.querySelectorAll('[data-drill]')[1].click();
+      if (openQ.get('adv') === '1') document.querySelector('[data-collapse="advBody"]').click();
+      if (openQ.get('d6') === '1') document.querySelector('[data-collapse="d6Body"]').click();
+      /* ?limit=1 限额预检提示；?hook=bad 两类地址校验不通过（群机器人那块平时收起，顺手展开）；?precheck=fail 字段预检不通过 */
+      if (openQ.get('limit') === '1') document.getElementById('limitAlert').hidden = false;
+      if (openQ.get('hook') === 'bad') {
+        document.getElementById('botHookErr').hidden = false;
+        var d6Btn = document.querySelector('[data-collapse="d6Body"]');
+        if (d6Btn.getAttribute('aria-expanded') !== 'true') d6Btn.click();
+      }
+      if (openQ.get('precheck') === 'fail') {
+        document.getElementById('preOk').hidden = true;
+        document.getElementById('preBad').hidden = false;
+        document.getElementById('preTag').className = 'tag tag-orange';
+        document.getElementById('preTag').textContent = '1 项要注意';
+      }
+      /* URL ?tab=migrate 自动打开旧参数导入弹窗 */
+      if (new URLSearchParams(location.search).get('tab') === 'migrate') {
+        document.getElementById('oldParamModal').classList.add('is-open');
+      }
+
+      /* 执行方式：同步 / 异步。超过 3,000 行时提示改用异步；改用之后，请求体才变成异步并带上回执地址 */
+      var emBtns = document.querySelectorAll('[data-em]');
+      function setExecMode(k) {
+        var isAsync = k === 'async';
+        emBtns.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-em') === k); });
+        document.getElementById('asyncHookRow').hidden = !isAsync;
+        document.getElementById('execHint').textContent = isAsync
+          ? '异步：请求马上返回，服务端在后台执行，完成后把结果回执到你填的地址。适合数据量大的合并。'
+          : '同步：飞书自动化发出请求后等结果，最多等 1 分钟。适合数据量小的合并。';
+        document.getElementById('sizeAlert').className = 'alert ' + (isAsync ? 'alert-info' : 'alert-warn');
+        document.getElementById('sizeTitle').textContent = isAsync ? '已按异步执行生成参数' : '数据量提醒：预计 6,800 行 × 6 列，建议改用异步执行';
+        document.getElementById('sizeDesc').textContent = isAsync
+          ? '这次有 6,800 行，超过 3,000 行，适合异步。'
+          : '超过 3,000 行。同步执行可能超过飞书自动化的 1 分钟上限；改成异步后由服务端在后台执行，完成后自动回执。';
+        document.getElementById('btnUseAsync').hidden = isAsync;
+        document.getElementById('reqMode').textContent = isAsync ? 'async' : 'sync';
+        document.getElementById('reqHook').hidden = !isAsync;
+      }
+      emBtns.forEach(function (b) { b.addEventListener('click', function () { setExecMode(b.getAttribute('data-em')); }); });
+      document.getElementById('btnUseAsync').addEventListener('click', function () {
+        setExecMode('async');
+        window.mogeToast('已改成异步执行，请求体已更新');
+      });
+      /* ?em=async 直接进异步；配合 ?hook=bad 看回执地址校验不通过的样子 */
+      if (openQ.get('em') === 'async') setExecMode('async');
+      if (openQ.get('em') === 'async' && openQ.get('hook') === 'bad') document.getElementById('asyncHookErr').hidden = false;
+
+      /* 其余的高级选项和目标表级选项只是开和关 */
+      document.querySelectorAll('[data-plain]').forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          var on = !sw.classList.contains('is-on');
+          sw.classList.toggle('is-on', on);
+          sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+      });
+
+      /* 二级页：「合并前清空这张表」是破坏性选项，勾选时确认，之后顶部常驻高危提示 */
+      var clrSw = document.getElementById('clearTblSwitch');
+      var clrAck = document.getElementById('clearTblAck');
+      var clrOk = document.getElementById('btnClearTblConfirm');
+      /* 更新规则：按字段去重是整套参数一份（D-5，和合并一次向导同一套规则）；「同步删除」也是整套参数一份。
+         写入方式是每张目标表自己的选项：二级页的「本表更新索引字段」选了字段，就是「有则更新、无则新增」；选「不按索引更新」，就是「每次都新增」
+         （原版手册第 185 行：索引字段留空即每次都新增）。开着按字段去重或「同步删除」时，每张目标表都要按索引更新（PRD v2.14 的组合表） */
+      var dedupSwitch = document.getElementById('dedupSwitch');
+      var drillIdx = document.getElementById('drillIndex');
+      var optNoIndex = document.getElementById('optNoIndex');
+      function dedupOn() { return dedupSwitch.classList.contains('is-on'); }
+      function syncDelOn() { return delSw.classList.contains('is-on'); }
+      function tableAlwaysNew() { return drillIdx.value === ''; }
+      function setClear(on) {
+        clrSw.classList.toggle('is-on', on);
+        clrSw.setAttribute('aria-checked', on ? 'true' : 'false');
+        document.getElementById('dangerTopBar2').hidden = !on;
+      }
+      function syncCards() {
+        /* 每种形态都写成整句（译文按整句替换）。卡片上写明这张表的写入方式：开着去重的是「去重更新」，没开的是「更新」 */
+        var on = dedupOn();
+        document.getElementById('descTotal').textContent = on
+          ? '6 个字段 · 按「订单编号」去重更新 · 保留人工列'
+          : '6 个字段 · 按「订单编号」更新 · 保留人工列';
+        document.getElementById('descFinance').textContent = tableAlwaysNew()
+          ? (clrSw.classList.contains('is-on') ? '3 个字段 · 金额与日期 · 每次都新增 · 合并前清空' : '3 个字段 · 金额与日期 · 每次都新增')
+          : (on ? '3 个字段 · 金额与日期 · 按「订单编号」去重更新' : '3 个字段 · 金额与日期 · 按「订单编号」更新');
+      }
+      function syncRules() {
+        var on = dedupOn();
+        var an = tableAlwaysNew();
+        document.getElementById('dedupRow').hidden = !on;
+        document.getElementById('reqDedup').hidden = !on;
+        /* 按索引更新的表不能清空（二者只能选一个）；「每次都新增」的表，清空才能开 */
+        clrSw.classList.toggle('is-disabled', !an);
+        clrSw.setAttribute('aria-disabled', an ? 'false' : 'true');
+        document.getElementById('clearTblDesc').textContent = an
+          ? '每次执行都会先删掉《财务对账快照表》里的全部行，连人工列一起，不可撤销。'
+          : '这张表按索引更新（有则更新、无则新增）时不能清空，二者只能选一个。要清空，先把上面的更新索引改成「不按索引更新」。';
+        if (!an && clrSw.classList.contains('is-on')) setClear(false);
+        document.getElementById('drillNoIndexNote').hidden = !an;
+        /* 开着去重或「同步删除」时不能新选「不按索引更新」：两者都要按索引比对，所以每张目标表都得按索引更新
+           （这两种情况下「每次都新增」的表本来就开不了去重、同步删除） */
+        optNoIndex.disabled = on || syncDelOn();
+        document.getElementById('drillDedupLock').hidden = !on;
+        document.getElementById('drillSyncDelLock').hidden = !syncDelOn();
+        syncCards();
+        syncDrillIdx();   /* 冲突提示只在开着去重时才有意义 */
+      }
+      dedupSwitch.addEventListener('click', function () {
+        var on = !dedupOn();
+        if (on && tableAlwaysNew()) {
+          window.mogeToast('「财务对账快照表」是每次都新增。开启按字段去重前，先给它选一个更新索引字段');
+          return;
+        }
+        dedupSwitch.classList.toggle('is-on', on);
+        dedupSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+        syncRules();
+      });
+      /* 改成「不按索引更新」要先确认：先把下拉退回原值，确认了才真的改，取消就什么都不用恢复 */
+      var idxBefore = drillIdx.value;
+      drillIdx.addEventListener('change', function () {
+        if (drillIdx.value !== '') {
+          idxBefore = drillIdx.value;
+          syncRules();
+          return;
+        }
+        drillIdx.value = idxBefore;
+        if (optNoIndex.disabled) {
+          window.mogeToast(dedupOn()
+            ? '已开启按字段去重，每张目标表都要按索引更新，这张表不能选「不按索引更新」。'
+            : '已开启「同步删除」，每张目标表都要按索引更新，这张表不能选「不按索引更新」。');
+          return;
+        }
+        document.getElementById('alwaysNewModal').classList.add('is-open');
+      });
+      document.getElementById('alwaysNewConfirm').addEventListener('click', function () {
+        document.getElementById('alwaysNewModal').classList.remove('is-open');
+        drillIdx.value = '';
+        syncRules();
+      });
+      /* ?dedup=0 关掉按字段去重（默认是开着的）；?new=2 这张表是「每次都新增」（开着去重的表不能每次都新增，所以去重同时关掉），再加 &clear=1 是同时开了清空；
+         ?del=1 「同步删除」已开启（体检用：平时要点开关、过确认才开，开了之后每张目标表都不能选「不按索引更新」） */
+      if (openQ.get('dedup') === '0' && dedupOn()) dedupSwitch.click();
+      if (openQ.get('del') === '1') {
+        delSw.classList.add('is-on');
+        delSw.setAttribute('aria-checked', 'true');
+        setSyncDelDanger(true);
+      }
+      if (openQ.get('new') === '2') {
+        if (dedupOn()) dedupSwitch.click();
+        drillIdx.value = '';
+        if (openQ.get('clear') === '1') setClear(true);
+      }
+      syncRules();
+      clrSw.addEventListener('click', function () {
+        if (clrSw.classList.contains('is-disabled')) {
+          window.mogeToast(document.getElementById('clearTblDesc').textContent);
+          return;
+        }
+        if (clrSw.classList.contains('is-on')) {
+          setClear(false);
+          syncCards();
+          return;
+        }
+        document.getElementById('clearTblModal').classList.add('is-open');
+      });
+      clrAck.addEventListener('click', function () {
+        var on = !clrAck.classList.contains('is-checked');
+        clrAck.classList.toggle('is-checked', on);
+        clrAck.setAttribute('aria-checked', on ? 'true' : 'false');
+        clrOk.classList.toggle('is-disabled', !on);
+        clrOk.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+      clrOk.addEventListener('click', function () {
+        if (!clrAck.classList.contains('is-checked')) return;
+        document.getElementById('clearTblModal').classList.remove('is-open');
+        setClear(true);
+        syncCards();
+      });
+
+      /* 二级页：更新索引改成和去重字段不一样时，提示冲突并提供一键对齐 */
+      function syncDrillIdx() { document.getElementById('drillAlignAlert').hidden = !(dedupOn() && drillIdx.value === 'Source Record ID'); }
+      document.getElementById('btnDrillAlign').addEventListener('click', function () {
+        drillIdx.value = '订单编号';
+        syncRules();
+        syncDrillIdx();
+        window.mogeToast('已把这张表的更新索引对齐为「订单编号」');
+      });
+
+      /* 二级页：字段映射可以添加 */
+      document.getElementById('btnAddMap').addEventListener('click', function () {
+        var list = document.querySelector('#drillView .listBox');
+        var row = list.querySelector('.map-row').cloneNode(true);
+        row.querySelector('.tag').textContent = String(list.querySelectorAll('.map-row').length + 1);
+        var cells = row.querySelectorAll('span:not(.tag):not(.map-arrow)');
+        cells[0].textContent = '门店名称';
+        cells[1].textContent = '门店名称';
+        list.appendChild(row);
+      });
+
+      /* 导入原版参数：带回的参数里有破坏性选项（同步删除）时，先勾选「已知晓」才能填回；填回后同步删除是开着的，顶部显示高危提示 */
+      var oldAck = document.getElementById('oldParamAck');
+      var oldOk = document.getElementById('btnOldParamOk');
+      oldAck.addEventListener('click', function () {
+        var on = !oldAck.classList.contains('is-checked');
+        oldAck.classList.toggle('is-checked', on);
+        oldAck.setAttribute('aria-checked', on ? 'true' : 'false');
+        oldOk.classList.toggle('is-disabled', !on);
+        oldOk.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+      oldOk.addEventListener('click', function () {
+        if (!oldAck.classList.contains('is-checked')) return;
+        document.getElementById('oldParamModal').classList.remove('is-open');
+        /* 旧参数带回了「同步删除」。有「每次都新增」的目标表时它带不回来（没有索引可比对），提示原因。
+           按钮点下去公共脚本会按 data-tip 弹提示，所以原因写进 data-tip，不再另外弹一条把别的提示盖掉 */
+        if (tableAlwaysNew()) {
+          delSw.classList.remove('is-on');
+          delSw.setAttribute('aria-checked', 'false');
+          setSyncDelDanger(false);
+          oldOk.setAttribute('data-tip', '已填回。「同步删除」没有带回：有「每次都新增」的目标表，它没有索引可比对');
+        } else {
+          oldOk.setAttribute('data-tip', '已把旧参数填回页面，高级选项都保留');
+          delSw.classList.add('is-on');
+          delSw.setAttribute('aria-checked', 'true');
+          setSyncDelDanger(true);
+        }
+        syncRules();
+      });
+
+      /* 已失效的源表处理之后才能复制参数（和合并一次向导第 1 步同一条规则） */
+      var btnCopy = document.getElementById('btnCopyParams');
+      document.getElementById('btnReselectGone').addEventListener('click', function () {
+        document.querySelector('.src-row--gone').style.display = 'none';
+        btnCopy.classList.remove('is-disabled');
+        btnCopy.setAttribute('aria-disabled', 'false');
+      });
+      /* 置灰时点它为什么不能点，由公共脚本按 data-tip-disabled 提示，这里不用再写 */
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格 · 最近的执行（首次验证并创建）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>最近的执行</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item is-current" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+        <span class="demo-tag">原型演示</span>
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <a class="state-link" href="runs.html">常规列表</a>
+          <span class="state-link is-current">首次验证并创建</span>
+          <a class="state-link" href="runs--multi.html">多凭据与一键重置</a>
+          <a class="state-link" href="runs--expired.html">授权失效刷新</a>
+          <a class="state-link" href="runs--offline.html">断网异常</a>
+        </div>
+
+        <button type="button" class="state-link" data-demo="deny">演示：授权码无权时</button>
+
+      </div>
+
+      <div class="empty" style="padding-top:var(--space-5);">
+        <span class="empty-ico" aria-hidden="true">
+          <svg class="ico ico-xl" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg>
+        </span>
+        <h1 class="empty-title">首次查看，需要先验证一次授权码</h1>
+        <p class="empty-desc">验证后会为这个多维表格创建「任务管理凭据」，之后查看和终止不再需要输入。授权码只在这一次核对权限时使用，不会被保存。</p>
+      </div>
+
+      <section class="card">
+        <label class="label" for="verifyToken">多维表格授权码</label>
+        <div class="secret-input">
+          <input id="verifyToken" type="password" value="DEMO-TOKEN-0000000000" aria-label="多维表格授权码">
+          <button type="button" class="btn-text btn-sm" data-reveal="verifyToken">显示</button>
+        </div>
+        <p class="hint">凭据有效期 90 天，仅保存在本机浏览器；同一多维表格最多 5 枚并存，同事可以各自验证，凭据互不影响。同一个人在这个多维表格里用本系列的其他插件，也是这一枚，不多占。</p>
+        <button type="button" class="btn-primary btn-block" data-tip="授权码验权通过，已创建任务管理凭据（有效期 90 天）">验证并创建管理凭据</button>
+        <div class="alert alert-danger" id="verifyDeny" hidden>
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#close-small"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">授权码无权访问这个多维表格，没有创建</div>
+            <p class="alert-desc">请确认授权码是在当前这个多维表格里生成的；拿不到的话，向文档所有者或管理员重新申请。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 老用户引导：只换了请求地址、没在本插件生成过参数 -->
+      <div class="alert alert-info">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">之前只是把原版的请求地址换了？</div>
+          <p class="alert-desc">那批任务不在本插件的管理范围内。请在插件里重新生成一次参数并替换，之后的执行才能在这里查看和终止。</p>
+          <div class="alert-actions">
+            <a class="btn-secondary btn-sm" href="merge-params.html">重新生成参数</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <span class="footbar-note">任务管理凭据不在本机配置的导出文件里。</span>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    document.querySelectorAll('[data-reveal]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var inp = document.getElementById(btn.getAttribute('data-reveal'));
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        btn.textContent = inp.type === 'password' ? '显示' : '隐藏';
+      });
+    });
+    /* 原型演示：授权码无权时被拒 */
+    document.querySelector('[data-demo="deny"]').addEventListener('click', function () {
+      document.getElementById('verifyDeny').hidden = false;
+    });
+  </script>
+</body>
+</html>

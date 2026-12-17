@@ -1,0 +1,238 @@
++ 添加目标‖+ Add target table‖+ ターゲットテーブルを追加
+1 张‖1 table‖1 件
+1 条‖1 record‖1 件
+1,286 行‖1,286 rows‖1,286 行
+1,462 /‖1,462 / 2,150 rows‖1,462 / 2,150 行
+1. 没有数‖1. No data tables‖1. データテーブルがありません
+126 / 1‖126 / 126 records‖126 / 126 件
+126 条‖126 records‖126 件
+184 条‖184 records‖184 件
+2 条‖2 records‖2 件
+2 项阻断 ·‖2 blockers · 3 skip warnings‖ブロック 2 件 · スキップ警告 3 件
+2,150 /‖2,150 / 2,150 rows‖2,150 / 2,150 行
+2. 无编辑‖2. No edit access‖2. 編集権限がありません
+2026-11‖Issued 2026-11-28 · Used 11-29 · Retired at next issue‖2026-11-28 発行 · 11-29 使用 · 次回発行時に失効
+2026-12-01‖Issued 2026-12-01 · Used just now · Expires 2027-03-01‖2026-12-01 発行 · たった今使用 · 2027-03-01 に期限切れ
+2026-12-03‖Issued 2026-12-03 · Used today at 09:41‖2026-12-03 発行 · 今日 09:41 に使用
+2026-12-05‖Issued 2026-12-05 · Used yesterday at 17:42‖2026-12-05 発行 · 昨日 17:42 に使用
+2026-12-08‖Issued 2026-12-08 · Used 12-11‖2026-12-08 発行 · 12-11 に使用
+212 / 3‖212 / 312 rows‖212 / 312 行
+3 个视图（‖3 views (0 + 21 + 56 = 77 rows)‖3 つのビュー（0 + 21 + 56 = 77 行）
+3 张源表 →‖3 source tables → 全国汇总总表, an estimated 1,612 rows added, 534 updated and 4 skipped as duplicates. Data is transferred only between your browser and the Base.‖ソーステーブル 3 件 → 全国汇总总表、新規 1,612 行・更新 534 行・重複排除でスキップ 4 行の見込み。データはブラウザとベースの間でのみ送受信されます。
+3 项‖3 items‖3 件
+3,120 /‖3,120 / 6,800 rows‖3,120 / 6,800 行
+3. 表是空‖3. The table is empty‖3. テーブルが空です
+312 行已‖312 rows written to “订单明细”; the original records are kept. A rerun will skip these 126 records automatically.‖312 行を「订单明细」に書き込みました。元レコードは保持されます。再実行時はこの 126 件を自動的にスキップします。
+318 行‖318 rows‖318 行
+32 条‖32 records‖32 件
+4 个字段 ·‖4 fields · Amount and date only · Update by Source Record ID‖4 フィールド · 金額と日付のみ · Source Record ID で更新
+4 条‖4 records‖4 件
+4 条源记录‖4 source records have a different number of values in the two fields‖4 件のソースレコードで 2 つのフィールドの値の個数が一致しません
+4. 上次意‖4. Interrupted unexpectedly last time‖4. 前回予期せず中断
+415 行‖415 rows‖415 行
+449 行‖449 rows‖449 行
+58 条‖58 records‖58 件
+6 个字段 ·‖6 fields · Deduplicate and update by “订单编号” · Manual columns kept‖6 フィールド · 「订单编号」で重複排除して更新 · 手入力列を保持
+6 条记录的‖“标签” is empty in 6 records‖6 件のレコードの「标签」が空です
+77 行‖77 rows‖77 行
+9 行‖9 rows‖9 行
+Q4 财务核‖Q4 财务核对表 (empty table)‖Q4 财务核对表（空のテーブル）
+RUN-20261212-4E7C19 · 12-12 09:00 · 授权已失效（门店月度台账）‖RUN-20261212-4E7C19 · 12-12 09:00 · Token expired (门店月度台账)‖RUN-20261212-4E7C19 · 12-12 09:00 · トークン失効（门店月度台账）
+RUN-20261212-4E7C19 · 12-12 09:00 · 授权已失效（门店月度台账）·‖RUN-20261212-4E7C19 · 12-12 09:00 · Token expired (门店月度台账) · Update the personal base token and try again‖RUN-20261212-4E7C19 · 12-12 09:00 · トークン失効（门店月度台账）· パーソナルベーストークンを更新して再試行してください
+RUN-20261213-2B8F71 · 1‖RUN-20261213-2B8F71 · 12-13 09:00 · Added 1,609 · Updated 534 · Failed 3‖RUN-20261213-2B8F71 · 12-13 09:00 · 追加 1,609 · 更新 534 · 失敗 3
+RUN-20261213-2B8F71 · 昨‖RUN-20261213-2B8F71 · Yesterday 09:00 · Added 1,609 · Updated 534 · Failed 3‖RUN-20261213-2B8F71 · 昨日 09:00 · 追加 1,609 · 更新 534 · 失敗 3
+RUN-20261213-9‖RUN-20261213-9D40AA · Yesterday 17:42 · Stopped by admin after 4,210 rows written‖RUN-20261213-9D40AA · 昨日 17:42 · 4,210 行を書き込んだ後、管理者が終了
+RUN-20261214-1‖RUN-20261214-11D0A7 · 15:30 · 224 rows written · 32 rows of unmatched values left in the source table‖RUN-20261214-11D0A7 · 15:30 · 224 行を書き込み · 未一致の値 32 行はソーステーブルに残存
+RUN-20261214-5‖RUN-20261214-5C19E4 · 16:00 · 全国汇总总表 succeeded (added 1,609 · updated 534); 财务对账快照表 failed: target field “含税金额” is not writable‖RUN-20261214-5C19E4 · 16:00 · 全国汇总总表 成功（追加 1,609 · 更新 534）；财务对账快照表 失敗：ターゲットフィールド「含税金额」に書き込めません
+RUN-20261214-7‖RUN-20261214-7F02BB · Stop requested; it will stop after the current batch; the 840 rows already written are kept‖RUN-20261214-7F02BB · 終了を送信済み。現在のバッチ完了後に停止；書き込み済みの 840 行は保持されます
+RUN-20261214-8A6‖RUN-20261214-8A6E55 · Started 18:03 · 2,400 rows cleared, waiting to write‖RUN-20261214-8A6E55 · 18:03 開始 · 2,400 行をクリア済み、書き込み待ち
+RUN-20261214-8A71C0 · 18:02 开始 · 同‖RUN-20261214-8A71C0 · Started 18:02 · 3,120 / 6,800 rows written during sync‖RUN-20261214-8A71C0 · 18:02 開始 · 同期中に 3,120 / 6,800 行を書き込み済み
+RUN-20261214-8A71C0 · 18:02 开始 · 由‖RUN-20261214-8A71C0 · Started 18:02 · Triggered by automation‖RUN-20261214-8A71C0 · 18:02 開始 · オートメーションからトリガー
+Source Record ID（文‖Source Record ID (Text) · Source Split Index (Number)‖Source Record ID（テキスト）· Source Split Index（数値）
+Source Record ID（系‖Source Record ID (system default)‖Source Record ID（システムデフォルト）
+notify‖notify_robot_helper (the original plugin's bot helper) has been retired. Switch to the D-6 Feishu group bot webhook below or a native send-message step; the other 4 settings and the advanced options are fully preserved.‖notify_robot_helper（旧プラグインのロボットアシスタント）は提供終了しました。下の D-6 Feishu グループロボット Webhook またはネイティブのメッセージ送信ノードに切り替えることをおすすめします。残りの 4 項目の設定と詳細オプションはすべて保持されています。
+v1 新协议‖The new v1 protocol sends data in the POST JSON request body instead of appending it to URL query parameters; SQL export is supported (async CSV files are cleaned up automatically after 24 hours).‖新 v1 プロトコルは POST JSON リクエストボディでデータを渡し、URL クエリパラメータには付け加えません。SQL エクスポートに対応（非同期 CSV は 24 時間後に自動削除）。
+→ 人员‖→ People‖→ 人物
+→ 单向关联‖→ One-way link‖→ 一方向リンク
+→ 文本（存‖→ Text (stores the current value)‖→ テキスト（現在値を保存）
+→ 日期时间‖→ Date and time‖→ 日時
+《门店月度台‖The personal base token for “门店月度台账” has been revoked or replaced. Enter a new token and verify it to continue viewing and stopping runs.‖《门店月度台账》のパーソナルベーストークンは無効化または更新されました。新しいトークンを入力して再検証すると、閲覧と終了を再開できます。
+「两两组合」‖“All combinations” would expand one record into about 300 rows, exceeding the per-record limit of 200 rows‖「全組み合わせ」は 1 レコードが約 300 行に展開される見込みで、1 レコードあたりの上限 200 行を超えています
+「分表 1（‖“分表 1（本月已审视图）” currently has 0 records, so the merge won't write any rows. Pick a different view, enter data first, or just generate the scheduled automation parameters.‖「分表 1（本月已审视图）」には現在 0 件のレコードしかなく、統合では行が書き込まれません。別のビューを選ぶ、先にデータを入力する、または定期オートメーション用のパラメータの生成だけを行ってください。
+「华东」分发‖Which table should “华东” be distributed to?‖「华东」をどのテーブルに振り分けるか
+「华北」分发‖Which table should “华北” be distributed to?‖「华北」をどのテーブルに振り分けるか
+「华北」还没‖“华北” has no paired table yet: these 32 records will stay in the source table, and the receipt will list the unmatched values and their counts.‖「华北」にはまだペアリング先のテーブルがありません。この 32 件のレコードはソーステーブルに残り、レシートに未一致の値と件数が記載されます。
+「华南」分发‖Which table should “华南” be distributed to?‖「华南」をどのテーブルに振り分けるか
+「合并一次」不‖Merge once can't run this merge. Use scheduled merge to run it on the server instead, or narrow the source view range.‖「1 回だけ統合」ではこの統合を実行できません。サーバー側で実行される定期統合を使うか、ソーステーブルのビュー範囲を狭めてください。
+「合并一次」需‖Merge once needs at least 2 data tables (a source table and a target table). Create a summary table on the left first, or use scheduled merge to roll up other bases across files.‖「1 回だけ統合」には少なくとも 2 つのデータテーブル（ソーステーブルとターゲットテーブル）が必要です。先に左側で集計テーブルを新規作成するか、定期統合で他のファイルにあるベースを集計してください。
+「季度归档表‖“季度归档表” has been cleared but no new data has been written yet. If you stop now, the target table will stay incomplete until the merge is run again.‖「季度归档表」はクリア済みですが、まだ新しいデータが書き込まれていません。今終了すると、もう一度統合を実行するまでターゲットテーブルは不完全な状態のままになります。
+「渠道类型」‖“渠道类型” is not checked as a field to carry over yet‖「渠道类型」はまだ同期書き込みフィールドとしてチェックされていません
+一对多单表配‖One-to-many single-table setup‖一対多の単一テーブル設定
+一条记录里的‖Split multiple values in one record into rows‖1 レコード内の複数の値を行に分割
+一键加入同步‖Add to fields to carry over in one click‖ワンクリックで同期書き込みフィールドに追加
+一键填入默认‖Fill in default rules in one click‖ワンクリックでデフォルトルールを入力
+一键复制发给‖Copy message for the admin‖管理者宛ての文面をコピー
+一键对齐为「‖Align all to “订单编号”‖「订单编号」に一括で合わせる
+上一步‖Back‖戻る
+上次中断留下‖Partial groups left by the last interruption are completed using Source Split Index‖前回の中断で残った途中までのグループを Source Split Index に従って補完
+上次同步到的‖Last synced record (18:03:12)‖前回同期したレコード（18:03:12）
+上次手动合并‖The last manual merge was interrupted unexpectedly‖前回の手動統合は途中で予期せず中断しました
+上次拆完但没‖Source records that were split last time but not deleted are deleted this time‖前回分割済みで削除できなかったソースレコードを今回削除
+下一步‖Next‖次へ
+下单日期‖下单日期‖下单日期
+下载 JSO‖Download JSON‖JSON をダウンロード
+不会建出半截‖No half-created tables. The table structure of this Base is locked while tables are being created, preventing duplicate table names from concurrent creation.‖途中までのテーブルは作成されません。テーブル作成中はこのベースのテーブル構造をロックし、同時実行で同名テーブルが作られるのを防ぎます。
+不分发，留在‖Don't distribute; keep in the source table‖振り分けず、ソーステーブルに残す
+不可编辑‖Not editable‖編集不可
+不含多维表格授权码、任务管理凭据、异步 webhook_url 与群机器人 Webhook U‖Contains no Base personal base token, task credential, async webhook_url or group bot Webhook URL, so it's safe to keep or share across devices.‖ベースのパーソナルベーストークン、タスク管理資格情報、非同期 webhook_url、グループロボット Webhook URL は含まれていません。安心して保管したり、デバイス間で共有したりできます。
+不含多维表格授权码、任务管理凭据、异步 webhook_url 与群机器人 Webhook 地‖Contains no Base personal base token, task credential, async webhook_url or group bot Webhook URL, so it's safe to keep or share across devices.‖ベースのパーソナルベーストークン、タスク管理資格情報、非同期 webhook_url、グループロボット Webhook URL は含まれていません。安心して保管したり、デバイス間で共有したりできます。
+不建这一列‖Column won't be created‖この列は作成しません
+不扫全表，新‖No full-table scan; each new record is split as it comes in‖テーブル全体を走査せず、新規レコードを 1 件ずつ分割
+不拦截的提醒‖Non-blocking notices‖ブロックしない注意事項
+不拦截，执行‖Non-blocking; here's what happens at run time (2 items)‖ブロックしません。実行時は次のように処理します（2 件）
+不用自己建「‖No need to create an “已拆分” view yourself‖「已拆分」ビューを自分で作る必要はありません
+两两组合‖All combinations‖全組み合わせ
+两个字段值个‖Two fields have different value counts‖2 つのフィールドの値の個数が一致しません
+为没配对的值‖Auto-create tables for unpaired values‖ペアリングされていない値のテーブルを自動作成
+之前只是把原‖Only swapped the request URL in the original plugin?‖旧プラグインのリクエスト先 URL を差し替えただけですか？
+之后再重跑，‖Rerun later and nothing gets duplicated‖あとで再実行しても重複しません
+也可以减少这‖You can also reduce the values in these two fields. The server-side pre-check in automation applies the same block.‖この 2 つのフィールドの値を減らす方法もあります。オートメーションのサーバー側事前チェックでも同じようにブロックされます。
+人员‖People‖人物
+人员不可见 ·‖People not visible · Referenced option‖人物が見えない · 参照オプション
+人员字段包含‖People field includes members not visible to the current account‖人物フィールドに現在のアカウントからは見えないメンバーが含まれています
+人工复核备注‖人工复核备注‖人工复核备注
+什么时候拆‖When to split‖分割のタイミング
+仅允许 ht‖Only bot URLs on https://open.feishu.cn or open.larksuite.com are allowed; data is sent in the POST JSON request body.‖許可されるのは https://open.feishu.cn または open.larksuite.com のロボット URL のみで、POST JSON リクエストボディで送信されます。
+仅失败/失效‖Failures / expired / stopped only‖失敗 / 失効 / 終了のみ
+仅导出当前表‖Export current base info only‖現在のベース情報のみ書き出し
+仅异常推送‖Push on errors only‖異常時のみプッシュ
+仅文档所有者‖Only the document owner/admin can generate it in the Base web app; generating parameters also verifies permissions and issues a credential for querying “Recent runs.”‖ドキュメント所有者/管理者のみがベースの Web 版で生成できます。パラメータ生成時に権限を検証し、「最近の実行」の検索用資格情報を同時に発行します。
+仅限同一目标‖Multi-select is limited to the same target Base; API calls are counted per target table‖複数選択は同じターゲットベース内に限られます。API 呼び出し回数はターゲットテーブル数で消費されます
+仅首次打开显‖Shown only the first time; afterwards you go straight to the last page you were on‖初回表示時のみ表示され、以降は前回のページに直接進みます
+仍要终止‖Stop anyway‖それでも終了
+从原版迁移‖Migrate from the original plugin‖旧プラグインから移行
+以前拆出的行‖Previously split rows‖以前分割された行
+以前拆过的源‖Source records that were split before will be split again‖分割済みのソースレコードをもう一度分割します
+任一源表读取失败时不‖If any source table fails to read, deletions are not synced; once checked, a high-risk warning stays pinned at the top.‖いずれかのソーステーブルの読み取りに失敗した場合は削除の同期を実行しません。チェックを入れると、上部に高危険度の警告が常時表示されます。
+任一源表读取失败时，‖If any source table fails to read, deletion sync is skipped for this run. Once enabled, a high-risk warning stays at the top of the parameters page.‖いずれかのソーステーブルの読み取りに失敗した場合、今回は削除の同期を実行しません。有効にすると、パラメータページの上部に高危険度の警告が常に表示されます。
+任务管理凭据‖Task credentials are not included in exported local settings.‖タスク管理資格情報は端末内設定の書き出しに含まれません。
+会在这个多维‖A new data table will be created in this Base and 32 records written‖このベースにデータテーブルを 1 件新規作成し、32 件のレコードを書き込みます
+你对当前多维‖You don't have edit access to this Base‖現在のベースに対する編集権限がありません
+使用指引‖User guide‖ご利用ガイド
+供应商‖供应商‖供应商
+供应商拆分后‖Field where 供应商 is stored after splitting‖分割後の 供应商 の保存先フィールド
+保存形式‖Save format‖保存形式
+保留一行‖Keep one row‖1 行を残す
+保留一行（默‖Keep one row (default)‖1 行を残す（デフォルト）
+保留人工列 ·‖Manual columns kept · Data never leaves your browser‖手入力列を保持 · データはブラウザの外に出ません
+保留原来的自‖Keep the existing automation and create a separate flow that uses Moge parameters; run both in parallel for a few days.‖既存のオートメーションはそのまま残し、モグのパラメータを使うフローを別に作って、両方を数日間並行して実行します。
+修复后重新预‖Re-run pre-check after fixing‖修正後に事前チェックをやり直す
+修复补齐不完‖Fix and complete incomplete parent records‖不完全な親レコードを修正・補完
+修改‖Edit‖編集
+修改规则‖Edit rule‖ルールを編集
+修法：‖Fix:‖対処方法：
+修法：不可见‖Fix: invisible members will be left blank and listed in the report details; referenced options require creating a plain single select field in the target table first.‖対処方法：見えないメンバーは空欄になり、レポートの明細に記載されます。参照オプションは、先にターゲットテーブルに通常の単一選択フィールドを作成する必要があります。
+修法：取消勾‖Fix: uncheck this column, or change it in the target table to a “Number” field with the same name to receive the computed result (source formula result → target number is auto-allowed).‖対処方法：この列のチェックを外すか、ターゲットテーブルで同名の「数値」フィールドに作り変えて計算結果を受け取ってください（ソーステーブルの数式結果→ターゲットの数値は自動的に許可されます）。
+修法：在第 2‖Fix: uncheck this field in step 2, or change the target field to “Attachment”.‖対処方法：ステップ 2 でこのフィールドのチェックを外すか、ターゲットテーブルのフィールドを「添付ファイル」に変更してください。
+修法：插件不‖Fix: the plugin won't force-overwrite your column with the same name; rename it or change it to the “Text” type, then re-run the pre-check.‖対処方法：プラグインは同じ名前の列を強制的に上書きしません。その列の名前を変更するか「テキスト」型に変えてから、事前チェックをやり直してください。
+修法：返回第‖Fix: go back to step 1 and remove this table, or re-check the renamed table (no need to edit the ID manually).‖対処方法：ステップ 1 に戻ってこのテーブルを削除するか、名前を変更した新しいテーブルを選択し直してください（ID を手動で直す必要はありません）。
+值‖Value‖値
+值与目标表的‖Pairing of values with target tables‖値とターゲットテーブルのペアリング
+值个数不一致时‖When value counts differ‖値の個数が一致しない場合
+值个数不一致时的‖Handling when value counts differ‖値の個数が一致しない場合の処理
+做完当前批次‖Stop after the current batch; later batches won't be written.‖現在のバッチが完了したら停止し、それ以降のバッチは書き込みません。
+停止‖Stop‖停止
+停止写入‖Stop writing‖書き込みを停止
+停止后，做完‖After you stop, the current batch is finished and no later batches are written.‖停止すると、現在のバッチが完了した時点で止まり、後続のバッチは書き込まれません。
+停止后，将在‖After you stop, it halts as soon as batch 8 (currently being written) completes; later batches won't be written.‖停止すると、現在書き込み中の第 8 バッチが完了した時点で直ちに止まり、後続のバッチは書き込まれません。
+先建表，再写‖Create tables first, then write; if table creation fails, nothing is executed‖先にテーブルを作成してから書き込みます。テーブル作成に失敗した場合は全体を実行しません
+先生成定时参‖Generate scheduled parameters first‖先に定期実行用パラメータを生成
+免授权码‖No token needed‖トークン不要
+入职时间（创‖入职时间 (Created time)‖入职时间（作成日時）
+入职流程（流‖入职流程 (Workflow)‖入职流程（ワークフロー）
+入账日期‖入账日期‖入账日期
+全国汇总总表‖全国汇总总表‖全国汇总总表
+全国汇总总表 · S‖全国汇总总表 · Source Record ID‖全国汇总总表 · Source Record ID
+全国汇总总表 · 已‖全国汇总总表 · 1,098 rows existing‖全国汇总总表 · 既存 1,098 行
+全国汇总总表原‖All existing manual columns in 全国汇总总表 are preserved; 2 records whose dedup key was empty were written by Source Record ID (excluded from within-source deduplication).‖全国汇总总表の既存の手入力列はすべて保持されています。重複排除キーが空の 2 件のレコードは Source Record ID で書き込まれました（ソース内重複排除には参加していません）。
+全国汇总总表（‖全国汇总总表 (1,098 rows existing)‖全国汇总总表（既存 1,098 行）
+全部‖All‖すべて
+全部成功‖All succeeded‖すべて成功
+全部拆出行写‖The original record is deleted only after all of its split rows have been written successfully‖分割されたすべての行の書き込みが成功してから、対応する元レコードを削除します
+全部记录（1,‖All records (1,286 rows)‖すべてのレコード（1,286 行）
+全部记录（18‖All records (184 records)‖すべてのレコード（184 件）
+全部记录（2‖All records (256 records)‖すべてのレコード（256 件）
+全部记录（41‖All records (415 rows)‖すべてのレコード（415 行）
+全部记录（44‖All records (449 rows)‖すべてのレコード（449 行）
+公式‖Formula‖数式
+公式结果由插‖Formula results are converted to text automatically by the plugin; there's no need to hand-write ARRAYJOIN.‖数式の結果はプラグインが自動的にテキストに変換するため、ARRAYJOIN を手書きする必要はありません。
+公式转值‖Formula to value‖数式を値に変換
+共 3 个值‖3 values in total‖合計 3 個の値
+关联订单‖关联订单‖关联订单
+关键词自动选‖Auto-select tables by keyword‖キーワードでテーブルを自動選択
+关闭‖Close‖閉じる
+其他方式‖Other methods‖その他の方法
+其余 124‖The other 124 source records‖残り 124 件のソースレコード
+其余可写的数‖Other writable data fields are created as columns as-is.‖その他の書き込み可能なデータフィールドは、そのまま列として作成されます。
+其它参数‖Other parameters‖その他のパラメータ
+内部草稿‖内部草稿‖内部草稿
+再想想‖Not now‖やめておく
+再验证新的凭‖When you verify a new credential, the least recently used one is retired automatically.‖新しい資格情報を検証すると、最も長く使われていないものが自動的に失効します。
+写了一半失败‖Source records that failed midway keep their original rows and are listed in the report.‖書き込みの途中で失敗したソースレコードは元の行を保持し、レポートに記載されます。
+写入 32 条‖Write 32 records‖32 件のレコードを書き込み
+写入位置‖Output location‖書き込み先
+写入字段‖Fields to write‖書き込みフィールド
+写入方式‖Write mode‖書き込み方式
+写入行数‖Rows written‖書き込み行数
+写回本表‖Write back to this table‖このテーブルに書き戻す
+写回本表 ·‖Write back to this table · Saved as standalone records‖このテーブルに書き戻す · 独立レコードとして保存
+写明拆了多少‖It states how many records were split, skipped or failed, and why. To push receipts to a Feishu group, configure a group bot on the “Scheduled merge” parameters page.‖何件を分割し、何件をスキップし、何件が失敗したかとその理由が記載されます。レシートを Feishu グループにプッシュしたい場合は、「定期統合」のパラメータページでグループロボットを設定してください。
+凭据列表‖Credential list‖資格情報一覧
+凭据只保存在‖Credentials are stored only in each person's browser; the server keeps only a hash. When a colleague leaves or loses access, just reset it here in one click.‖資格情報は各人のブラウザにのみ保存され、サーバーにはハッシュのみが保存されます。同僚が退職したり権限を失ったりした場合は、ここでワンクリックでリセットしてください。
+凭据恢复前无‖Until the credential is restored, running tasks can't be stopped; if it's urgent, pause the corresponding flow in Feishu automation first.‖資格情報が復旧するまで、実行中のタスクを終了することはできません。急ぐ場合は、先に Feishu のオートメーションで該当するフローを一時停止してください。
+凭据有效期 9‖Credentials are valid for 90 days and stored only in this browser; up to 5 can coexist per Base, so colleagues can each verify their own without replacing anyone else's.‖資格情報の有効期間は 90 日で、この端末のブラウザにのみ保存されます。同じベースで最大 5 件まで共存できるため、同僚はそれぞれ自分のものを検証でき、他人のを締め出すことはありません。
+凭证‖凭证‖凭证
+分发依据‖Distribution basis‖振り分け基準
+分发依据字段‖Distribution basis field‖振り分け基準フィールド
+分发到已有表‖Distribute to existing tables‖既存のテーブルに振り分け
+分发后删除原‖Delete original records after distributing‖振り分け後に元レコードを削除
+分发方式‖Distribution mode‖振り分け方法
+分号「;」‖Semicolon “;”‖セミコロン「;」
+分隔符‖Delimiter‖区切り文字
+切换四类空状‖Switch between the four empty states‖4 種類の空状態を切り替え
+切换并停用旧‖Switch over and deactivate the old pipeline‖新経路へ切り替え、旧経路を無効化
+切换报告状态‖Switch report state‖レポートの状態を切り替え
+切换页面状态‖Switch page state‖ページの状態を切り替え
+切换预览状态‖Switch preview state‖プレビューの状態を切り替え
+删除此行‖Delete this row‖この行を削除
+删除这条映射‖Delete this mapping‖このマッピングを削除
+刷新‖Refresh‖更新
+刷新列表‖Refresh list‖リストを更新
+刷新表列表‖Refresh table list‖テーブルリストを更新
+剩余‖Remaining‖残り
+加入成都墨久‖Join the official Chengdu Mojiuyu user support group‖成都墨久宇の公式ユーザーサポートグループに参加
+加入支持群‖Join support group‖サポートグループに参加
+加急‖加急‖加急
+包括你本机的‖All of them expire immediately, including the one on this device‖この端末のものを含め、すべて直ちに失効します
+华东‖华东‖华东
+华东分表‖华东分表‖华东分表
+华东门店日报‖华东门店日报‖华东门店日报
+华东门店日报 · 全‖华东门店日报 · All records (1,286)‖华东门店日报 · すべてのレコード（1,286）
+华东门店日报 · 审‖华东门店日报 · 审批金额 (Attachment → Number)‖华东门店日报 · 审批金额（添付ファイル → 数値）
+华东门店日报 · 第‖华东门店日报 · Row 48 (金额="待确认")‖华东门店日报 · 48 行目（金额="待确认"）
+华东门店日报的‖Views of 华东门店日报‖华东门店日报のビュー
+华北‖华北‖华北
+华北门店日报‖华北门店日报‖华北门店日报
+华北门店日报 · 全‖华北门店日报 · All records (415)‖华北门店日报 · すべてのレコード（415）
+华北门店日报 · 第‖华北门店日报 · Row 112 (金额="—")‖华北门店日报 · 112 行目（金额="—"）
+华北门店日报 · 订‖华北门店日报 · 订单总额 (writing to a read-only formula column)‖华北门店日报 · 订单总额（読み取り専用の数式列に書き込み）
+华北门店日报的‖Views of 华北门店日报‖华北门店日报のビュー
+华南‖华南‖华南
+华南分表‖华南分表‖华南分表
+华南门店日报‖华南门店日报‖华南门店日报
+华南门店日报 · 全‖华南门店日报 · All records (449)‖华南门店日报 · すべてのレコード（449）
+华南门店日报 · 第‖华南门店日报 · Row 19 (负责人 column left blank)‖华南门店日报 · 19 行目（负责人列は空欄）
+华南门店日报 · 跟‖华南门店日报 · 跟进人 / 区域标签‖华南门店日报 · 跟进人 / 区域标签
+华南门店日报的‖Views of 华南门店日报‖华南门店日报のビュー
+华西门店日报‖华西门店日报 · Source table missing‖华西门店日报 · ソーステーブルが見つかりません
+单向关联‖One-way link‖一方向リンク

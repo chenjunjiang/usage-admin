@@ -1,0 +1,237 @@
+演示：授权码‖Demo: the personal base token has no access to this Base, so issuing was refused‖デモ：パーソナルベーストークンにこのベースへのアクセス権限がないため、発行を拒否しました
+演示：无权时‖Demo: refused when unauthorized‖デモ：権限がない場合は拒否
+点击上方标签‖Click the tabs above to switch between all four empty states required by the PRD‖上のタブをクリックすると、PRD で定められた 4 種類の空状態すべてを切り替えて確認できます
+点击任意目标‖Click any target table card to open its detail page and configure its field mapping and clear/index options on its own. This batch contains 2 target tables (counts as 2 calls); if any table is in use, the whole request is rejected.‖任意のターゲットテーブルカードをクリックすると詳細ページに進み、フィールドマッピングとクリア/インデックスのオプションを個別に設定できます。このバッチにはターゲットテーブルが 2 つ含まれ（呼び出し 2 回分としてカウント）、いずれかのテーブルが使用中の場合はリクエスト全体が拒否されます。
+父记录字段‖Parent record field‖親レコードフィールド
+独立记录与原‖Standalone records have no parent-child link with the original record.‖独立レコードは元レコードと親子の関連を持ちません。
+独立记录（默‖Standalone records (default)‖独立レコード（デフォルト）
+独立配置本目‖Configure the write fields, update key field, and table-level options for this target table on its own; other target tables are not affected.‖このターゲットテーブルの書き込みフィールド、更新キーフィールド、テーブル単位のオプションを個別に設定します。他のターゲットテーブルには影響しません。
+王芳‖王芳‖王芳
+生成参数‖Generate parameters‖パラメータを生成
+生成参数时会‖Generating parameters verifies the personal base token and issues the task credential used by “Recent runs”.‖パラメータを生成するときにパーソナルベーストークンを検証し、「最近の実行」で使うタスク管理資格情報を発行します。
+生成参数，新‖Generate parameters to split automatically on new records or on a schedule‖パラメータを生成し、レコード追加時やスケジュールで自動分割
+生成参数，贴‖Generate parameters and paste them into an automation to run on a schedule‖パラメータを生成し、オートメーションに貼り付けてスケジュール実行
+生成的自动化‖Generated automation parameters‖生成されたオートメーション用パラメータ
+用「新增记录‖When triggering on “New record”, add a filter‖「レコード追加」でトリガーする場合は、フィルタを追加してください
+用于跨设备迁移或恢复已保存的数‖Use this to move saved data tables, fields to split, and mapping rules to another device, or to restore them. On import, table names and fields in the current Base are checked to make sure they are still valid.‖保存したデータテーブル、分割対象フィールド、マッピングルールを別の端末へ移行したり復元したりするために使います。読み込み時には、現在のベースのテーブル名とフィールドが引き続き有効かどうかを確認します。
+用于跨设备迁移或恢复已保存的源‖Use this to move saved source tables, target tables, and field mapping rules to another device, or to restore them. On import, table names and fields in the current Base are checked automatically to make sure they are still valid.‖保存したソーステーブル、ターゲットテーブル、フィールドマッピングルールを別の端末へ移行したり復元したりするために使います。読み込み時には、現在のベースのテーブル名とフィールドが引き続き有効かどうかを自動で確認します。
+用原版拆过的‖Tables split with the original plugin‖旧プラグインで分割したことのあるテーブル
+留在源表‖Kept in source table‖ソーステーブルに残す
+目标‖Target‖ターゲット
+目标 · 全‖Target · 全国汇总总表‖ターゲット · 全国汇总总表
+目标数据表‖Target data table‖ターゲットデータテーブル
+目标数据表与‖Target data tables and one-to-many distribution‖ターゲットデータテーブルと 1 対多の振り分け
+目标数据表（‖Target data tables (one-to-many distribution supported)‖ターゲットデータテーブル（1 対多の振り分けに対応）
+目标表‖Target table‖ターゲットテーブル
+目标表「订单‖The target table “订单明细-拆分明细” is missing the “金额” field‖ターゲットテーブル「订单明细-拆分明细」に「金额」フィールドがありません
+目标表按 S‖When the target table is updated by Source Record ID, deduplication will not overwrite existing rows based on “订单编号”.‖ターゲットテーブルを Source Record ID で更新する場合、重複排除では「订单编号」に基づいて既存の行を上書きしません。
+目标表独有的‖Columns that exist only in the target table (such as “人工复核备注”) are kept as-is during index-based updates.‖ターゲットテーブルにのみ存在する列（「人工复核备注」など）は、インデックスでの更新時にそのまま保持されます。
+目标表里已有‖The target table already has Source Record ID values from the original plugin‖ターゲットテーブルに旧プラグインの Source Record ID がすでにあります
+目标表里的人‖Manual columns in the target table will be deleted along with the rows; this cannot be undone.‖ターゲットテーブルの手入力列は行と一緒に削除されます。この操作は元に戻せません。
+直接复用，重‖They are reused as-is, so rerunning will not write duplicates.‖そのまま再利用され、再実行しても重複して書き込まれることはありません。
+短的留空（默‖Leave shorter ones blank (default)‖短い方は空欄にする（デフォルト）
+短的留空，没‖Shorter ones left blank; no values lost‖短い方は空欄にし、値は失われていません
+确认停止‖Confirm stop‖停止を確認
+确认停止本次合‖Stop this merge?‖この統合を停止しますか？
+确认停止本次拆‖Stop this split?‖この分割を停止しますか？
+确认删除并拆‖Delete and split‖削除して分割
+确认回显‖Confirm and restore‖確認して復元
+确认导入‖Confirm import‖読み込みを確認
+确认并分发‖Confirm and distribute‖確認して振り分け
+确认并继续‖Confirm and continue‖確認して続行
+确认开启‖Confirm and enable‖確認して有効化
+确认新建并分‖Create and distribute‖作成して振り分け
+确认无误后关‖Once everything checks out, turn off the original automation. To stop a Moge scheduled task, simply turn off that flow in Feishu automations as well.‖問題ないことを確認したら、元のオートメーションを止めてください。モグのスケジュールタスクを止める場合も、同じように Feishu のオートメーションでそのフローを止めるだけです。
+确认清空并合‖Clear and merge‖クリアして統合
+确认终止‖Confirm stop‖終了を確認
+确认重置‖Confirm reset‖リセットを確認
+示例：加急,‖Example: 加急, 礼盒, 开票 → 3 values‖例：加急, 礼盒, 开票 → 3 つの値
+礼盒‖礼盒‖礼盒
+离开或关闭侧边栏前会‖You will be asked to confirm before leaving or closing the sidebar. Even if the run is interrupted unexpectedly, batches already written are kept, and a rerun only fills in the rows that were not finished.‖サイドバーを離れたり閉じたりする前に確認ダイアログが表示されます。万一中断しても、書き込み済みのバッチは保持され、再実行時には書き込めなかった行のみが補完されます。
+离开或关闭侧边栏前将‖A confirmation will appear before you leave or close the sidebar. Even if the run is interrupted unexpectedly, batches already written are kept, and a rerun deduplicates by index and fills in the rest automatically.‖サイドバーを離れたり閉じたりする前に確認ダイアログが表示されます。万一中断しても、書き込み済みのバッチは保持され、再実行時にはインデックスで自動的に重複排除して補完されます。
+空‖Empty‖空
+空格‖Space‖スペース
+空段‖Empty segments‖空の項目
+空状态验收‖Empty-state review‖空状態の確認
+立即重试‖Retry now‖今すぐ再試行
+竖线「|」‖Pipe “|”‖縦線「|」
+第 1 / 4‖Step 1 / 4‖ステップ 1 / 4
+筛选任务‖Filter tasks‖タスクの絞り込み
+筛选条件选「‖Set the filter to “Source Record ID is empty”. That way the split rows will not trigger the automation again, which also saves unnecessary requests.‖フィルタ条件は「Source Record ID が空」を選択してください。こうすると分割された行が再びトリガーされず、不要なリクエストも省けます。
+管理凭据‖Task credential‖タスク管理資格情報
+类型不兼容‖Incompatible type‖互換性のない型
+类型冲突‖Type conflict‖型の競合
+粘贴原版请求‖Paste the original plugin's request body to automatically restore source tables, target tables, and advanced options; items discontinued in the original plugin are clearly flagged rather than silently dropped.‖旧プラグインのリクエスト本文を貼り付けると、ソーステーブル、ターゲットテーブル、詳細オプションが自動で復元されます。旧プラグインで廃止済みの項目は、黙って捨てられるのではなく明確に表示されます。
+粘贴此前生成‖Paste a previously generated request body JSON to restore all source tables, target tables, and advanced options; no need to configure everything from scratch.‖以前生成したリクエスト本文の JSON を貼り付けると、すべてのソーステーブル、ターゲットテーブル、詳細オプションが復元され、最初から設定し直す必要はありません。
+精确‖Exact‖正確
+约 100‖≈ 100‖約 100
+约 19,3‖≈ 19,300‖約 19,300
+约 5,20‖≈ 5,200‖約 5,200
+纯汇总‖Roll-up only‖集計のみ
+线上渠道订单‖线上渠道订单‖线上渠道订单
+组合方式‖Combination mode‖組み合わせ方法
+终止‖Stop‖終了
+终止中‖Stopping‖終了中
+终止中…‖Stopping…‖終了中…
+终止后做完当‖After stopping, the run finishes the current batch and then halts; batches already written are kept.‖終了後は現在のバッチを完了した時点で停止し、書き込み済みのバッチは保持されます。
+终止后目标表‖After stopping, the target table will be left in an incomplete state‖終了後、ターゲットテーブルは不完全な状態になります
+终止运行中任‖Stop a running task‖実行中のタスクを終了
+终止这次合并‖Stop this merge?‖この統合を終了しますか？
+继续之后会发‖What happens if you continue‖続行した場合に起こること
+继续后的影响‖Impact of continuing‖続行した場合の影響
+继续执行‖Continue‖続行
+继续运行‖Keep running‖実行を継続
+缓存的任务列‖Cached task list‖キャッシュされたタスク一覧
+缩小视图范围‖Narrow the view‖ビューの範囲を絞り込む
+网络恢复后会‖Refreshing resumes automatically once the network is back. Tasks cannot be stopped while offline, but scheduled tasks are unaffected and keep running on the server.‖ネットワークが回復すると、自動的に更新を再開します。オフライン中はタスクを終了できませんが、スケジュールタスク自体には影響なく、サーバー側で実行が続きます。
+群机器人推送‖When the group bot sends‖グループロボットの送信タイミング
+老用户须知‖Notes for existing users‖既存ユーザー向けの注意事項
+老用户首跑‖Existing users' first run‖既存ユーザーの初回実行
+考勤记录（双‖考勤记录 (Two-way link)‖考勤记录（双方向リンク）
+自动化参数‖Automation parameters‖オートメーション用パラメータ
+自动化拆分‖Automated split‖オートメーション分割
+自动化拆分（‖Automated split (parameters)‖オートメーション分割（パラメータ）
+自动化每次执‖Every time the automation runs, source records are deleted after a successful split; this cannot be undone‖オートメーションは実行のたびに、分割が成功した後でソースレコードを削除します。この操作は元に戻せません
+自动化请求参‖Automation request parameters (POST)‖オートメーションのリクエストパラメータ（POST）
+自动化遇到同‖In the same situation, the automation simply refuses to run‖オートメーションは同じ状況では実行を拒否します
+自动建表‖Auto-create tables‖テーブルを自動作成
+自动纳入含关‖Automatically include new source tables containing the keyword‖キーワードを含む新しいソーステーブルを自動的に追加
+自定义‖Custom‖カスタム
+自定义…‖Custom…‖カスタム…
+自定义分隔符‖Custom delimiter‖カスタム区切り文字
+自身带 So‖Carries its own Source Record ID and is never split again‖自身に Source Record ID を持ち、二度と分割されません
+若规则里开启‖If “Clear the target table” is enabled in the rules, a blocking confirmation appears before execution:‖ルールで「ターゲットテーブルをクリア」が有効な場合、実行前にブロック確認が表示されます：
+行保留，不会‖Rows are kept; nothing is rolled back. Rerunning later with the same configuration only fills in the rows that were not finished, without duplicates.‖行は保持され、ロールバックはされません。後で同じ設定で再実行すると、書き込めなかった行のみが補完され、重複は発生しません。
+补齐‖Filled in‖補完
+表里已有同名‖The table already has a field with the same name, currently of type “Text”. The source-tracking field “Source Split Index” must be a number.‖テーブルに同名のフィールドがすでに存在し、現在は「テキスト」型です。トレースフィールド「Source Split Index」は数字型である必要があります。
+表里有历史数‖When the table contains existing data, the first run is refused‖テーブルに既存データがある場合、初回実行は拒否されます
+表非空、又没‖If the table is not empty and has no Source Record ID, the server cannot tell which records have already been split, so it refuses outright and explains why in the receipt. After confirming, check the option below.‖テーブルが空でなく Source Record ID もない場合、サーバーはどのレコードが分割済みかを判断できないため、実行を拒否し、その理由を実行結果レシートに記載します。確認後、下の項目にチェックを入れてください。
+西南大区周报‖西南大区周报‖西南大区周报
+规则‖Rules‖ルール
+规则和「拆分‖The rules are shared with “Split once”; what you see in the manual preview is exactly what the automation will do.‖ルールは「1 回分割」と共通です。手動プレビューで見た内容が、そのままオートメーションで実行されます。
+视作 1 个‖Treat as 1 empty item‖空の項目 1 件として扱う
+视图‖View‖ビュー
+视图内记录‖Records in view‖ビュー内のレコード
+触及上限的源‖Source records that hit the limit (2)‖上限に達したソースレコード（2 件）
+触发方式‖Trigger method‖トリガー方法
+触发熔断的源‖Source records that triggered the hard stop‖強制停止をトリガーしたソースレコード
+订单明细‖订单明细‖订单明细
+订单明细 · S‖订单明细 · Source Split Index‖订单明细 · Source Split Index
+订单明细 · 没‖订单明细 · No edit permission‖订单明细 · 編集権限なし
+订单明细-拆‖订单明细-拆分明细 (empty table)‖订单明细-拆分明细（空のテーブル）
+订单明细（1‖订单明细 (184 records)‖订单明细（184 件）
+订单编号‖订单编号‖订单编号
+订单编号 ·‖订单编号 · Will update‖订单编号 · 更新対象
+订单编号、金‖订单编号, 金额, 下单日期 (3)‖订单编号、金额、下单日期（3 件）
+订单编号（文‖订单编号 (Text)‖订单编号（テキスト）
+请文档所有者‖Ask the document owner to grant you edit access under “Share” in the top-right corner.‖ドキュメント所有者に、右上の「共有」で編集権限を付与してもらってください。
+读取‖Read‖読み取り
+负责人‖负责人‖负责人
+负责人（原字‖负责人 (original field)‖负责人（元のフィールド）
+财务对账快照‖财务对账快照表‖财务对账快照表
+赵磊‖赵磊‖赵磊
+超过 20,‖Over 20,000 rows; figures are sampled estimates‖20,000 行を超えているため、数値はサンプリングによる推定です
+超过 3,0‖This exceeds the 3,000-row threshold for synchronous execution, so asynchronous execution has been selected automatically; a receipt is sent automatically on completion to avoid the Feishu automation 1-minute timeout.‖同期実行のしきい値 3,000 行を超えているため、非同期実行が自動的に選択されています。Feishu オートメーションの 1 分タイムアウトを避けるため、完了後に自動でレシートを送信します。
+超限‖Over limit‖上限超過
+超限拦截‖Over-limit block‖上限超過ブロック
+超限阻断‖Over-limit blocked‖上限超過でブロック
+跨多维表格多‖Cross-Base sources: 1 external file linked‖ベースまたぎの複数ソース：外部ファイル 1 件を関連済み
+跳过‖Skipped‖スキップ
+跳过不产出（‖Skip, no output (default)‖スキップして行を作成しない（デフォルト）
+跳过不处理‖Skip without processing‖スキップして処理しない
+跳过此字段‖Skip this field‖このフィールドをスキップ
+跳过（默认）‖Skip (default)‖スキップ（デフォルト）
+迁移四步‖Four migration steps‖移行の 4 ステップ
+运行中‖Running‖実行中
+运行中的任务‖Running tasks‖実行中のタスク
+运行中（3）‖Running (3)‖実行中（3）
+返回‖Back‖戻る
+返回修改‖Back to edit‖戻って修正
+返回修改规则‖Back to edit rules‖戻ってルールを修正
+返回再次合并‖Back and merge again‖戻って再度統合
+返回再次拆分‖Back and split again‖戻って再度分割
+返回最近的执‖Back to recent runs‖最近の実行に戻る
+返回目标表列‖Back to target table list‖ターゲットテーブル一覧に戻る
+返回首屏‖Back to home‖ホームに戻る
+这一次会产生‖This run will produce duplicate rows‖今回は重複行が発生します
+这些行可能是‖These rows may have been split with the original plugin. Without source-tracking fields, there is no way to tell which records have already been split.‖これらの行は旧プラグインで分割された可能性があります。トレースフィールドがないため、どのレコードが分割済みかを判断できません。
+这些行带着 S‖These rows carry a Source Record ID, and the receipt shows “Skipped”‖これらの行には Source Record ID があるため、レシートには「スキップ済み」と表示されます
+这张表有定时‖This table has a scheduled merge running daily at 09:00; avoid running a manual merge at that time.‖このテーブルでは毎日 09:00 にスケジュール統合が実行されています。手動統合はこの時間を避けてください。
+这张表里有 4‖This table has 412 rows of existing data but no Source Record ID field‖このテーブルには 412 行の既存データがありますが、Source Record ID フィールドがありません
+这类请求没有‖These requests bypass the plugin's pre-check and confirmation, so the receipt includes a migration note; “Recent runs” becomes available after parameters are regenerated in this plugin.‖この種のリクエストはプラグインの事前チェックと確認を経ていないため、レシートに移行に関する注意が 1 文添付されます。「最近の実行」は、本プラグインでパラメータを再生成すると利用できるようになります。
+进度不会再前‖Progress will not advance further‖進捗はこれ以上進みません
+连不上服务端‖Cannot reach the server. Results below were last synced at 18:03:12‖サーバーに接続できません。以下は 18:03:12 に同期された結果です
+退货登记（1‖退货登记 (12 records)‖退货登记（12 件）
+选择‖Select‖選択
+选择合并方式‖Choose how to merge‖統合方法を選択
+选择拆分方式‖Choose how to split‖分割方法を選択
+选数据‖Select data‖データを選択
+选源表‖Select source tables‖ソーステーブルを選択
+选源表和目标‖Pick source and target tables, preview, then write straight into the summary table‖ソーステーブルとターゲットテーブルを選び、プレビュー後に集計テーブルへ直接書き込みます
+选项合并‖Merge options‖選択肢の統合
+逗号「,」‖Comma “,”‖カンマ「,」
+那批任务不在‖Those tasks are outside this plugin's management. Regenerate the parameters in the plugin and replace them; only then can later runs be viewed and stopped here.‖それらのタスクは本プラグインの管理範囲外です。プラグインでパラメータをもう一度生成して差し替えると、以後の実行をここで確認・終了できるようになります。
+部分成功‖Partially succeeded‖一部成功
+部门‖部门‖部门
+部门（单选）‖部门 (Single select)‖部门（単一選択）
+配置字段‖Configure fields‖フィールドを設定
+配置已就绪‖Setup complete‖設定完了
+配规则‖Configure rules‖ルール設定
+采购明细（4‖采购明细 (48 records)‖采购明细（48 件）
+重新检测权限‖Recheck permissions‖権限を再確認
+重新生成参数‖Regenerate parameters‖パラメータを再生成
+重新选择源表‖Reselect source tables and view‖ソーステーブルとビューを選び直す
+重新预检‖Run pre-check again‖事前チェックをやり直す
+重新预检：仍‖Pre-check rerun: 2 items still unresolved, blocked‖事前チェックを再実行：未処理の項目が 2 件残っているためブロックしました
+重新验证‖Verify again‖再検証
+重置全部 5‖Reset all 5 task credentials?‖5 件のタスク管理資格情報をすべてリセットしますか？
+重置后所有人‖After a reset, everyone has to verify their personal base token again.‖リセット後、全員がパーソナルベーストークンを再検証する必要があります。
+重置本表全部‖Reset all task credentials for this table‖このテーブルのタスク管理資格情報をすべてリセット
+重试中……仍‖Retrying… still cannot connect. Check your network and try again later‖再試行中……接続できません。ネットワークを確認して後でお試しください
+重跑不会重复‖No duplicates on rerun‖再実行しても重複なし
+重跑不重复 ·‖No duplicates on rerun · Data never leaves the browser‖再実行しても重複なし · データはブラウザの外に出ません
+重跑时按 S‖On a rerun, records are matched by Source Record ID, so the second run adds 0 rows to every target table.‖再実行時は Source Record ID で判定するため、2 回目はどのターゲットテーブルにも追加は 0 行です。
+量级预检：预‖Scale pre-check: estimated 4,800 rows × 6 columns (async mode recommended)‖規模の事前チェック：推定 4,800 行 × 6 列（非同期モードを推奨）
+金额‖金额‖金额
+门店名称‖门店名称‖门店名称
+门店名称（文‖门店名称 (Text)‖门店名称（テキスト）
+门店清单（4‖门店清单 (48 records)‖门店清单（48 件）
+阶段 1 / 2 · 分‖Phase 1 / 2 · Reading the source table page by page‖フェーズ 1 / 2 · ソーステーブルをページ単位で読み込み
+阶段 1 / 2 · 读‖Phase 1 / 2 · Reading source records‖フェーズ 1 / 2 · ソースレコードを読み込み
+阶段 1 读‖Phase 1 source table reading progress‖フェーズ 1 ソーステーブル読み込みの進捗
+阶段 2 / 2 · 写入全‖Phase 2 / 2 · Writing to 全国汇总总表‖フェーズ 2 / 2 · 全国汇总总表に書き込み
+阶段 2 / 2 · 写入拆‖Phase 2 / 2 · Writing split rows‖フェーズ 2 / 2 · 分割行を書き込み
+阶段 2 写入‖Phase 2 writing progress‖フェーズ 2 書き込みの進捗
+阶段 2 写目‖Phase 2 target table writing progress‖フェーズ 2 ターゲットテーブル書き込みの進捗
+阻断‖Blocked‖ブロック
+附件‖Attachment‖添付ファイル
+随记录带过去‖Fields carried over with the record‖レコードと一緒に引き継ぐフィールド
+需确认‖Needs confirmation‖要確認
+需要你有新建‖You need permission to create data tables. Without it, nothing is executed, so no half-created tables are left behind.‖データテーブルを作成する権限が必要です。権限がない場合は全体が実行されず、途中まで作成されたテーブルが残ることはありません。
+需要你确认‖Needs your confirmation‖ご確認が必要です
+需要通知到个‖Need to notify individuals? Use a native Feishu automation node‖個人に通知する必要がありますか？Feishu オートメーションの標準ノードをご利用ください
+预检报错‖Pre-check error‖事前チェックエラー
+预检未通过‖Pre-check failed‖事前チェック不合格
+预检通过‖Pre-check passed‖事前チェック合格
+预置场景模板‖Preset scenario templates‖プリセットシナリオテンプレート
+预览‖Preview‖プレビュー
+预览通过‖Preview passed‖プレビュー通過
+预计失败‖Expected failures‖失敗見込み
+飞书群机器人 W‖Feishu group bot Webhook URL‖Feishu グループロボット Webhook URL
+飞书群机器人回‖Feishu group bot receipt push (optional)‖Feishu グループロボットへのレシート送信（任意）
+飞书群自定义‖Feishu group custom bot Webhook URL‖Feishu グループカスタムロボット Webhook URL
+首次打开 ·‖First launch · Pick a scenario‖初回起動 · シナリオ選択
+首次打开说明‖First-launch overview‖初回起動の説明
+首次查看，需‖First time here: verify your personal base token once first‖初めて表示するためには、先にパーソナルベーストークンを一度検証する必要があります
+首次运行确认‖First-run confirmation‖初回実行の確認
+首次验权签发‖First verification and issuance‖初回検証・発行
+验证后签发本‖After verification, a “task credential” for this Base is issued, so you will not need to enter the token again to view or stop runs. The personal base token is used only for this one permission check and is not stored.‖検証後、このベースの「タスク管理資格情報」を発行します。以後は確認や終了のたびに入力する必要はありません。パーソナルベーストークンは今回の権限確認にのみ使用され、保存されません。
+验证并签发管‖Verify and issue task credential‖検証してタスク管理資格情報を発行
+验证通过，管‖Verification passed. Task credential restored (expires in 90 days)‖検証に成功しました。タスク管理資格情報を復元しました（90 日後に期限切れ）
+高危参数：已开启「同‖High-risk setting: “Sync deletions” is on‖高リスク設定：「削除の同期」が有効です
+高危参数：已开启「拆‖High-risk setting: “Delete original records after split” is on‖高リスク設定：「分割後に元レコードを削除」が有効です
+高级选项‖Advanced options‖詳細オプション
+高级选项（同‖Advanced options (sync deletions, async receipt, SQL export)‖詳細オプション（削除の同期、非同期レシート、SQL エクスポート）
+默认按 So‖By default, updates are idempotent by Source Record ID, so simply rerunning will not create duplicate rows.‖デフォルトでは Source Record ID で冪等更新されるため、そのまま再実行しても重複行は発生しません。
+默认是复制，‖Copies by default; source records are kept‖デフォルトはコピーで、ソースレコードは保持されます
+默认是复制：‖Copies by default: rows are written to the target table and the source table is kept.‖デフォルトはコピーです。ターゲットテーブルに書き込み、ソーステーブルは保持されます。

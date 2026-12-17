@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 预检报错与修复指引</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>合并一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-red">3 项阻断 · 3 项提醒</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="合并步骤">
+      <a class="step is-done" href="merge-once.html?step=1"><span class="step-dot">1</span><span>选数据</span></a>
+      <span class="step-line"></span>
+      <a class="step is-done" href="merge-once.html?step=2"><span class="step-dot">2</span><span>配规则</span></a>
+      <span class="step-line"></span>
+      <span class="step is-active"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line"></span>
+      <span class="step"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="alert alert-danger">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#forbid"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">已拦住这次合并，没有写入任何数据</div>
+          <p class="alert-desc">有 3 项必须先修复。另外，2 个字段在写入时会被跳过，1 个字段会让含它的记录整条写入失败，各自的后果见下面的说明。</p>
+        </div>
+      </div>
+
+      <!-- 阻断问题（必须修复） -->
+      <section class="sec" aria-label="必须修复的问题">
+        <div class="sec-head">
+          <h2 class="sec-title">必须先修复（3 项）</h2>
+          <span class="tag tag-red">阻断</span>
+        </div>
+        <div class="listBox" id="blockList">
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">华西门店日报 · 源表缺失</span>
+              <span class="tag tag-red">已失效</span>
+            </div>
+            <p class="err-reason">原因：上次选的「华西门店日报」已被删除或改名，现在找不到它。</p>
+            <p class="err-fix">修法：回第 1 步把它移除，或重新勾选改名后的那张表，不用手改表 ID。</p>
+            <div class="err-actions">
+              <a class="btn-secondary btn-sm" href="merge-once.html?step=1">去第 1 步重新选表</a>
+            </div>
+          </div>
+
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">全国汇总总表 · Source Record ID</span>
+              <span class="tag tag-red">类型冲突</span>
+            </div>
+            <p class="err-reason">原因：目标表里已经有一列你自己建的「Source Record ID」，类型是数字；系统要求它是文本。</p>
+            <p class="err-fix">修法：不会去动你的同名列。把这一列改个名，或改成文本类型，再重新预检。</p>
+          </div>
+
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">全国汇总总表 · 毛利（公式列）</span>
+              <span class="tag tag-red">写不进去</span>
+            </div>
+            <p class="err-reason">原因：「华北门店日报」的「毛利」要写进目标表的同名列，可目标表这一列是公式列，公式列不能写入。</p>
+            <p class="err-fix">修法：在第 2 步取消勾选「毛利」，或把目标表的这一列改成数字字段。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 写入时会被跳过的字段：记录的其它字段照常写入 -->
+      <section class="sec" aria-label="写入时跳过的字段">
+        <div class="sec-head">
+          <h2 class="sec-title">写入时会跳过的字段（2 个）</h2>
+          <span class="tag tag-orange">跳过字段</span>
+        </div>
+        <div class="listBox" id="skipList">
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">华东门店日报 · 所属区域（单选用了引用选项）</span>
+              <span class="tag tag-orange">不写这一列</span>
+            </div>
+            <p class="err-reason">原因：源表的「所属区域」是引用选项，目标表的普通单选接不住。</p>
+            <p class="err-fix">修法：想带上这一列，先把源表的选项改成普通选项。这一列跳过，记录的其它字段照常写入。</p>
+            <div class="err-actions">
+              <button type="button" class="btn-secondary btn-sm" data-tip="已取消勾选「所属区域」，可以重新预检">跳过这个字段</button>
+            </div>
+          </div>
+
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">华南门店日报 · 客户电话（文本 → 附件）</span>
+              <span class="tag tag-orange">类型接不住</span>
+            </div>
+            <p class="err-reason">原因：源字段是文本，目标表的「客户电话」却是附件，文本转不成附件。</p>
+            <p class="err-fix">修法：把目标表的这一列改成文本字段，或在第 2 步取消勾选它。这一列跳过，记录的其它字段照常写入。</p>
+            <div class="err-actions">
+              <button type="button" class="btn-secondary btn-sm" data-tip="已取消勾选「客户电话」，可以重新预检">跳过这个字段</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 会让整条记录写入失败的字段 -->
+      <section class="sec" aria-label="会让记录写入失败的字段">
+        <div class="sec-head">
+          <h2 class="sec-title">会让整条记录写入失败的字段（1 个）</h2>
+          <span class="tag tag-red">记录失败</span>
+        </div>
+        <div class="listBox" id="failList">
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">华南门店日报 · 负责人（人员字段）</span>
+              <span class="tag tag-red">有看不见的成员</span>
+            </div>
+            <p class="err-reason">原因：「负责人」里有 2 位当前账号看不到的成员（已离职或不在通讯录）。含这类成员的记录会整条写入失败，其它记录照常写入。</p>
+            <p class="err-fix">修法：想让这些记录也写进去，先把源表里看不到的成员换成在职同事；或者取消勾选「负责人」。</p>
+            <div class="err-actions">
+              <button type="button" class="btn-secondary btn-sm" data-tip="已取消勾选「负责人」，可以重新预检">取消勾选「负责人」</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="hint">公式字段的结果是文本、目标字段也是文本时，不会被误拦。</p>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="merge-once.html?step=2">返回修改规则</a>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" data-tip="已重新执行字段与权限预检">修复后重新预检</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+</body>
+</html>

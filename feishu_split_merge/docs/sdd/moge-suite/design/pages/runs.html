@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格 · 最近的执行</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>最近的执行</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item is-current" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="sec-aux num">每 5 秒刷新 · 18:03:12</span>
+        <button type="button" class="topbar-ico" data-tip="已刷新，列表每 5 秒自动同步一次" aria-label="刷新列表" title="刷新">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="body">
+
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+        <span class="demo-tag">原型演示</span>
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <span class="state-link is-current">常规列表</span>
+          <a class="state-link" href="runs--first.html">首次验证并创建</a>
+          <a class="state-link" href="runs--multi.html">多凭据与一键重置</a>
+          <a class="state-link" href="runs--expired.html">授权失效刷新</a>
+          <a class="state-link" href="runs--offline.html">断网异常</a>
+        </div>
+
+      </div>
+
+      <div class="sec-head">
+        <h1 class="page-title">最近的执行</h1>
+        <div class="seg" role="group" aria-label="筛选任务">
+          <button type="button" class="is-active" data-filter="all">全部</button>
+          <button type="button" data-filter="running">运行中</button>
+          <button type="button" data-filter="done">已结束</button>
+        </div>
+      </div>
+
+      <section class="sec" data-kind="running" aria-label="运行中的任务">
+        <h2 class="sec-title">运行中（4）</h2>
+
+        <!-- 普通任务：标准确认，写明已写入保留 -->
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-blue">运行中</span>
+          </div>
+          <p class="run-meta">RUN-20261214-8A71C0 · 18:02 开始 · 由自动化触发</p>
+          <div class="run-progress">
+            <div class="progress"><i style="width:46%;"></i></div>
+            <span class="sec-aux num">3,120 / 6,800 行</span>
+          </div>
+          <div class="run-foot">
+            <button type="button" class="btn-text btn-sm" data-tip="已复制执行编号 RUN-20261214-8A71C0">复制执行编号</button>
+            <button type="button" class="btn-secondary btn-sm" data-stop="stopNormalModal">终止</button>
+          </div>
+        </article>
+
+        <!-- 高危任务：开了「清空目标表」的合并，终止时弹红色残缺态警示 -->
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 季度归档表（清空目标表）</span>
+            <span class="tag tag-blue">运行中</span>
+          </div>
+          <p class="run-meta">RUN-20261214-8A6E55 · 18:03 开始 · 已清空 2,400 行，等待写入</p>
+          <div class="run-foot">
+            <span class="tag tag-red">清空目标表</span>
+            <button type="button" class="btn-secondary btn-sm" data-stop="stopDangerModal">终止</button>
+          </div>
+        </article>
+
+        <!-- 已受理：服务端已经登记，还没开始写入。这时终止最干脆：确认后直接是「已终止」，一行都不写 -->
+        <article class="card" id="acceptedCard">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 区域汇总表</span>
+            <span class="tag tag-gray">已受理</span>
+          </div>
+          <p class="run-meta">RUN-20261214-8A72D4 · 18:03 开始 · 已受理，排队等待写入</p>
+          <div class="run-foot">
+            <button type="button" class="btn-text btn-sm" data-tip="已复制执行编号 RUN-20261214-8A72D4">复制执行编号</button>
+            <button type="button" class="btn-secondary btn-sm" data-stop="stopNormalModal" data-accepted>终止</button>
+          </div>
+        </article>
+
+        <!-- 点过终止之后：按钮置灰进入「终止中」态防连点 -->
+        <article class="card" id="stoppingCard">
+          <div class="run-head">
+            <span class="run-title">自动化拆分 → 订单明细</span>
+            <span class="tag tag-orange">终止中</span>
+          </div>
+          <p class="run-meta">RUN-20261214-7F02BB · 已发送终止，做完当前批次后停下；已写入的 840 行保留</p>
+          <div class="run-foot">
+            <span class="hint">进度不会再前进</span>
+            <button type="button" class="btn-secondary btn-sm is-disabled" aria-disabled="true">终止中…</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="sec" data-kind="done" aria-label="已结束的任务">
+        <h2 class="sec-title">已结束</h2>
+
+        <!-- 一对多分发：部分目标表失败时逐表写明 -->
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-orange">部分成功</span>
+          </div>
+          <p class="run-meta">RUN-20261214-5C19E4 · 16:00 · 全国汇总总表成功（新增 5,912 · 更新 880）；财务对账快照表失败：目标字段「含税金额」不可写</p>
+          <div class="run-foot">
+            <button type="button" class="btn-text btn-sm" data-tip="已复制执行编号 RUN-20261214-5C19E4">复制执行编号</button>
+            <button type="button" class="btn-text btn-sm" data-tip="已导出本批次分表明细 CSV">导出分表明细</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">按值分表（自动化）→ 华东分表 + 华南分表</span>
+            <span class="tag tag-green">已完成</span>
+          </div>
+          <p class="run-meta">RUN-20261214-11D0A7 · 15:30 · 写入 224 行 · 未匹配值留在源表 32 行</p>
+          <div class="run-foot">
+            <button type="button" class="btn-text btn-sm" data-tip="已复制执行编号 RUN-20261214-11D0A7">复制执行编号</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-gray">已终止</span>
+          </div>
+          <p class="run-meta">RUN-20261213-9D40AA · 昨天 17:42 · 写入 4,210 行后被手动终止</p>
+        </article>
+
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-green">已完成</span>
+          </div>
+          <p class="run-meta">RUN-20261213-2B8F71 · 昨天 09:00 · 新增 5,912 · 更新 880 · 去重略过 5 · 失败 3</p>
+          <div class="run-foot">
+            <span class="hint">开了同步删除：源表已删的 12 行同步移除</span>
+            <button type="button" class="btn-text btn-sm" data-tip="已复制执行编号 RUN-20261213-2B8F71">复制执行编号</button>
+          </div>
+        </article>
+
+        <!-- 曾经授权失效的一次执行。授权后来已经恢复（12-13 的执行成功了），所以这里只留记录，不再给「更新授权码」 -->
+
+        <article class="card">
+          <div class="run-head">
+            <span class="run-title">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-red">失败</span>
+          </div>
+          <p class="run-meta">RUN-20261212-4E7C19 · 12-12 09:00 · 当时授权码已失效（门店月度台账）；12-13 已换上新授权码，之后的执行正常</p>
+          <div class="run-foot">
+            <span class="hint">失败回执已推送到配置的群机器人</span>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <span class="footbar-note">终止后做完当前批次即停，已写入的批次保留。</span>
+      <div class="footbar-actions">
+        <a class="btn-secondary btn-sm" href="runs--multi.html">管理凭据</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 标准确认：普通任务 -->
+  <div class="overlay" id="stopNormalModal" role="dialog" aria-modal="true" aria-labelledby="stopNormalTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="stopNormalTitle">终止这次合并？</h2>
+      <div class="modal-body">
+        <p id="stopNormalMain">做完当前批次后停下，不再写入后续批次。</p>
+        <p class="hint" id="stopNormalHint">已写入的行都会保留；当前批次写完才停，停下时写入的行数会比现在显示的多。目标表释放后，新任务可以立即开始。</p>
+        <p class="hint" id="stopMultiHint" hidden>这次任务要写 2 张目标表，会一起停：已经写完的表保留，还没开始的表不再写。</p>
+        <p class="hint" id="stopAcceptedHint" hidden>这次任务还在排队，还没有写入任何行；现在终止，不会写入任何数据。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>继续运行</button>
+        <button type="button" class="btn-danger" data-confirm-stop>确认终止</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 高危确认：开了「清空目标表」的合并任务，红色警示已执行部分不可撤销、目标表处于残缺态 -->
+  <div class="overlay" id="stopDangerModal" role="dialog" aria-modal="true" aria-labelledby="stopDangerTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="stopDangerTitle">终止后目标表会处于残缺状态</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">已清空的 2,400 行不可撤销</div>
+            <p class="alert-desc">「季度归档表」已清空但尚未写入新数据。现在终止，目标表会停在残缺状态，直到重新执行一次合并。</p>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:8px;">建议：等本次执行完成后再处理；确需终止时，请随后立刻重跑一次。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>继续运行</button>
+        <button type="button" class="btn-danger" data-confirm-stop>确认终止</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      /* 筛选：全部 / 运行中 / 已结束 */
+      var segBtns = document.querySelectorAll('[data-filter]');
+      segBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-filter');
+          segBtns.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          document.querySelectorAll('section[data-kind]').forEach(function (s) {
+            s.hidden = (k !== 'all' && s.getAttribute('data-kind') !== k);
+          });
+        });
+      });
+
+      /* 终止：弹出对应确认；确认后该卡片置灰进入「终止中」态防连点 */
+      var pendingCard = null;
+      document.querySelectorAll('[data-stop]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pendingCard = btn.closest('article');
+          var accepted = btn.hasAttribute('data-accepted');
+          var multi = !accepted && btn.getAttribute('data-stop') === 'stopNormalModal' && /\+/.test(pendingCard.querySelector('.run-title').textContent);
+          /* 三种情况各说各的：写多张目标表的任务一起停；已受理的任务还没开始写 */
+          document.getElementById('stopMultiHint').hidden = !multi;
+          document.getElementById('stopAcceptedHint').hidden = !accepted;
+          document.getElementById('stopNormalMain').hidden = accepted;
+          document.getElementById('stopNormalHint').hidden = accepted;
+          document.getElementById(btn.getAttribute('data-stop')).classList.add('is-open');
+        });
+      });
+      document.querySelectorAll('[data-confirm-stop]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btn.closest('.overlay').classList.remove('is-open');
+          if (!pendingCard) return;
+          var tag = pendingCard.querySelector('.run-head .tag');
+          var old = pendingCard.querySelector('[data-stop]');
+          if (old.hasAttribute('data-accepted')) {
+            /* 已受理的任务还没开始写：确认后直接是「已终止」 */
+            tag.className = 'tag tag-gray';
+            tag.textContent = '已终止';
+            pendingCard.querySelector('.run-meta').textContent = 'RUN-20261214-8A72D4 · 18:03 开始 · 受理后终止，没有写入任何行';
+            old.remove();
+            /* 任务已经结束：卡片挪到「已结束」，运行中的数量跟着减 */
+            var doneSec = document.querySelector('section[data-kind="done"]');
+            var runSec = document.querySelector('section[data-kind="running"]');
+            doneSec.insertBefore(pendingCard, doneSec.querySelector('.sec-title').nextSibling);
+            runSec.querySelector('.sec-title').textContent = '运行中（' + (runSec.querySelectorAll('article').length) + '）';
+            window.mogeToast('已终止，这次任务没有写入任何行');
+          } else {
+            tag.className = 'tag tag-orange';
+            tag.textContent = '终止中';
+            var dis = document.createElement('button');
+            dis.type = 'button';
+            dis.className = 'btn-secondary btn-sm is-disabled';
+            dis.setAttribute('aria-disabled', 'true');
+            dis.textContent = '终止中…';
+            old.parentNode.replaceChild(dis, old);
+            window.mogeToast('已发送终止，做完当前批次后停下');
+          }
+          pendingCard = null;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

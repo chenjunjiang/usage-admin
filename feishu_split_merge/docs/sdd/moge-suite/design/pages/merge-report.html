@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 执行报告</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>合并一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag">执行报告</span>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="demo-bar" role="group" aria-label="原型演示：切换报告状态（不属于产品界面）">
+        <span class="demo-tag">原型演示</span>
+        <button type="button" class="state-link is-current" data-rm="done">已完成</button>
+        <button type="button" class="state-link" data-rm="stopped">手动停止</button>
+        <button type="button" class="state-link" data-rm="interrupted">意外中断</button>
+        <span class="demo-note">实际打开时只会显示其中一种报告。</span>
+      </div>
+
+      <div class="alert alert-success" data-rb="done">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#check-one"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">合并完成（耗时 18.4 秒 · 3 条记录写入失败）</div>
+          <p class="alert-desc">全国汇总总表原有的人工列全部保留；2 条去重字段为空的记录按 Source Record ID 写入，没有参与去重。</p>
+        </div>
+      </div>
+
+      <div class="alert alert-warn" data-rb="stopped" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">已按你的要求停止（第 8 批写完后停下，共 11 批）</div>
+          <p class="alert-desc">已写入的 1,598 行保留在目标表，还有 550 行没有写入。按相同配置重新合并不会重复新增，已写入的记录按订单编号更新；如果当时选的是「每次都新增」，重跑前要先删掉这次已写入的行。</p>
+        </div>
+      </div>
+
+      <div class="alert alert-warn" data-rb="interrupted" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">上次合并意外中断（页面在写入途中被关闭）</div>
+          <p class="alert-desc">已写入的 1,208 行保留在目标表，还有 940 行没有写入。直接重新合并不会重复新增，已写入的记录按订单编号更新；如果当时选的是「每次都新增」，重跑前要先删掉这次已写入的行。</p>
+        </div>
+      </div>
+
+      <!-- 突出结果数字。三种状态各有一组，每组加起来都等于这一组的读取数 -->
+      <section class="sec" aria-label="本次执行汇总数字">
+        <div class="stats-5" data-rb="done">
+          <div class="stat"><span class="stat-num">2,150</span><span class="stat-lab">读取</span></div>
+          <div class="stat"><span class="stat-num stat-num--ok">1,609</span><span class="stat-lab">新增</span></div>
+          <div class="stat"><span class="stat-num">534</span><span class="stat-lab">更新</span></div>
+          <div class="stat"><span class="stat-num">4</span><span class="stat-lab">去重略过</span></div>
+          <div class="stat"><span class="stat-num stat-num--err">3</span><span class="stat-lab">失败</span></div>
+        </div>
+        <div class="stats-5" data-rb="stopped" hidden>
+          <div class="stat"><span class="stat-num">1,600</span><span class="stat-lab">已处理</span></div>
+          <div class="stat"><span class="stat-num stat-num--ok">1,333</span><span class="stat-lab">新增</span></div>
+          <div class="stat"><span class="stat-num">265</span><span class="stat-lab">更新</span></div>
+          <div class="stat"><span class="stat-num">2</span><span class="stat-lab">去重略过</span></div>
+          <div class="stat"><span class="stat-num">0</span><span class="stat-lab">失败</span></div>
+        </div>
+        <div class="stats-5" data-rb="interrupted" hidden>
+          <div class="stat"><span class="stat-num">1,210</span><span class="stat-lab">已处理</span></div>
+          <div class="stat"><span class="stat-num stat-num--ok">984</span><span class="stat-lab">新增</span></div>
+          <div class="stat"><span class="stat-num">224</span><span class="stat-lab">更新</span></div>
+          <div class="stat"><span class="stat-num">2</span><span class="stat-lab">去重略过</span></div>
+          <div class="stat"><span class="stat-num">0</span><span class="stat-lab">失败</span></div>
+        </div>
+      </section>
+
+      <!-- 失败明细按原因分组，可以导出 -->
+      <section class="sec" aria-label="失败明细">
+        <div class="sec-head">
+          <h2 class="sec-title" id="failTitle">失败明细（按原因分组 · 3 条）</h2>
+          <button type="button" class="btn-secondary btn-sm" id="btnExportFail" data-rb="done" data-tip="已导出失败明细 CSV（含源表、记录 ID、字段名与失败原因）">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg>
+            <span>导出明细</span>
+          </button>
+        </div>
+
+        <div class="listBox" data-rb="done" id="failDone">
+          <div class="group-wrap">
+            <button type="button" class="group-btn" data-collapse="grp1" aria-expanded="true">
+              <span>数值格式无法解析（金额列含非数字文本）</span>
+              <span class="tag tag-red">2 条</span>
+            </button>
+            <div class="group-detail" id="grp1">
+              <div class="detail-item">
+                <span>华东门店日报 · 第 48 行（金额="待确认"）</span>
+                <span class="mono">recE48kA</span>
+              </div>
+              <div class="detail-item">
+                <span>华北门店日报 · 第 112 行（金额="—"）</span>
+                <span class="mono">recN112q</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="group-wrap">
+            <button type="button" class="group-btn" data-collapse="grp2" aria-expanded="true">
+              <span>人员字段里有当前账号看不到的成员</span>
+              <span class="tag tag-orange">1 条</span>
+            </button>
+            <div class="group-detail" id="grp2">
+              <div class="detail-item">
+                <span>华南门店日报 · 第 19 行（负责人含当前账号看不到的成员）</span>
+                <span class="mono">recS019m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="listBox" data-rb="stopped interrupted" id="failNone" hidden>
+          <div class="detail-item"><span id="failNoneText">这次没有写入失败的记录。</span></div>
+        </div>
+      </section>
+
+      <!-- 运行时被跳过的字段：写字段名、原因、修法 -->
+      <section class="sec" aria-label="写入时跳过的字段">
+        <div class="sec-head">
+          <h2 class="sec-title">写入时跳过的字段（1 个）</h2>
+          <span class="tag tag-orange">已跳过</span>
+        </div>
+        <div class="listBox">
+          <div class="err-card">
+            <div class="err-head">
+              <span class="err-loc">所属区域 · 单选用了引用选项</span>
+              <span class="tag tag-orange">没有写这一列</span>
+            </div>
+            <p class="err-reason">原因：源表的「所属区域」是引用选项，目标表的普通单选接不住。</p>
+            <p class="err-fix">修法：想带上这一列，先把源表的选项改成普通选项，再重新合并。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 执行编号（求助时用） -->
+      <div class="exec-id-bar">
+        <span>执行编号：<strong class="mono" id="runId">RUN-20261214-8F3A21</strong></span>
+        <span class="sec-aux" id="runTime">2026-12-14 17:20</span>
+      </div>
+      <p class="hint" data-rb="done">手动合并在浏览器里执行，我们这边查不到这次的明细；求助时请把执行编号和导出的失败明细一起发到支持群。</p>
+      <p class="hint" data-rb="stopped interrupted" hidden>手动合并在浏览器里执行，我们这边查不到这次的明细；求助时请把执行编号发到支持群。</p>
+
+      <div class="sec-head">
+        <a class="btn-secondary btn-sm" href="merge-once.html">返回再次合并</a>
+        <a class="btn-text btn-sm" href="merge-params.html">去生成定时合并的参数</a>
+      </div>
+    </div>
+
+    <!-- 报告页底部固定「复制执行编号」和「去支持群」 -->
+    <footer class="footbar">
+      <button type="button" class="btn-secondary" id="btnCopyRun" data-tip="已复制执行编号 RUN-20261214-8F3A21；求助时把它和导出的失败明细一起发到支持群">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg>
+        <span>复制执行编号</span>
+      </button>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" data-tip="已打开成都墨久宇官方用户支持群（求助请附执行编号，勿截图授权码）">去支持群</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      /* 三种报告状态。执行编号、时间、失败明细的标题跟着状态换 */
+      var RUNS = {
+        done: { id: 'RUN-20261214-8F3A21', time: '2026-12-14 17:20', fail: '失败明细（按原因分组 · 3 条）', none: '这次没有写入失败的记录。',
+          tip: '已复制执行编号 RUN-20261214-8F3A21；求助时把它和导出的失败明细一起发到支持群' },
+        stopped: { id: 'RUN-20261214-9A4C17', time: '2026-12-14 16:48', fail: '失败明细（0 条）', none: '已写入的部分没有失败，还有 550 行没有写入。',
+          tip: '已复制执行编号 RUN-20261214-9A4C17；没有失败的记录，求助时把它发到支持群' },
+        interrupted: { id: 'RUN-20261214-7C21B4', time: '2026-12-14 14:22', fail: '失败明细（0 条）', none: '已写入的部分没有失败，还有 940 行没有写入。',
+          tip: '已复制执行编号 RUN-20261214-7C21B4；没有失败的记录，求助时把它发到支持群' }
+      };
+      var tabs = document.querySelectorAll('[data-rm]');
+      function setMode(k) {
+        tabs.forEach(function (b) { b.classList.toggle('is-current', b.getAttribute('data-rm') === k); });
+        document.querySelectorAll('[data-rb]').forEach(function (el) {
+          el.hidden = el.getAttribute('data-rb').split(' ').indexOf(k) === -1;
+        });
+        var r = RUNS[k];
+        document.getElementById('runId').textContent = r.id;
+        document.getElementById('runTime').textContent = r.time;
+        document.getElementById('failTitle').textContent = r.fail;
+        document.getElementById('btnCopyRun').setAttribute('data-tip', r.tip);
+        document.getElementById('failNoneText').textContent = r.none;
+      }
+      tabs.forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-rm')); }); });
+      var q = new URLSearchParams(location.search);
+      if (q.get('stopped') === '1') setMode('stopped');
+      if (q.get('interrupted') === '1') setMode('interrupted');
+    })();
+</script>
+</body>
+</html>

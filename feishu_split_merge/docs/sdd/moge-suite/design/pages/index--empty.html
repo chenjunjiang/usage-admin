@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 四类空状态</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <style>
+    .state-tabs {
+      padding: var(--space-2) var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      background: var(--color-bg-subtle);
+    }
+
+    .state-tab {
+      height: 26px;
+      padding: 0 var(--space-2);
+      border-radius: var(--radius-xs);
+      font-size: var(--text-xs);
+      color: var(--color-text-secondary);
+      border: 1px solid transparent;
+    }
+
+    .state-tab.is-active {
+      background: var(--color-surface);
+      color: var(--color-primary-fg);
+      border-color: var(--color-border);
+      font-weight: 500;
+    }
+
+    .panel[hidden] {
+      display: none;
+    }
+
+    .resume-meta {
+      width: 100%;
+      margin-top: var(--space-2);
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>合并一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item is-current" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <a class="topbar-ico" href="index.html" title="返回选择合并方式" aria-label="返回选择合并方式">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#left"/></svg>
+        </a>
+      </div>
+    </header>
+
+    
+
+    <div class="demo-bar demo-bar--page" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+
+      <span class="demo-tag">原型演示</span>
+
+
+        <div class="state-tabs" role="tablist" aria-label="切换四类空状态">
+        <button type="button" class="state-tab is-active" role="tab" aria-selected="true" data-tab="no-table">1. 没有数据表</button>
+        <button type="button" class="state-tab" role="tab" aria-selected="false" data-tab="no-perm">2. 无编辑权限</button>
+        <button type="button" class="state-tab" role="tab" aria-selected="false" data-tab="empty-rows">3. 表是空的</button>
+        <button type="button" class="state-tab" role="tab" aria-selected="false" data-tab="interrupted">4. 上次意外中断</button>
+      </div>
+
+
+      <span class="demo-note">这组标签只用于在原型里切换四类空状态；实际打开时只会显示命中的那一类。</span>
+
+
+    </div>
+
+    <div class="body">
+      <!-- 状态 1：没有可用的目标表 -->
+      <section class="panel" id="panel-no-table" role="tabpanel">
+        <div class="empty">
+          <span class="empty-ico" aria-hidden="true">
+            <svg class="ico ico-xl" aria-hidden="true"><use href="../assets/icons.svg#table-file"/></svg>
+          </span>
+          <h1 class="empty-title">还没有可以写入的目标表</h1>
+          <p class="empty-desc">「合并一次」要有一张你能写入的目标表。先新建一张汇总表再回来；没有建表权限的话，请文档所有者开通，或者改用定时合并（需要文档所有者生成的授权码，也要有编辑自动化的权限）。</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-primary" data-tip="已刷新当前多维表格的数据表列表">刷新表列表</button>
+            <a class="btn-secondary" href="merge-params.html">改用定时合并</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 2：没有编辑权限 -->
+      <section class="panel" id="panel-no-perm" role="tabpanel" hidden>
+        <div class="empty">
+          <span class="empty-ico" aria-hidden="true">
+            <svg class="ico ico-xl" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg>
+          </span>
+          <h1 class="empty-title">你对当前多维表格没有编辑权限</h1>
+          <p class="empty-desc">合并写入需要目标表的编辑权限；配置定时合并需要文档所有者或管理员在网页端生成的授权码。</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-primary" data-tip="已复制发给文档管理员的权限申请说明">复制向管理员申请说明</button>
+            <button type="button" class="btn-secondary" data-tip="已重新检测当前账号权限">重新检测权限</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 3：表是空的 -->
+      <section class="panel" id="panel-empty-rows" role="tabpanel" hidden>
+        <div class="empty">
+          <span class="empty-ico" aria-hidden="true">
+            <svg class="ico ico-xl" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg>
+          </span>
+          <h1 class="empty-title">所选的源表和视图里都没有记录</h1>
+          <p class="empty-desc">选中的源表与视图合计 0 条记录，合并不会写入任何行；只要有一个视图有数据就会照常合并。你可以换选其他视图，或者先录入数据。</p>
+          <div class="empty-actions">
+            <a class="btn-primary" href="merge-once.html">重新选择源表与视图</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 4：上次执行意外中断 -->
+      <section class="panel" id="panel-interrupted" role="tabpanel" hidden>
+        <div class="empty">
+          <span class="empty-ico" aria-hidden="true">
+            <svg class="ico ico-xl" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          </span>
+          <h1 class="empty-title">上次手动合并中途意外中断</h1>
+          <p class="empty-desc">上一次合并（2026-12-14 14:22）因为页面被关闭而中断，已经写入的行都保留着。</p>
+
+          <div class="alert alert-warn resume-meta">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+            <div class="alert-main">
+              <div class="alert-title">已写入 1,208 / 2,150 行（停在华东门店日报）</div>
+              <p class="alert-desc">按「有则更新、无则新增」重新合并不会出现重复行，已写入的记录按订单编号更新；如果当时选的是「每次都新增」，重跑前要先删掉这次已写入的行。</p>
+            </div>
+          </div>
+
+          <div class="empty-actions">
+            <a class="btn-primary" href="merge-once.html">按原配置重跑补齐</a>
+            <a class="btn-secondary" href="merge-report.html?interrupted=1">查看中断报告</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('.state-tab');
+      tabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-tab');
+          tabs.forEach(function (t) {
+            var on = t === btn;
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.panel').forEach(function (p) {
+            p.hidden = p.id !== 'panel-' + key;
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

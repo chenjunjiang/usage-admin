@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 拆分一次</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>拆分一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <!-- 顶部模式切换：之后直接进上次的页面，顶部可切换 -->
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="split-config.html">拆分一次</a>
+          <a class="menu-item" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="拆分步骤">
+      <button type="button" class="step is-active" data-goto="1"><span class="step-dot">1</span><span>选数据</span></button>
+      <span class="step-line" aria-hidden="true"></span>
+      <button type="button" class="step" data-goto="2"><span class="step-dot">2</span><span>配规则</span></button>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step" href="split-preview.html"><span class="step-dot">3</span><span>预览</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <!-- ==================== 第 1 步：选数据 ==================== -->
+      <section class="step-pane" id="step-1">
+        <div class="sec">
+          <h2 class="sec-title">数据表与视图</h2>
+          <!-- 选数据表：表多的时候要能搜索（群里有 31 张、90 多张表的），所以用带搜索的列表，不用普通下拉 -->
+          <label class="input" aria-label="搜索数据表">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg>
+            <input type="search" id="tableSearch" placeholder="搜索数据表（当前多维表格共 12 张）">
+          </label>
+          <div class="listBox" id="tableList" role="radiogroup" aria-label="选择数据表">
+            <div class="row is-picked" role="radio" aria-checked="true" tabindex="0" data-table="订单明细">
+              <span class="row-main"><span class="row-title">订单明细</span></span>
+              <span class="sec-aux num">184 条</span>
+            </div>
+            <div class="row" role="radio" aria-checked="false" tabindex="0" data-table="采购明细">
+              <span class="row-main"><span class="row-title">采购明细</span></span>
+              <span class="sec-aux num">48 条</span>
+            </div>
+            <div class="row" role="radio" aria-checked="false" tabindex="0" data-table="退货登记">
+              <span class="row-main"><span class="row-title">退货登记</span></span>
+              <span class="sec-aux num">12 条</span>
+            </div>
+          </div>
+          <div class="fld-grid">
+            <span class="g-lab">视图</span>
+            <div class="select-wrap">
+              <select id="viewSelect" aria-label="视图">
+                <option selected>全部记录（184 条）</option>
+                <option>待拆分（126 条）</option>
+                <option>本月订单（61 条）</option>
+              </select>
+              <svg class="ico caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 视图里的记录分四类：以前拆出的行（自带溯源字段，不再拆）、以前拆过的源记录（已经拆完，跳过）、本次要拆的源记录、
+             没有可拆的值或按设置跳过的源记录（待拆字段为空等：不拆，也不删）。第四类的标题是界面自己的话、比较长，容器用 listBox--wrap 让它换行 -->
+        <div class="listBox listBox--wrap" aria-label="本次范围">
+          <div class="row">
+            <span class="row-main"><span class="row-title">视图内记录</span></span>
+            <span class="sec-aux num" id="rgAll">184 条</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">以前拆出的行</span>
+              <span class="row-desc">自带 Source Record ID，不再拆</span>
+            </span>
+            <span class="sec-aux num" id="rgRows">40 条</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">以前拆过的源记录</span>
+              <span class="row-desc">已经拆完，这次跳过</span>
+            </span>
+            <span class="sec-aux num" id="rgParents">18 条</span>
+          </div>
+          <div class="row">
+            <span class="row-main"><span class="row-title">本次要拆的源记录</span></span>
+            <span class="sec-aux num" id="rgTodo">126 条</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">没有可拆的值或按设置跳过的源记录</span>
+              <span class="row-desc">不拆，也不删</span>
+            </span>
+            <span class="sec-aux num" id="rgNone">0 条</span>
+          </div>
+        </div>
+        <p class="hint">只处理当前视图里可见、并且还没拆过的记录。</p>
+
+        <div class="alert alert-info">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">不用自己建「已拆分」视图</div>
+            <!-- 「改过值要先删旧拆出行」是增量拆分的边界，写进说明 -->
+            <p class="alert-desc">每条拆出的行都会写入 Source Record ID 与 Source Split Index 两个系统字段。重跑时自动跳过已拆过的记录，不会重复。改过某条已拆记录的待拆分字段，或手动删过它的一部分拆出行之后，要先删掉这条记录的全部旧拆出行再重跑，否则新旧值会混在一起。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 2 步：配规则 ==================== -->
+      <section class="step-pane" id="step-2" hidden>
+        <div class="demo-bar" role="group" aria-label="原型演示：跳到另一个状态（不属于产品界面）">
+          <span class="demo-tag">原型演示</span>
+          <a class="state-link" href="split-preview--blocked.html">拆分结果超过上限时</a>
+        </div>
+
+        <!-- A. 待拆分字段（最多 3 个，D-3） -->
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="sec-title">待拆分字段</h2>
+            <span class="sec-aux num" id="splitStat">已选 2 / 3 个</span>
+          </div>
+          <div class="field-chip-list" id="splitChips">
+            <button type="button" class="field-chip is-on" data-field="标签"><span>标签</span><span class="chip-type">文本</span></button>
+            <button type="button" class="field-chip is-on" data-field="负责人"><span>负责人</span><span class="chip-type">人员</span></button>
+            <button type="button" class="field-chip" data-field="合计金额"><span>合计金额</span><span class="chip-type">公式</span></button>
+            <button type="button" class="field-chip" data-field="供应商"><span>供应商</span><span class="chip-type">查找引用</span></button>
+            <button type="button" class="field-chip" data-field="凭证"><span>凭证</span><span class="chip-type">附件</span></button>
+            <button type="button" class="field-chip" data-field="关联订单"><span>关联订单</span><span class="chip-type">单向关联</span></button>
+            <button type="button" class="field-chip is-off" data-field="部门" tabindex="-1" title="单选字段只有一个值，不需要拆分" aria-disabled="true"><span>部门</span><span class="chip-type">单选</span></button>
+          </div>
+
+          <div class="listBox" id="splitRows">
+            <!-- 文本字段：独立分隔符控件 -->
+            <div class="fld-row" data-for="标签">
+              <div class="fld-head"><span>标签</span><span class="tag tag-gray">文本</span></div>
+              <div class="fld-grid">
+                <span class="g-lab">分隔符</span>
+                <div class="select-wrap select-sm">
+                  <select data-delim aria-label="标签的分隔符" data-cnt="3">
+                    <option selected>逗号「,」</option>
+                    <option>分号「;」</option>
+                    <option>竖线「|」</option>
+                    <option>换行符</option>
+                    <option>空格</option>
+                    <option>自定义…</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+              </div>
+              <!-- 连续两个分隔符之间什么也没有：说清楚是哪种情况，不和「只有一个值的记录」里的说法混用 -->
+              <div class="opt-row">
+                <div class="check-body">
+                  <div class="label">两个分隔符之间是空的</div>
+                  <div class="opt-sub select-wrap select-sm">
+                    <select aria-label="标签里两个分隔符之间为空时怎么处理" data-empty>
+                      <option value="ignore" selected>忽略（默认）</option>
+                      <option value="empty">拆出一个空值</option>
+                      <option value="keep" style="display:none">按位置保留，当作空值</option>
+                    </select>
+                    <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="fld-grid" id="customDelimRow" hidden>
+                <span class="g-lab">自定义</span>
+                <label class="input"><input type="text" value="、" aria-label="自定义分隔符"></label>
+              </div>
+              <p class="hint">示例：加急, 礼盒, 开票 → 3 个值</p>
+            </div>
+
+            <!-- 非文本多值字段：无需分隔符 -->
+            <div class="fld-row" data-for="负责人">
+              <div class="fld-head"><span>负责人</span><span class="tag tag-gray">人员</span></div>
+              <p class="hint">多值字段按人员逐个拆出，不需要分隔符。</p>
+            </div>
+
+            <!-- 公式 / 查找引用：自动转文本并指定存储字段 -->
+            <div class="fld-row" data-for="合计金额" hidden>
+              <div class="fld-head"><span>合计金额</span><span class="tag tag-gray">公式</span></div>
+              <div class="fld-grid">
+                <span class="g-lab">拆分后存入</span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="合计金额拆分后存入的字段">
+                    <option selected>新建文本字段「合计金额（拆分值）」</option>
+                    <option>备注（文本）</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+              </div>
+              <p class="hint">公式结果由插件自动转成文本，不用你处理。</p>
+            </div>
+
+            <div class="fld-row" data-for="供应商" hidden>
+              <div class="fld-head"><span>供应商</span><span class="tag tag-gray">查找引用</span></div>
+              <div class="fld-grid">
+                <span class="g-lab">拆分后存入</span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="供应商拆分后存入的字段">
+                    <option selected>新建文本字段「供应商（拆分值）」</option>
+                    <option>备注（文本）</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+              </div>
+              <p class="hint">查找引用的结果由插件自动转成文本，不用你处理。</p>
+            </div>
+
+            <div class="fld-row" data-for="凭证" hidden>
+              <div class="fld-head"><span>凭证</span><span class="tag tag-gray">附件</span></div>
+              <p class="hint">按附件文件逐个拆出，一行一个文件。</p>
+            </div>
+
+            <div class="fld-row" data-for="关联订单" hidden>
+              <div class="fld-head"><span>关联订单</span><span class="tag tag-gray">单向关联</span></div>
+              <p class="hint">按关联到的记录逐个拆出。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- B. 多字段组合方式（D-3：双卡片单选 + 小样例） -->
+        <div class="sec" id="combineSec">
+          <div class="sec-head">
+            <h2 class="sec-title">多个字段怎么组合</h2>
+          </div>
+
+          <div class="duo" role="radiogroup" aria-label="多字段组合方式">
+            <button type="button" class="duo-card is-on" data-combine="pos" role="radio" aria-checked="true">
+              <span class="duo-head"><span class="radio-dot" aria-hidden="true"></span>按位置配对</span>
+              <span class="duo-desc">字段 1 的第 n 个值，配字段 2 的第 n 个值。</span>
+              <span class="demo" aria-hidden="true">
+                <span class="demo-col"><span class="demo-cell">1,2,3</span><span class="demo-cell">a,b</span></span>
+                <span class="demo-arrow"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+                <span class="demo-col">
+                  <span class="demo-row"><span class="demo-cell">1</span><span class="demo-cell">a</span></span>
+                  <span class="demo-row"><span class="demo-cell">2</span><span class="demo-cell">b</span></span>
+                  <span class="demo-row"><span class="demo-cell">3</span><span class="demo-cell is-empty">空</span></span>
+                </span>
+              </span>
+            </button>
+
+            <button type="button" class="duo-card" data-combine="cross" role="radio" aria-checked="false">
+              <span class="duo-head"><span class="radio-dot" aria-hidden="true"></span>两两组合</span>
+              <span class="duo-desc">各字段的值全部组合。</span>
+              <span class="demo" aria-hidden="true">
+                <span class="demo-col"><span class="demo-cell">1,2,3</span><span class="demo-cell">a,b,c</span></span>
+                <span class="demo-arrow"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+                <span class="demo-col">
+                  <span class="demo-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="demo-cell">9 行</span>
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div class="listBox">
+            <div class="opt-row" data-for-combine="pos">
+              <div class="check-body">
+                <div class="label">值个数不一致时</div>
+                <div class="opt-sub select-wrap select-sm">
+                  <select aria-label="值个数不一致时的处理">
+                    <option selected>短的留空（默认）</option>
+                    <option>按最短截断</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <span class="check-desc">本次有 4 条源记录两个字段的值个数不一致，报告里会单列。</span>
+              </div>
+            </div>
+            <div class="opt-row" data-for-combine="cross" hidden>
+              <div class="check-body">
+                <div class="label">某个字段为空时</div>
+                <div class="opt-sub select-wrap select-sm">
+                  <select aria-label="某个字段为空时的处理">
+                    <option selected>跳过不产出（默认）</option>
+                    <option>视作 1 个空项</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 按位置配对时空段必须保留位置：否则后面的值整体前移、静默配错行。这时上面每个文本字段的「忽略 / 拆出一个空值」不让改，固定成按位置保留 -->
+          <p class="hint" id="posEmptyNote" hidden>按位置配对时，空的段按位置保留、当作一个空值，后面的值不会往前挪配错行；某一位上所有字段都是空的，这一位不出行。</p>
+
+          <!-- D-3 硬熔断：单条展开上限 200 行；达到 80% 标黄 -->
+          <div class="fuse" id="fuseLine">
+            <span class="num">单条最多 20 行（上限 200）· 本次预计 312 行</span>
+            <span>正常</span>
+          </div>
+        </div>
+
+        <!-- C. 同步写入字段 -->
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="sec-title">同步写入字段</h2>
+            <span class="sec-aux num" id="syncStat">已选 3 个</span>
+          </div>
+          <div class="field-chip-list" id="syncChips">
+            <button type="button" class="field-chip is-on" data-field="订单编号"><span>订单编号</span><span class="chip-type">文本</span></button>
+            <button type="button" class="field-chip is-on" data-field="金额"><span>金额</span><span class="chip-type">数字</span></button>
+            <button type="button" class="field-chip is-on" data-field="下单日期"><span>下单日期</span><span class="chip-type">日期</span></button>
+            <button type="button" class="field-chip" data-field="客户"><span>客户</span><span class="chip-type">文本</span></button>
+            <button type="button" class="field-chip" data-field="渠道类型"><span>渠道类型</span><span class="chip-type">文本</span></button>
+            <!-- 联动规则②：同步写入的字段里不能包含待拆分的字段本身 -->
+            <button type="button" class="field-chip is-off" data-field="标签" tabindex="-1" title="待拆分的字段不能同步写入" aria-disabled="true"><span>标签</span><span class="chip-type">文本</span></button>
+            <button type="button" class="field-chip is-off" data-field="负责人" tabindex="-1" title="待拆分的字段不能同步写入" aria-disabled="true"><span>负责人</span><span class="chip-type">人员</span></button>
+          </div>
+          <p class="hint">拆出的每行都会带上这些字段的原值。不选则只写拆分值，其它列留空。</p>
+        </div>
+
+        <!-- D. 映射关系：可视化配对行，替代原版的 JSON 文本框 -->
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="sec-title">拆出的值写到哪个字段</h2>
+            <button type="button" class="btn-text btn-sm" id="addMap">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg>添加一条
+            </button>
+          </div>
+          <div class="listBox" id="mapList">
+            <div class="map-row">
+              <span class="map-idx">1</span>
+              <div class="select-wrap select-sm"><select data-map="src" aria-label="待拆字段"><option selected>标签</option><option>负责人</option></select><svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></div>
+              <span class="map-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+              <div class="select-wrap select-sm"><select data-map="dst" aria-label="写入字段"><option selected>标签（原字段）</option><option>渠道类型（文本）</option><option>客户（文本）</option></select><svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></div>
+              <button type="button" class="map-del" aria-label="删除这条映射"><svg class="ico ico-sm"><use href="../assets/icons.svg#close-small"/></svg></button>
+            </div>
+            <div class="map-row">
+              <span class="map-idx">2</span>
+              <div class="select-wrap select-sm"><select data-map="src" aria-label="待拆字段"><option>标签</option><option selected>负责人</option></select><svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></div>
+              <span class="map-arrow" aria-hidden="true"><svg class="ico ico-sm"><use href="../assets/icons.svg#right"/></svg></span>
+              <div class="select-wrap select-sm"><select data-map="dst" aria-label="写入字段"><option selected>负责人（原字段）</option></select><svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></div>
+              <button type="button" class="map-del" aria-label="删除这条映射"><svg class="ico ico-sm"><use href="../assets/icons.svg#close-small"/></svg></button>
+            </div>
+          </div>
+          <!-- 联动规则①：映射里用到的字段，必须已勾选在同步写入字段里 -->
+          <div class="alert alert-warn" id="mapAlert" hidden>
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+            <div class="alert-main">
+              <div class="alert-title" id="mapAlertTitle">「渠道类型」还没勾选为同步写入字段</div>
+              <p class="alert-desc">映射里用到的字段，必须已经勾选在同步写入字段里。</p>
+              <div class="alert-actions">
+                <button type="button" class="btn-secondary btn-sm" id="mapFix">一键加入同步写入字段</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- E. 保存形式与写入位置 -->
+        <div class="sec">
+          <h2 class="sec-title">保存形式</h2>
+          <div class="listBox">
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">拆出的行存成</div>
+                <div class="opt-sub">
+                  <div class="radio-line is-on" data-save="alone" role="radio" aria-checked="true" tabindex="0"><span class="radio-dot"></span><span>独立记录（默认）</span></div>
+                  <div class="radio-line" data-save="child" role="radio" aria-checked="false" tabindex="0" id="saveChildRadio"><span class="radio-dot"></span><span>子记录</span></div>
+                </div>
+                <div class="opt-sub fld-grid" id="parentFieldRow" hidden>
+                  <span class="g-lab">父记录字段</span>
+                  <div class="select-wrap select-sm">
+                    <select aria-label="父记录字段"><option selected>所属订单（父记录字段）</option></select>
+                    <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                  </div>
+                </div>
+                <span class="check-desc" id="saveDesc">独立记录与原始记录没有父子关联。</span>
+                <span class="check-desc">拆出的行写回这张表。想把拆出的行分到别的数据表：用顶部菜单里的「按值分表」，按字段值分发；或者用「自动化拆分」，在参数里指定目标表。</span>
+              </div>
+            </div>
+
+            <!-- 联动规则③：子记录模式不允许删除原始记录，置灰并说明原因 -->
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">拆分后删除原始记录</div>
+                <span class="check-desc" id="delDesc">每条源记录的全部拆出行都写成功后才会删除；写了一半失败的保留原行，并在报告里列明。</span>
+              </div>
+              <button type="button" class="switch" id="delSwitch" role="switch" aria-checked="false" aria-label="拆分后删除原始记录"></button>
+            </div>
+
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">只有一个值的记录</div>
+                <div class="opt-sub select-wrap select-sm">
+                  <select aria-label="只有一个值的记录怎么处理">
+                    <option selected>照常拆出一行（默认）</option>
+                    <option>跳过不处理</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <span class="check-desc">照常拆出一行：这类记录也写出一行拆分结果。跳过不处理：这类记录原样留着，不写任何拆分行；开了「拆分后删除原始记录」也不会删它。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <button type="button" class="btn-secondary" id="btnPrev" hidden>上一步</button>
+      <span class="footbar-note" id="footHint">第 1 / 2 步</span>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" id="btnNext">下一步</button>
+        <a class="btn-primary" id="btnPreview" href="split-preview.html" hidden>预览</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var $ = function (s, r) { return (r || document).querySelector(s); };
+      var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+      var cur = 1;
+
+      /* 向导步骤 */
+      function go(n) {
+        cur = n;
+        $('#step-1').hidden = n !== 1;
+        $('#step-2').hidden = n !== 2;
+        $$('.steps .step').forEach(function (s) {
+          var k = +s.getAttribute('data-goto');
+          if (!k) return;
+          s.classList.toggle('is-active', k === n);
+          s.classList.toggle('is-done', k < n);
+        });
+        $('#btnPrev').hidden = n === 1;
+        $('#btnNext').hidden = n !== 1;
+        $('#btnPreview').hidden = n !== 2;
+        $('#footHint').textContent = n === 1 ? '第 1 / 2 步' : '第 2 / 2 步';
+        window.scrollTo(0, 0);
+      }
+      $$('.steps [data-goto]').forEach(function (b) {
+        b.addEventListener('click', function () { go(+b.getAttribute('data-goto')); });
+      });
+      $('#btnNext').addEventListener('click', function () { go(2); });
+      $('#btnPrev').addEventListener('click', function () { go(1); });
+
+      /* A. 待拆分字段：最多 3 个（D-3 硬熔断之一） */
+      var picked = ['标签', '负责人'];
+      var combine = 'pos';
+      function selectedFields() {
+        return $$('#splitChips .field-chip.is-on').map(function (c) { return c.getAttribute('data-field'); });
+      }
+      function render() {
+        var sel = selectedFields();
+        $$('#splitRows .fld-row').forEach(function (r) { r.hidden = sel.indexOf(r.getAttribute('data-for')) < 0; });
+        $('#splitStat').textContent = '已选 ' + sel.length + ' / 3 个';
+        $('#combineSec').hidden = sel.length < 2;
+        /* 按位置配对（选了两个以上字段）时，空的段固定按位置保留：文本字段的「忽略 / 拆出一个空值」不让改；
+           换回两两组合或只拆一个字段时，恢复原来的选择 */
+        var pos = combine === 'pos' && sel.length >= 2;
+        $('#posEmptyNote').hidden = !pos;
+        $$('#splitRows [data-empty]').forEach(function (s) {
+          s.querySelector('[value="keep"]').style.display = pos ? '' : 'none';
+          /* 刚切进按位置配对时（下拉框还没被锁住），先记下用户刚才选的；锁住之后值固定是「按位置保留」，不再记 */
+          if (pos && !s.disabled && s.value !== 'keep') s.setAttribute('data-user-choice', s.value);
+          s.value = pos ? 'keep' : (s.getAttribute('data-user-choice') || 'ignore');
+          s.disabled = pos;
+        });
+        /* 联动规则②：待拆字段不能出现在同步写入字段里 */
+        $$('#syncChips .field-chip').forEach(function (c) {
+          var isSplit = sel.indexOf(c.getAttribute('data-field')) >= 0;
+          c.classList.toggle('is-off', isSplit);
+          if (isSplit) { c.setAttribute('tabindex', '-1'); c.setAttribute('aria-disabled', 'true'); c.title = '待拆分的字段不能同步写入'; }
+          else { c.removeAttribute('tabindex'); c.removeAttribute('aria-disabled'); c.removeAttribute('title'); }
+        });
+        syncPicked = $$('#syncChips .field-chip.is-on').map(function (c) { return c.getAttribute('data-field'); });
+        $('#syncStat').textContent = '已选 ' + syncPicked.length + ' 个';
+        checkMap();
+        /* 熔断估算：按位置配对取较大者（值最多的那条记录 20 × 15，出 20 行）；
+           两两组合相乘（20 × 15 = 300 行，超过单条上限，红色阻断；合计 300 + 252 + 1,010 = 1,562 行） */
+        var per = combine === 'pos' ? 20 : 300;
+        var total = combine === 'pos' ? 312 : 1562;
+        var fuse = $('#fuseLine');
+        fuse.className = 'fuse' + (per > 200 ? ' is-danger' : '');
+        fuse.lastElementChild.textContent = per > 200 ? '已阻断' : '正常';
+        fuse.firstElementChild.textContent = '单条最多 ' + per + ' 行（上限 200）· 本次预计 ' + total.toLocaleString('en-US') + ' 行';
+      }
+      var syncPicked = [];
+      $$('#splitChips .field-chip').forEach(function (c) {
+        c.addEventListener('click', function () {
+          var on = c.classList.contains('is-on');
+          if (!on && selectedFields().length >= 3) { window.mogeToast('一次最多同时拆分 3 个字段'); return; }
+          c.classList.toggle('is-on', !on);
+          render();
+        });
+      });
+
+      /* B. 组合方式 */
+      $$('.duo-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          combine = card.getAttribute('data-combine');
+          $$('.duo-card').forEach(function (x) {
+            var on = x === card;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-checked', on ? 'true' : 'false');
+          });
+          $$('[data-for-combine]').forEach(function (r) { r.hidden = r.getAttribute('data-for-combine') !== combine; });
+          render();
+        });
+      });
+
+      /* C. 同步写入字段 */
+      $$('#syncChips .field-chip').forEach(function (c) {
+        c.addEventListener('click', function () {
+          if (c.classList.contains('is-off')) return;
+          c.classList.toggle('is-on');
+          render();
+        });
+      });
+
+      /* D. 映射关系：增删配对行 + 联动规则① */
+      var mapSeq = 2;
+      $('#addMap').addEventListener('click', function () {
+        mapSeq += 1;
+        var row = $('#mapList .map-row').cloneNode(true);
+        row.querySelector('.map-idx').textContent = mapSeq;
+        row.querySelector('[data-map="src"]').selectedIndex = 0;
+        row.querySelector('[data-map="dst"]').selectedIndex = 1;
+        $('#mapList').appendChild(row);
+        bindMap(row);
+        render();
+      });
+      function checkMap() {
+        var bad = $$('#mapList [data-map="dst"]').filter(function (s) {
+          if (/（原字段）$/.test(s.value)) return false;
+          var v = s.value.replace(/（.*$/, '');
+          return syncPicked.indexOf(v) < 0;
+        });
+        $('#mapAlert').hidden = bad.length === 0;
+        if (bad.length) {
+          var name = bad[0].value.replace(/（.*$/, '');
+          $('#mapAlertTitle').textContent = '「' + name + '」还没勾选为同步写入字段';
+          $('#mapFix').textContent = '一键把「' + name + '」加入同步写入字段';
+          $('#mapFix').setAttribute('data-field', name);
+        }
+      }
+      function bindMap(row) {
+        $$('.map-del', row).forEach(function (b) {
+          b.addEventListener('click', function () {
+            var same = $$('#mapList .map-row').filter(function (r) { return r.querySelector('[data-map="src"]').value === row.querySelector('[data-map="src"]').value; });
+            if (same.length <= 1) { window.mogeToast('「{0}」要留一行映射，否则拆出的值没有地方写'.replace('{0}', row.querySelector('[data-map="src"]').value)); return; }
+            row.parentNode.removeChild(row);
+            renumber();
+            render();
+          });
+        });
+        $$('select', row).forEach(function (s) { s.addEventListener('change', render); });
+      }
+      function renumber() {
+        $$('#mapList .map-row').forEach(function (r, i) { r.querySelector('.map-idx').textContent = i + 1; });
+      }
+      $$('#mapList .map-row').forEach(bindMap);
+      $('#mapFix').addEventListener('click', function () {
+        var name = $('#mapFix').getAttribute('data-field');
+        $$('#syncChips .field-chip').forEach(function (c) {
+          if (c.getAttribute('data-field') === name) c.classList.add('is-on');
+        });
+        render();
+        window.mogeToast('已把「' + name + '」加入同步写入字段');
+      });
+
+      /* E. 保存形式与写入位置 */
+      var saveMode = 'alone';
+      function renderSave() {
+        $$('[data-save]').forEach(function (r) {
+          var on = r.getAttribute('data-save') === saveMode;
+          r.classList.toggle('is-on', on);
+          r.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        $('#parentFieldRow').hidden = saveMode !== 'child';
+        $('#saveDesc').textContent = saveMode === 'child'
+          ? '子记录挂在原始记录下面，需要表里已有父记录字段。'
+          : '独立记录与原始记录没有父子关联。';
+        /* 联动规则③：子记录模式不允许删除原始记录 */
+        var lock = saveMode === 'child';
+        var sw = $('#delSwitch');
+        sw.classList.toggle('is-on', !lock && sw.classList.contains('is-on'));
+        sw.classList.toggle('is-disabled', lock);
+        sw.setAttribute('aria-checked', (!lock && sw.classList.contains('is-on')) ? 'true' : 'false');
+        sw.setAttribute('aria-disabled', lock ? 'true' : 'false');
+        $('#delDesc').textContent = lock
+          ? '子记录模式依赖父子关系，不允许删除原始记录。'
+          : '每条源记录的全部拆出行都写成功后才会删除；写了一半失败的保留原行，并在报告里列明。';
+      }
+      $$('[data-save]').forEach(function (r) {
+        r.addEventListener('click', function () {
+          if (r.classList.contains('is-off')) return;
+          saveMode = r.getAttribute('data-save');
+          renderSave();
+        });
+      });
+      $('#delSwitch').addEventListener('click', function () {
+        if (this.classList.contains('is-disabled')) return;
+        this.classList.toggle('is-on');
+        this.setAttribute('aria-checked', this.classList.contains('is-on') ? 'true' : 'false');
+      });
+
+      /* 文本字段的独立分隔符控件：选「自定义…」时出现输入框 */
+      $('[data-for="标签"] [data-delim]').addEventListener('change', function () {
+        $('#customDelimRow').hidden = this.selectedIndex !== 5;
+      });
+      /* 选数据表与视图：带搜索的单选列表；下面五个数字跟着所选的表和视图走
+         （视图内记录 = 以前拆出的行 + 以前拆过的源记录 + 本次要拆的源记录 + 没有可拆的值或按设置跳过的源记录） */
+      var VIEWS = {
+        '订单明细': { '全部记录（184 条）': [184, 40, 18, 126, 0], '待拆分（126 条）': [126, 0, 0, 126, 0], '本月订单（61 条）': [61, 14, 6, 41, 0] },
+        '采购明细': { '全部记录（48 条）': [48, 0, 0, 46, 2] },
+        '退货登记': { '全部记录（12 条）': [12, 0, 0, 12, 0] }
+      };
+      function showScope(row, view) {
+        var s = VIEWS[row.getAttribute('data-table')][view];
+        ['rgAll', 'rgRows', 'rgParents', 'rgTodo', 'rgNone'].forEach(function (id, i) {
+          document.getElementById(id).textContent = s[i] + ' 条';
+        });
+      }
+      var VIEW_LISTS = {};
+      Object.keys(VIEWS).forEach(function (k) { VIEW_LISTS[k] = Object.keys(VIEWS[k]); });
+      window.mogeTablePicker({ list: 'tableList', search: 'tableSearch', views: 'viewSelect', data: VIEW_LISTS, onPick: showScope, onView: showScope });
+
+      var q = new URLSearchParams(location.search);
+      /* 从自动化参数页的「修改规则」进来：保存后回到参数页 */
+      if (q.get('from') === 'params') {
+        $('#btnPreview').setAttribute('href', 'split-params.html?updated=1');
+        $('#btnPreview').textContent = '保存并回到自动化参数';
+      }
+      render();
+      renderSave();
+      go(1);
+      if (q.get('step') === '2') go(2);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+单条最多 3‖Up to 300 rows per record (limit 200)‖1 レコードあたり最大 300 行（上限 200）
+单条最多 6 行（上限 200）· 本次合‖Up to 6 rows per record (limit 200) · 312 rows in total‖1 レコードあたり最大 6 行（上限 200）· 合計 312 行
+单条最多 6 行（上限 200）· 本次预‖Up to 6 rows per record (limit 200) · estimated 312 rows‖1 レコードあたり最大 6 行（上限 200）· 今回は推定 312 行
+单选‖Single select‖単一選択
+单选 / 多‖Auto-merge single select / multi-select options‖単一選択 / 複数選択の選択肢を自動統合
+单选多选选项‖Auto-merge single select / multi-select options‖単一選択 / 複数選択の選択肢を自動統合
+单选字段只有‖A single select field has only one value and does not need splitting‖単一選択フィールドは値が 1 つのため分割不要です
+历史记录‖History‖履歴
+原因：‖Reason:‖理由：
+原因：① 人‖Reason: ① the people field contains 2 departed members who are not visible to the current account; ② the single select column uses linked options.‖理由：① 人物フィールドに、現在のアカウントからは見えない退職済みメンバーが 2 名含まれています。② 単一選択列で参照オプションが使用されています。
+原因：源字段‖Reason: the source field is “Attachment” and the target field is “Number”, which is outside the 26×26 auto-convertible range.‖理由：ソースフィールドが「添付ファイル」、ターゲットフィールドが「数値」で、26×26 の自動変換対象範囲外です。
+原因：目标表已‖Reason: the target table already has a user-created field named “Source Record ID”, but its current type is “Number” (the system requires “Text”).‖理由：ターゲットテーブルにユーザー作成の同名フィールド「Source Record ID」が既に存在しますが、現在の型が「数値」です（システムは「テキスト」を要求します）。
+原因：目标表的‖Reason: “订单总额” in the target table is a formula field, and the Lark API does not support writing to formula columns.‖理由：ターゲットテーブルの「订单总额」は数式フィールドで、Lark API は数式列への書き込みに対応していません。
+原因：该源表‖Reason: this source table has been deleted or renamed; table ID tblHx92kQ cannot be found in the current Base.‖理由：このソーステーブルは削除または名前変更されており、現在のベースでテーブル ID tblHx92kQ が見つかりません。
+原始记录‖Original record‖元レコード
+原始记录保留‖Original record kept‖元レコードは保持
+原版拆分不建‖The original plugin's split does not create Source Record ID, so the first run is held for confirmation first; see “Moge Field Row Split”.‖旧プラグインの分割では Source Record ID を作成しないため、初回実行時は一度停止して確認します。「モグ フィールド行分割」を参照してください。
+去支持群‖Go to support group‖サポートグループへ
+去第 1 步‖Go to step 1 to reselect tables‖ステップ 1 でテーブルを選び直す
+去配置群机器‖Set up group bot‖グループロボットを設定
+去重依据与更‖Deduplication key and update key are not the same field‖重複排除キーと更新キーが同じフィールドではありません
+去重依据字段‖Deduplication key field‖重複排除キーフィールド
+去重略过‖Skipped by dedup‖重複排除でスキップ
+参数已生成并‖Parameters generated and copied. Paste them into the “Send request” node of your Base automation‖パラメータを生成してコピーしました。ベースのオートメーションの「リクエスト送信」ノードに貼り付けてください
+取消‖Cancel‖キャンセル
+只向已配对的‖Distribute only to paired tables; unpaired values stay in the source table untouched.‖ペアリング済みのテーブルにのみ振り分け、ペアリングされていない値はソーステーブルにそのまま残します。
+只处理当前视‖Only records visible in the current view that have not been split yet are processed.‖現在のビューに表示されている、まだ分割されていないレコードのみ処理します。
+只处理视图里‖Only records visible in the view that have not been split yet are processed.‖ビューに表示されている、まだ分割されていないレコードのみ処理します。
+只拆触发的那‖Split only the triggering record‖トリガーとなった 1 件のみ分割
+只换了请求地‖Only the request URL was swapped‖リクエスト URL のみを差し替えた場合
+只有一个值的记录‖Records with only one value‖値が 1 つしかないレコード
+只有一个值的记录怎‖What to do with records that have only one value‖値が 1 つしかないレコードの扱い
+只有文档所有‖Only the document owner / admin can generate a personal base token in the Base web app; if you do not have permission, ask them for one‖ドキュメント所有者 / 管理者のみがベースのウェブ版でパーソナルベーストークンを生成できます。権限がない場合はこれらの担当者に依頼してください
+只能选单选或‖Only single select or multi-select fields can be used, with at most 20 values per run. When a record has multiple values in a multi-select field, it is written to the table for each of those values.‖選択できるのは単一選択または複数選択フィールドのみで、1 回あたり最大 20 個の値です。複数選択フィールドで 1 レコードに複数の値が含まれる場合、それぞれの値に対応するテーブルへ書き込まれます。
+可用类型：文‖Supported types: Text, Formula, Auto number, Number, Single select, Phone, Email. Records with an empty dedup field are not deduplicated and are updated by Source Record ID.‖利用可能な型：テキスト、数式、自動採番、数値、単一選択、電話、メール。重複排除フィールドが空のレコードは重複排除の対象外で、Source Record ID で更新されます。
+各分表的选项‖Options from each sub-table are merged into the target table automatically.‖各分割テーブルの選択肢は自動的にターゲットテーブルへ統合されます。
+各字段的值全‖Every value from each field is combined with every other.‖各フィールドの値をすべて組み合わせます。
+合并一次‖Merge once‖1 回統合
+合并一次（免‖Merge once (no token required)‖1 回統合（トークン不要）
+合并写入需要‖Merging requires edit access to the target table; setting up a scheduled merge requires a personal base token generated on the web by the document owner or an admin.‖統合の書き込みにはターゲットテーブルの編集権限が必要です。定期統合を設定するには、ドキュメント所有者または管理者がウェブ版で生成したパーソナルベーストークンが必要です。
+合并前清空目‖Clear the target table before merging‖統合前にターゲットテーブルをクリア
+合并前预览‖Preview before merge‖統合前プレビュー
+合并后保留父‖Parent-child relationships are kept after merging by reusing or creating Source Parent ID.‖統合後も親子関係を保持し、Source Parent ID を再利用または新規作成します。
+合并完成（耗‖Merge complete (18.4 s · 3 records had field write errors)‖統合完了（18.4 秒 · 3 件のレコードでフィールド書き込みエラー）
+合并步骤‖Merge steps‖統合ステップ
+合计 1,0‖1,010 rows in total, within the limit‖合計 1,010 行、上限内
+合计金额‖合计金额‖合计金额
+合计金额拆分‖Field where the split 合计金额 values are stored‖分割した 合计金额 の値の保存先フィールド
+同一键值在源‖When the same key value appears more than once in the source data, only the most recently updated record is kept.‖同じキー値がソースデータに複数回出現する場合、最後に更新された 1 件のみ保持します。
+同名同类型的‖Fields with the same name and type are paired automatically; “下单日期” is a formula in 华南分表 that returns a date, so it is converted automatically before writing.‖同名・同型のフィールドは自動的にペアリングされます。「下单日期」は华南分表では数式で結果が日付のため、自動変換して書き込まれます。
+同文件合并‖Merge within one Base‖同一ベース内の統合
+同步写入字段‖Fields to carry over‖同期書き込みフィールド
+同步删除‖Sync deletions‖削除の同期
+同步删除（源‖Sync deletions (records deleted in the source table are removed as whole rows from the target table)‖削除の同期（ソーステーブルで削除されたレコードをターゲットテーブルから行ごと削除）
+同步字段‖Fields to carry over‖同期書き込みフィールド
+同步父子记录‖Sync parent-child record hierarchy‖親子レコードの階層を同期
+同行合并‖Merge into one row‖同一行に統合
+向文档管理员‖Get a personal base token from the document admin‖ドキュメント管理者からパーソナルベーストークンを取得
+含永久授权码‖Contains a permanent personal base token; do not screenshot or share it when asking for help‖永続的なパーソナルベーストークンが含まれます。相談時にスクリーンショットを外部に共有しないでください
+含税金额‖含税金额‖含税金额
+员工花名册（‖员工花名册 (256 records)‖员工花名册（256 件）
+周敏‖周敏‖周敏
+命中 1 张‖Matched 1 data table, 2 fields to split and 2 mappings; no invalid fields.‖データテーブル 1 件、分割対象フィールド 2 件、マッピング 2 件に一致。無効なフィールドはありません。
+命中 3 张‖Matched 3 source tables, 1 target table and 6 field mappings; no invalid fields.‖ソーステーブル 3 件、ターゲットテーブル 1 件、フィールドマッピング 6 件に一致。無効なフィールドはありません。
+回去改为「按‖Go back and switch to “Pair by position”‖戻って「位置でペアリング」に変更
+回执会提示先‖The receipt asks you to first confirm “Past split data has been cleared”; the run proceeds only when the first-run confirmation flag is included.‖実行結果レシートではまず「過去の分割データは除外済み」の確認を求められ、初回実行確認フラグを付けて初めて実行されます。
+回执已推送至‖Receipt sent to the configured group bot‖実行結果レシートを設定済みのグループロボットに送信しました
+回首页‖Back to home‖ホームへ戻る
+在接收异步回‖At the end of the automation that receives the async receipt, add a native “Send Lark message” step that @-mentions the owner directly when the receipt status is “Failed” or “Authorization expired”.‖非同期の実行結果レシートを受け取るオートメーションの末尾に、標準の「Lark メッセージを送信」ステップを追加します。レシートのステータスが「失敗」または「認証失効」のときは、担当者を直接 @ メンションします。
+在职（231‖在职 (231 records)‖在职（231 件）
+墨格 · 最近的执行‖Moge · Recent runs‖モグ · 最近の実行
+墨格 · 最近的执行（授‖Moge · Recent runs (authorization expired, refresh pending)‖モグ · 最近の実行（認証失効・更新待ち）
+墨格 · 最近的执行（断‖Moge · Recent runs (network error)‖モグ · 最近の実行（ネットワークエラー）
+墨格 · 最近的执行（首‖Moge · Recent runs (first-run verification and issuance)‖モグ · 最近の実行（初回検証・発行）
+墨格 · 管‖Moge · Task credentials (multiple credentials and one-click reset)‖モグ · タスク管理資格情報（複数資格情報の併存とワンクリックリセット）
+墨格多表汇总‖Moge Multi-table Merge‖モグ 複数テーブル統合
+墨格多表汇总 · 一‖Moge Multi-table Merge · One-time merge wizard‖モグ 複数テーブル統合 · 1 回統合ウィザード
+墨格多表汇总 · 从‖Moge Multi-table Merge · Migrate from the original plugin‖モグ 複数テーブル統合 · 旧プラグインからの移行
+墨格多表汇总 · 合‖Moge Multi-table Merge · Merge in progress (two-stage progress)‖モグ 複数テーブル統合 · 統合実行中（2 段階の進捗）
+墨格多表汇总 · 四‖Moge Multi-table Merge · Four empty states‖モグ 複数テーブル統合 · 4 種類の空状態
+墨格多表汇总 · 定‖Moge Multi-table Merge · Scheduled merge and parameter generation‖モグ 複数テーブル統合 · 定期統合とパラメータ生成
+墨格多表汇总 · 执‖Moge Multi-table Merge · Run report‖モグ 複数テーブル統合 · 実行レポート
+墨格多表汇总 · 预‖Moge Multi-table Merge · Pre-check errors and how to fix them‖モグ 複数テーブル統合 · 事前チェックエラーと修復ガイド
+墨格多表汇总 · 首‖Moge Multi-table Merge · First open‖モグ 複数テーブル統合 · 初回起動
+墨格字段拆行‖Moge Field Row Split‖モグ フィールド行分割
+墨格字段拆行 · 执行中‖Moge Field Row Split · Running‖モグ フィールド行分割 · 実行中
+墨格字段拆行 · 执行报‖Moge Field Row Split · Run report‖モグ フィールド行分割 · 実行レポート
+墨格字段拆行 · 拆分一‖Moge Field Row Split · Split once‖モグ フィールド行分割 · 1 回分割
+墨格字段拆行 · 拆分前‖Moge Field Row Split · Preview before split‖モグ フィールド行分割 · 分割前プレビュー
+墨格字段拆行 · 按值分表‖Moge Field Row Split · Distribute by value‖モグ フィールド行分割 · 値ごとにテーブルへ振り分け
+墨格字段拆行 · 按值分表预‖Moge Field Row Split · Distribute by value preview‖モグ フィールド行分割 · 値ごとにテーブルへ振り分けのプレビュー
+墨格字段拆行 · 自‖Moge Field Row Split · Automation split parameters‖モグ フィールド行分割 · オートメーション分割パラメータ
+墨格字段拆行 · 预览（老‖Moge Field Row Split · Preview (first-run confirmation for existing users)‖モグ フィールド行分割 · プレビュー（既存ユーザーの初回実行確認）
+墨格字段拆行 · 预览（超‖Moge Field Row Split · Preview (over-limit block)‖モグ フィールド行分割 · プレビュー（上限超過でブロック）
+墨格字段拆行 · 预览（预‖Moge Field Row Split · Preview (pre-check error)‖モグ フィールド行分割 · プレビュー（事前チェックエラー）
+墨格字段拆行 · 首‖Moge Field Row Split · First open‖モグ フィールド行分割 · 初回起動
+处理明细‖Processing details‖処理明細
+备注（文本）‖备注 (Text)‖备注（テキスト）
+复制参数 J‖Copy parameters JSON‖パラメータ JSON をコピー
+复制向管理员‖Copy request note for admin‖管理者向け申請説明をコピー
+复制地址‖Copy URL‖URL をコピー
+复制对账清单‖Copy reconciliation checklist‖照合リストをコピー
+复制执行编号‖Copy run ID‖実行 ID をコピー
+复制请求体‖Copy request body‖リクエスト本文をコピー
+复用目标表已‖Reuse the existing Source Record ID and Source Table in the target table‖ターゲットテーブルに既存の Source Record ID・Source Table を再利用
+多个字段怎么‖How to combine multiple fields‖複数フィールドの組み合わせ方
+多值字段按人‖Multi-value fields are split out one member at a time; no delimiter is needed.‖複数値フィールドは人物ごとに 1 つずつ分割され、区切り文字は不要です。
+多凭据与一键‖Multiple credentials and one-click reset‖複数資格情報とワンクリックリセット
+多字段组合方‖Multi-field combination method‖複数フィールドの組み合わせ方
+多维表格授权码‖Personal base token‖パーソナルベーストークン
+多维表格授权码（‖Personal base token (PersonalBaseToken)‖パーソナルベーストークン（PersonalBaseToken）
+多选字段只配‖When only some values of a multi-select field are paired, the original record is kept and the report lists these records separately to avoid data loss.‖複数選択フィールドの一部の値しかペアリングしていない場合、元レコードは保持され、データ消失を防ぐためレポートにこれらのレコードが別途記載されます。
+大表抽样‖Large-table sampling‖大規模テーブルのサンプリング
+失败‖Failed‖失敗
+失败明细分组‖Failure details grouped‖失敗明細のグループ
+失败明细（按原因分组 · 0‖Failure details (grouped by reason · 0 records)‖失敗明細（理由別グループ · 0 件）
+失败明细（按原因分组 · 3‖Failure details (grouped by reason · 3 records)‖失敗明細（理由別グループ · 3 件）
+如何更新授权‖How to update the personal base token‖パーソナルベーストークンの更新方法
+姓名、工号、‖姓名、工号、岗位、入职日期、直属主管 (5)‖姓名、工号、岗位、入职日期、直属主管（5 件）
+子记录‖Child record‖子レコード
+字段 1 的‖The nth value of field 1 is paired with the nth value of field 2.‖フィールド 1 の n 番目の値を、フィールド 2 の n 番目の値とペアリングします。
+字段不兼容提‖Incompatible field warnings (skipped when writing)‖フィールド非互換の警告（書き込み時にスキップ）
+字段兼容预检‖Field compatibility pre-check details‖フィールド互換性の事前チェック詳細
+孙倩‖孙倩‖孙倩
+完成并查看报‖Finish and view report‖完了してレポートを表示
+定时任务失败‖When a scheduled task fails, the receipt states which Base's authorization has expired and where to update it.‖定期タスクが失敗した場合、実行結果レシートにどのベースの認証が失効したかと、更新方法が記載されます。
+定时合并‖Scheduled merge‖定期統合
+定时合并 ·‖Scheduled merge · Parameter generation‖定期統合 · パラメータ生成
+定时合并 → 全国汇总总表‖Scheduled merge → 全国汇总总表‖定期統合 → 全国汇总总表
+定时合并 → 全国汇总总表 +‖Scheduled merge → 全国汇总总表 + 财务对账快照表‖定期統合 → 全国汇总总表 + 财务对账快照表
+定时合并 → 季‖Scheduled merge → 季度归档表 (clear the target table)‖定期統合 → 季度归档表（ターゲットテーブルをクリア）
+定时合并（自‖Scheduled merge (automation parameters)‖定期統合（オートメーションパラメータ）
+客户‖客户‖客户
+客户（文本）‖客户 (Text)‖客户（テキスト）
+对全部 12‖Split all 126 source records‖126 件すべてのソースレコードを分割
+对账‖Reconcile‖照合
+对账单号‖对账单号‖对账单号
+对账单号（与‖对账单号 (aligned with the dedup field)‖对账单号（重複排除フィールドと一致）
+导入 JSO‖Import JSON‖JSON を読み込む
+导入原版参数‖Import parameters from the original plugin‖旧プラグインのパラメータを読み込む
+导入原版参数，‖Import the original plugin's parameters, reconcile first, then switch‖旧プラグインのパラメータを読み込み、先に照合してから切り替え
+导入原版或历‖Import parameters from the original plugin or from history‖旧プラグインまたは過去のパラメータを読み込む
+导入旧参数‖Import old parameters‖旧パラメータを読み込む
+导入本机配置‖Import local settings JSON‖端末内の設定 JSON を読み込む
+导出 JSO‖Export JSON‖JSON を書き出す
+导出不含授权‖Exports exclude the personal base token, task credentials, and webhook URL‖書き出しにはパーソナルベーストークン、タスク資格情報、Webhook URL は含まれません
+导出分表明细‖Export sub-table details‖分割テーブル明細を書き出す
+导出明细‖Export details‖明細を書き出す
+导出本机配置‖Export local settings JSON‖端末内の設定 JSON を書き出す
+将写入‖To be written‖書き込み予定
+将新增‖To be added‖新規追加予定
+将新增行‖Rows to be added‖新規追加予定行
+将新建 1 张数据表‖1 new data table will be created‖データテーブル 1 件を新規作成します
+将新建 1 张数据表「‖Create 1 new data table “华北”?‖データテーブル「华北」を新規作成しますか？
+将更新‖To be updated‖更新予定
+将永久删除《全‖This will permanently delete all 1,098 current rows in “全国汇总总表”‖『全国汇总总表』の現在の全 1,098 行を完全に削除します
+将永久删除《订‖This will permanently delete the 126 original records in the current view of “订单明细”; this action cannot be undone‖『订单明细』の現在のビューにある 126 件の元レコードを完全に削除します。この操作は元に戻せません
+岗位（文本，‖岗位 (Text, cannot be used as the basis)‖岗位（テキスト、基準にできません）
+工号（自动编‖工号 (Auto number)‖工号（自動採番）
+已下载 moge-r‖moge-rollup-config.json downloaded (credentials and Webhook removed)‖moge-rollup-config.json をダウンロードしました（資格情報と Webhook は除去済み）
+已下载 moge-s‖moge-split-rows-config.json downloaded (credentials and Webhook removed)‖moge-split-rows-config.json をダウンロードしました（資格情報と Webhook は除去済み）
+已写入‖Written‖書き込み済み
+已写入 1,‖1,400 / 2,150 rows written (stopped at “分表 3”)‖1,400 / 2,150 行を書き込みました（「分表 3」で停止）
+已写入的‖Already written:‖書き込み済みの
+已写入的 1,‖The 1,462 rows already written are kept in the target table and the remaining 688 rows are unwritten; rerunning with the same settings skips the written records automatically.‖書き込み済みの 1,462 行はターゲットテーブルに保持され、残り 688 行は未書き込みです。同じ設定で再実行すると、書き込み済みのレコードは自動的にスキップされます。
+已写入的 212 行保留，剩‖The 212 rows already written are kept and the remaining 100 rows are unwritten; rerunning with the same settings only fills in these rows, without duplicates.‖書き込み済みの 212 行は保持され、残り 100 行は未書き込みです。同じ設定で再実行すると、これらの行のみ補完され、重複は発生しません。
+已写入的 3‖The 3,120 rows already written are kept; once the target table is released, a new task can start immediately.‖書き込み済みの 3,120 行は保持されます。ターゲットテーブルが解放され次第、新しいタスクをすぐに開始できます。
+已写入目标表‖The 1,462 rows already written to the target table are kept (not rolled back); rerunning with the same settings afterwards skips the written records automatically.‖ターゲットテーブルに書き込み済みの 1,462 行のレコードは保持されます（ロールバックされません）。その後、同じ設定で再実行すると書き込み済みのレコードは自動的にスキップされます。
+已刷新当前多‖Refreshed the data table list of the current Base‖現在のベースのデータテーブル一覧を更新しました
+已刷新，列表‖Refreshed; the list syncs automatically every 5 seconds‖更新しました。リストは 5 秒ごとに自動同期されます
+已取消勾选「‖“审批金额” field unchecked; you can run the pre-check again‖「审批金额」フィールドの選択を解除しました。再度事前チェックできます
+已命中 3 张‖Matched 3 source tables (华东 / 华北 / 华南门店日报); tables added later whose name contains “门店日报” are included automatically, with no need to regenerate the parameters.‖ソーステーブル 3 件（华东 / 华北 / 华南门店日报）に一致しました。今後「门店日报」を含むテーブルが追加されると自動的に組み込まれ、パラメータの再生成は不要です。
+已回显历史参‖Historical parameters restored; advanced options kept‖過去のパラメータを反映し、詳細オプションは保持しました
+已复制发给文‖Copied the permission request note to send to the document admin‖ドキュメント管理者に送る権限申請の説明をコピーしました
+已复制向管理‖Copied the request message for asking an admin for a personal base token‖管理者にパーソナルベーストークンを申請する際の説明メッセージをコピーしました
+已复制完整自‖Full automation request body JSON copied (contains the real personal base token; never share it)‖オートメーション用の完全なリクエスト本文 JSON をコピーしました（実際のパーソナルベーストークンを含みます。外部に共有しないでください）
+已复制对账清‖Reconciliation checklist copied: row count, distinct count of 订单编号, total amount, number of groups by region‖照合リストをコピーしました：行数、订单编号の重複排除後の件数、金額合計、地域別のグループ数
+已复制当前多‖Current Base JSON copied (paste it into the cross-Base settings in another file)‖現在のベースの JSON をコピーしました（他のファイルのクロスベース設定に貼り付けてください）
+已复制执行编号 RUN-20261213‖Run ID RUN-20261213-2B8F71 copied‖実行 ID RUN-20261213-2B8F71 をコピーしました
+已复制执行编号 RUN-20261214-1‖Run ID RUN-20261214-11D0A7 copied‖実行 ID RUN-20261214-11D0A7 をコピーしました
+已复制执行编号 RUN-20261214-5‖Run ID RUN-20261214-5C19E4 copied‖実行 ID RUN-20261214-5C19E4 をコピーしました
+已复制执行编号 RUN-20261214-8A‖Run ID RUN-20261214-8A71C0 copied‖実行 ID RUN-20261214-8A71C0 をコピーしました
+已复制执行编号 RUN-20261214-8F‖Run ID RUN-20261214-8F3A21 copied; send it to the support group to locate the log for this run‖実行 ID RUN-20261214-8F3A21 をコピーしました。サポートグループに送信すると今回のログを特定できます
+已复制执行编号 RUN-20261214-9‖Run ID RUN-20261214-9B4E07 copied; send it to the support group to locate the log for this run‖実行 ID RUN-20261214-9B4E07 をコピーしました。サポートグループに送信すると今回のログを特定できます
+已复制请求体‖Request body JSON copied (the personal base token is masked; restore the plaintext before pasting it into the automation node)‖リクエスト本文 JSON をコピーしました（パーソナルベーストークンはマスク済みです。オートメーションノードに貼り付ける前に平文に戻してください）
+已复制请求地址：https://split-merge.snapdiff.app/api/v1/m‖Request URL copied: https://split-merge.snapdiff.app/api/v1/merge‖リクエスト URL をコピーしました：https://split-merge.snapdiff.app/api/v1/merge
+已复制请求地址：https://split-merge.snapdiff.app/api/v1/s‖Request URL copied: https://split-merge.snapdiff.app/api/v1/split-rows‖リクエスト URL をコピーしました：https://split-merge.snapdiff.app/api/v1/split-rows
+已失效‖Invalid‖無効
+已存在‖Already exists‖既に存在
+已完成‖Completed‖完了
+已导入本机配置（2‖Local settings imported (2 fields to split, 2 mappings)‖端末内の設定を読み込みました（分割対象フィールド 2 件、マッピング 2 件）
+已导入本机配置（3‖Local settings imported (3 source tables, 6 mapped fields)‖端末内の設定を読み込みました（ソーステーブル 3 件、マッピング済みフィールド 6 件）
+已导出失败明‖Failure details CSV exported (includes source table, record ID, field name and failure reason)‖失敗明細 CSV を書き出しました（ソーステーブル、レコード ID、フィールド名、失敗理由を含む）
+已导出执行明‖Run details CSV exported (includes source record ID, split row number and failure reason)‖実行明細 CSV を書き出しました（ソースレコード ID、分割行の番号、失敗理由を含む）
+已导出本批次‖Sub-table details CSV for this batch exported‖このバッチの分割テーブル明細 CSV を書き出しました
+已开启按字段‖Deduplication by field is on, so “Always add new” cannot be selected.‖フィールドによる重複排除が有効なため、「毎回新規追加」は選択できません。
+已打开成都墨‖Chengdu Mojiuyu official user support group opened (include the run ID when asking for help; do not screenshot the personal base token)‖成都墨久宇の公式ユーザーサポートグループを開きました（相談時は実行 ID を添えてください。パーソナルベーストークンをスクリーンショットしないでください）
+已拆分的行（‖Rows already split (58 records)‖分割済みの行（58 件）
+已拆未删补删‖Split but not deleted: deleting now‖分割済み・未削除の補完削除
+已拆过跳过‖Skipped (already split)‖分割済みでスキップ
+已拦截本次执‖This run was blocked; no data was written‖今回の実行をブロックし、データは一切書き込まれていません
+已按你的要求停止（停在第 8‖Stopped at your request (at batch 8 / 11, 华南门店日报)‖ご指示により停止しました（第 8 / 11 バッチ、华南门店日报）
+已按你的要求停止（停在第 9‖Stopped at your request (at batch 9 / 13)‖ご指示により停止しました（第 9 / 13 バッチ）
+已按表名自动‖2 values paired automatically by table name‖テーブル名で 2 つの値を自動ペアリングしました
+已新增‖Added‖新規追加済み
+已更新‖Updated‖更新済み
+已校验样例文件：moge-r‖Sample file validated: moge-rollup-config.json‖サンプルファイルを検証しました：moge-rollup-config.json
+已校验样例文件：moge-s‖Sample file validated: moge-split-rows-config.json‖サンプルファイルを検証しました：moge-split-rows-config.json
+已核对 · 保‖Reviewed · Kept‖確認済み · 保留
+已清空的 2‖The 2,400 cleared rows cannot be restored‖クリア済みの 2,400 行は元に戻せません
+已知晓将新建‖I understand 1 data table will be created‖データテーブル 1 件が新規作成されることを了解しました
+已知晓无法撤‖I understand this cannot be undone‖元に戻せないことを了解しました
+已移除「下单‖Mapping for “下单日期” removed‖「下单日期」のマッピングを削除しました
+已移除「订单‖Mapping for “订单编号” removed‖「订单编号」のマッピングを削除しました
+已移除「金额‖Mapping for “金额” removed‖「金额」のマッピングを削除しました
+已终止‖Stopped‖停止済み
+已结束‖Finished‖終了
+已结束的任务‖Finished tasks‖終了したタスク
+已自动剔除全‖All sensitive fields were removed automatically‖すべての機密フィールドを自動的に除去しました
+已读取 3 张‖3 source tables read (华东 / 华北 / 华南)‖ソーステーブル 3 件を読み込みました（华东 / 华北 / 华南）
+已读取「订单‖Read the all-records view of “订单明细”‖「订单明细」の全レコードビューを読み込みました
+已跳过‖Skipped‖スキップ済み
+已达上限 5‖Limit of 5 reached‖上限の 5 件に到達しました
+已选 2 /‖2 / 3 selected‖2 / 3 選択済み
+已选 3 个‖3 selected‖3 件選択済み
+已选 3 张‖3 tables selected · 2,150 rows in total‖3 件選択済み · 合計 2,150 行
+已选 6 /‖6 / 7 selected‖6 / 7 選択済み
+已选更新索引‖An update key field is selected, so clearing the target table is unavailable; switch to “Always add new” to enable it.‖更新キーフィールドが選択されているため、ターゲットテーブルのクリアは利用できません。「毎回新規追加」に変更すると有効にできます。
+已配‖Configured‖設定済み
+已重新执行字‖Field and permission pre-check run again‖フィールドと権限の事前チェックを再実行しました
+已重新检测当‖Current account permissions checked again‖現在のアカウントの権限を再チェックしました
+已重置：5 枚‖Reset: all 5 old credentials are now invalid‖リセット済み：旧の資格情報 5 件はすべて無効になりました
+已阻断‖Blocked‖ブロック済み
+已阻断，不会‖Blocked; no rows will be written. A single source record expands to at most 200 rows so that the rows split from one record can be written atomically in the same batch.‖ブロック済みです。行は一切書き込まれません。1 件のソースレコードは最大 200 行まで展開されます。これは、1 レコードから分割された行を同じバッチで原子的に書き込むためです。
+帮助与支持‖Help & support‖ヘルプとサポート
+常规列表‖Regular list‖通常リスト
+序号‖No.‖番号
+建议：等本次‖Suggestion: wait until this run finishes before taking action; if you must stop it, rerun it immediately afterwards.‖提案：今回の実行が完了してから対処してください。どうしても終了させる必要がある場合は、その後すぐに一度再実行してください。

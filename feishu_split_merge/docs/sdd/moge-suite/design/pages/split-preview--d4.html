@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 按值分表预览</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>按值分表</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="split-config.html">拆分一次</a>
+          <a class="menu-item is-current" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="按值分表步骤">
+      <span class="step is-done"><span class="step-dot">1</span><span>选数据</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step is-done" id="stepRule" href="split-d4.html"><span class="step-dot">2</span><span>配规则</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="sec-head">
+        <h1 class="page-title">按值分表 · 预览</h1>
+        <span class="tag tag-green" id="stateTag">预检通过</span>
+      </div>
+
+      <!-- 分发方式在「配规则」里选，预览页只显示结果、给「修改」入口。这里留着切换只是为了看两种预览，所以放在演示条里 -->
+      <div class="demo-bar" role="group" aria-label="原型演示：切换分发方式与预检状态（不属于产品界面）">
+        <span class="demo-tag">原型演示</span>
+        <div class="state-strip" aria-label="切换分发方式">
+          <button type="button" class="state-link is-current" data-dm="existing">分发到已有表</button>
+          <button type="button" class="state-link" data-dm="create">自动建表</button>
+        </div>
+        <button type="button" class="state-link" id="demoBlock">演示：自动建表被预检拦住</button>
+        <span class="demo-note">分发方式在「配规则」里选，真实产品里预览页只显示结果，要改点「修改」。</span>
+      </div>
+
+      <!-- 预检拦住的三种情况（自动建表）：没有建表权限、值超过 20 个、要建的表超过 20 张。都不写入、不建表 -->
+      <div class="alert alert-danger" id="blockAlert" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#forbid"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="blockTitle">当前账号没有新建数据表的权限，这次分发不会执行</div>
+          <p class="alert-desc" id="blockDesc">自动建表需要这个多维表格的「新建数据表」权限。请文档所有者开通后再试，或者改回「分发到已有表」。</p>
+          <div class="alert-actions">
+            <button type="button" class="btn-secondary btn-sm" id="blockCopy" data-tip="已复制说明，发给文档所有者就能开通新建数据表的权限">复制给文档所有者的说明</button>
+            <a class="btn-secondary btn-sm" id="blockBack" href="split-d4.html">回去修改</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat-num">256</span><span class="stat-lab">源记录</span></div>
+        <div class="stat"><span class="stat-num" id="stWrite">224</span><span class="stat-lab">将写入</span></div>
+        <div class="stat"><span class="stat-num" id="stStay">32</span><span class="stat-lab">留在源表</span></div>
+        <div class="stat"><span class="stat-num" id="stTables">2</span><span class="stat-lab">涉及目标表</span></div>
+      </div>
+
+      <!-- 逐行展示：每个值 → 表名 → 写入行数 -->
+      <section class="sec" aria-label="每个值的去向">
+        <div class="sec-head">
+          <h2 class="sec-title">每个值的去向</h2>
+          <span class="sec-aux">按「部门」分发</span>
+        </div>
+        <table class="mini-table">
+          <thead>
+            <tr><th style="width:72px;">值</th><th>目标表</th><th style="width:64px;">写入行数</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="cell-key">华东</td><td>华东分表</td><td class="num">128</td></tr>
+            <tr><td class="cell-key">华南</td><td>华南分表</td><td class="num">96</td></tr>
+            <tr><td class="cell-key">华北</td><td id="cellUnmatched" class="cell-empty">未配对</td><td class="num">32</td></tr>
+          </tbody>
+        </table>
+        <p class="hint" id="unmatchedHint">未匹配值「华北」的 32 条记录留在源表，回执里会写明。</p>
+      </section>
+
+      <!-- 分发方式（只显示，改要回配规则）、新表怎么建、各目标表的溯源字段 -->
+      <div class="listBox">
+        <div class="row">
+          <span class="row-main">
+            <span class="row-title" id="modeTitle">分发到已有表</span>
+            <span class="row-desc" id="modeDesc">只向已配对的表分发，没配对的值留在源表</span>
+          </span>
+          <a class="btn-text btn-sm" id="modeEdit" href="split-d4.html">修改</a>
+        </div>
+        <div class="row" id="createHow" hidden>
+          <span class="row-main">
+            <span class="row-title">新表照这张表的结构建</span>
+            <span class="row-desc">带不过去的字段类型会降级</span>
+          </span>
+        </div>
+        <div class="row">
+          <span class="row-main">
+            <span class="row-title">溯源字段</span>
+            <span class="row-desc" id="traceDesc">华东分表、华南分表：Source Record ID 已存在（文本）</span>
+          </span>
+          <span class="tag tag-green" id="traceTag">已就绪</span>
+        </div>
+      </div>
+
+      <!-- 待建表清单 + 降级字段提示；有待建表时强制阻断式确认 -->
+      <div id="createBlock" hidden>
+        <section class="sec" aria-label="待新建的表">
+          <div class="sec-head">
+            <h2 class="sec-title">将新建 1 张数据表</h2>
+            <span class="tag tag-orange">需确认</span>
+          </div>
+          <div class="listBox">
+            <div class="row">
+              <span class="row-main">
+                <span class="row-title">华北</span>
+                <span class="row-desc">写入 32 条记录</span>
+              </span>
+              <span class="tag tag-blue">待新建</span>
+            </div>
+          </div>
+          <p class="hint">本次 1 张（上限 20 张）。建表期间，这个多维表格里别的新建数据表的操作要稍等一下，避免同时建出两张同名的表。</p>
+        </section>
+
+        <section class="sec" aria-label="新表里会降级的字段">
+          <h2 class="sec-title">新表里会降级的字段</h2>
+          <div class="listBox">
+            <div class="row">
+              <span class="row-main"><span class="row-title">工号（自动编号）</span></span>
+              <span class="sec-aux">→ 文本（存当前值）</span>
+            </div>
+            <div class="row">
+              <span class="row-main"><span class="row-title">入职日期（创建时间）</span></span>
+              <span class="sec-aux">→ 日期时间</span>
+            </div>
+            <div class="row">
+              <span class="row-main"><span class="row-title">录入人（创建人）</span></span>
+              <span class="sec-aux">→ 人员</span>
+            </div>
+            <div class="row">
+              <span class="row-main"><span class="row-title">考勤记录（双向关联）</span></span>
+              <span class="sec-aux">→ 单向关联</span>
+            </div>
+            <div class="row">
+              <span class="row-main"><span class="row-title">入职流程（流程）</span></span>
+              <span class="sec-aux">不建这一列</span>
+            </div>
+          </div>
+          <p class="hint">其余可写的数据字段照这张表原样建列。记录只写入配规则时选的 5 个字段，其余列留空。</p>
+        </section>
+      </div>
+
+      <div class="alert alert-info" id="copyAlert">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="copyTitle">默认是复制，源表记录保留</div>
+          <p class="alert-desc" id="copyDesc">重跑时按 Source Record ID 判断，每张目标表第二次都新增 0 行。记录后来改了值，只会写进新值对应的表，旧表里的行不会自动搬走。</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" id="btnPrev" href="split-d4.html">上一步</a>
+      <div class="footbar-actions">
+        <!-- 用按钮而不是链接：执行页的地址只在确认之后才生成，从步骤条或右键都绕不过确认 -->
+        <button type="button" class="btn-primary" id="btnGo">确认并分发</button>
+        <button type="button" class="btn-primary" id="btnGoCreate" hidden data-modal-open="createModal">确认新建并分发</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 阻断式确认：分发后删除原始记录（勾选「已知晓无法撤销」后才能确认） -->
+  <div class="overlay" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="delTitle">分发后删除 224 条原始记录？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title" id="delImpact">将永久删除《员工花名册》里的 224 条原始记录，此操作不可撤销；「华北」的 32 条没有配对的表，不会删除</div>
+            <p class="alert-desc">记录写进目标表之后才会删除。写失败的记录保留原行，报告里会列明。</p>
+          </div>
+        </div>
+        <label class="check" id="delAck" style="margin-top:12px;" aria-checked="false">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnDelCancel" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnDelConfirm" aria-disabled="true">确认分发并删除原始记录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阻断式确认：按值分表时自动建表。和删除原始记录同时开启时，这是两步确认里的第 1 步 -->
+  <div class="overlay" id="createModal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="createTitle">将新建 1 张数据表「华北」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">会在这个多维表格里新建 1 张数据表，并写入 32 条记录</div>
+            <p class="alert-desc">需要你有新建数据表的权限。没有权限时预检会先拦住，不会建出半截表。</p>
+          </div>
+        </div>
+        <label class="check" id="createAck" style="margin-top:12px;" aria-checked="false">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓将新建 1 张数据表</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" id="btnCreateCancel" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnCreateConfirm" aria-disabled="true">确认新建并分发</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var del = q.get('del') === '1';
+      var create = q.get('create') === '1';
+      var block = q.get('block') || '';   /* 预检拦住：noperm（没有建表权限）、values（值超过 20 个）、tables（要建的表超过 20 张） */
+      var G = function (id) { return document.getElementById(id); };
+      var T = function (id, v) { G(id).textContent = v; };
+
+      /* 确认之后去执行页：把「是否自动建表」「是否删除原始记录」带过去 */
+      function go() {
+        location.href = 'split-exec.html?d4=1' + (create ? '&create=1' : '') + (del ? '&del=1' : '');
+      }
+      /* 回配规则页的几个入口都带着已经选好的选项，不丢 */
+      function ruleUrl() {
+        var p = [];
+        if (create) p.push('create=1');
+        if (del) p.push('del=1');
+        return 'split-d4.html' + (p.length ? '?' + p.join('&') : '');
+      }
+
+      var BLOCKS = {
+        noperm: {
+          title: '当前账号没有新建数据表的权限，这次分发不会执行',
+          desc: '自动建表需要这个多维表格的「新建数据表」权限。请文档所有者开通后再试，或者改回「分发到已有表」。',
+          back: '改回分发到已有表'
+        },
+        values: {
+          title: '「部门」有 23 个值，超过单次上限 20 个',
+          desc: '请缩小视图范围，或换一个值少一些的字段。这次不会写入任何记录。',
+          back: '回去修改'
+        },
+        tables: {
+          title: '这次要新建 23 张数据表，超过单次上限 20 张',
+          desc: '请先手动建好其中一些表并配对，或者缩小视图范围。这次不会建表，也不会写入任何记录。',
+          back: '回去修改'
+        }
+      };
+
+      function render() {
+        G('createBlock').hidden = !create;
+        G('createHow').hidden = !create;
+        G('btnGo').hidden = create;
+        G('btnGoCreate').hidden = !create;
+        T('modeTitle', create ? '自动建表' : '分发到已有表');
+        T('modeDesc', create ? '没配对的值按字段值自动建一张新表，执行前需要再确认一次' : '只向已配对的表分发，没配对的值留在源表');
+        var cell = G('cellUnmatched');
+        cell.textContent = create ? '新建「华北」' : '未配对';
+        cell.className = create ? '' : 'cell-empty';
+        /* 顶部的数字跟着分发方式走 */
+        T('stWrite', create ? '256' : '224');
+        T('stStay', create ? '0' : '32');
+        T('stTables', create ? '3' : '2');
+        T('unmatchedHint', create
+          ? '「华北」没有已配对的表：将新建数据表「华北」，并写入 32 条记录。'
+          : '未匹配值「华北」的 32 条记录留在源表，回执里会写明。');
+        /* 各目标表的溯源字段：已有的表要有且类型对得上；新表自动带上 */
+        T('traceDesc', create
+          ? '华东分表、华南分表：已存在（文本）；新表「华北」会自动带上'
+          : '华东分表、华南分表：Source Record ID 已存在（文本）');
+        /* 两个确认的写法看有没有同时开删除：分两步时标明第几步，第 1 步的按钮不说成已经开始执行 */
+        T('createTitle', del ? '第 1 / 2 步 · 将新建 1 张数据表「华北」？' : '将新建 1 张数据表「华北」？');
+        T('btnGoCreate', del ? '下一步：确认删除原始记录' : '确认新建并分发');
+        T('btnCreateConfirm', del ? '下一步：确认删除原始记录' : '确认新建并分发');
+        T('delTitle', create
+          ? (del ? '第 2 / 2 步 · 分发后删除 256 条原始记录？' : '分发后删除 256 条原始记录？')
+          : '分发后删除 224 条原始记录？');
+        T('delImpact', create
+          ? '将永久删除《员工花名册》里的 256 条原始记录，此操作不可撤销'
+          : '将永久删除《员工花名册》里的 224 条原始记录，此操作不可撤销；「华北」的 32 条没有配对的表，不会删除');
+        /* 回配规则的三个入口带着已经选好的选项 */
+        [G('modeEdit'), G('stepRule'), G('btnPrev')].forEach(function (a) { a.setAttribute('href', ruleUrl()); });
+        /* 预检拦住：红色提示、主按钮不可点、给去处理的入口 */
+        var b = create ? BLOCKS[block] : null;
+        G('blockAlert').hidden = !b;
+        G('btnGo').classList.toggle('is-disabled', !!b);
+        G('btnGo').setAttribute('aria-disabled', b ? 'true' : 'false');
+        G('btnGoCreate').classList.toggle('is-disabled', !!b);
+        G('btnGoCreate').setAttribute('aria-disabled', b ? 'true' : 'false');
+        if (b) {
+          T('blockTitle', b.title);
+          T('blockDesc', b.desc);
+          T('blockBack', b.back);
+          G('blockCopy').hidden = block !== 'noperm';
+          G('blockBack').setAttribute('href', block === 'noperm' ? 'split-preview--d4.html' + (del ? '?del=1' : '') : ruleUrl());
+        }
+        G('stateTag').className = b ? 'tag tag-red' : 'tag tag-green';
+        T('stateTag', b ? '预检未通过' : '预检通过');
+        document.querySelectorAll('[data-dm]').forEach(function (x) {
+          x.classList.toggle('is-current', (x.getAttribute('data-dm') === 'create') === create);
+        });
+      }
+
+      /* 「已知晓」的勾选：每次打开弹窗都要重新勾 */
+      function bindAck(ackId, okId, after) {
+        var ack = G(ackId), ok = G(okId);
+        ack.addEventListener('click', function () {
+          var on = !ack.classList.contains('is-checked');
+          ack.classList.toggle('is-checked', on);
+          ack.setAttribute('aria-checked', on ? 'true' : 'false');
+          ok.classList.toggle('is-disabled', !on);
+          ok.setAttribute('aria-disabled', on ? 'false' : 'true');
+        });
+        ok.addEventListener('click', function () {
+          if (ack.classList.contains('is-checked')) after();
+        });
+      }
+
+      /* 开启了「删除原始记录」：预览里写明，主按钮先弹确认 */
+      if (del) {
+        G('copyAlert').className = 'alert alert-danger';
+        T('copyTitle', '分发后会删除原始记录，无法撤销');
+        T('copyDesc', '各值都写进目标表之后，才删除对应的原始记录。值没有配到表的记录不会删除，留在源表。重跑时按 Source Record ID 判断，不会重复写入。');
+      }
+
+      G('btnGo').addEventListener('click', function () {
+        if (this.classList.contains('is-disabled')) return;
+        if (del) G('delModal').classList.add('is-open');
+        else go();
+      });
+      /* 预检拦住时，建表确认的按钮不可点：拦在按钮上，公共脚本里的「打开弹窗」就不会触发 */
+      G('btnGoCreate').addEventListener('click', function (e) {
+        if (this.classList.contains('is-disabled')) e.stopPropagation();
+      });
+      bindAck('delAck', 'btnDelConfirm', go);
+      bindAck('createAck', 'btnCreateConfirm', function () {
+        if (G('btnGoCreate').classList.contains('is-disabled')) return;
+        if (!del) { go(); return; }
+        /* 同时开了删除原始记录：先确认建表，再确认删除 */
+        G('createModal').classList.remove('is-open');
+        G('delModal').classList.add('is-open');
+      });
+
+      document.querySelectorAll('[data-dm]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          create = b.getAttribute('data-dm') === 'create';
+          block = '';
+          render();
+        });
+      });
+      G('demoBlock').addEventListener('click', function () {
+        create = true;
+        block = { noperm: 'values', values: 'tables', tables: 'noperm' }[block] || 'noperm';   // 每点一次换一种被拦的情况
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 一次性合并向导</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+  <style>
+
+        /* 第 1 步：源表行（勾选 + 表名 + 行数 + 视图下拉） */
+    .source-row {
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .listBox > .source-row + .source-row {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .source-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .source-head .check {
+      flex: 1;
+      min-height: 24px;
+    }
+
+    .count-pill {
+      font-size: var(--text-xs);
+      line-height: 18px;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .source-view {
+      padding-left: 24px;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .source-view .select-wrap {
+      flex: 1;
+    }
+
+    /* 合并顺序：上移、下移（「顺序可预期」） */
+    .row-actions {
+      display: flex;
+      gap: 2px;
+      margin-left: auto;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+    }
+
+    .btn-icon:hover {
+      background: var(--color-bg-hover);
+      color: var(--color-text);
+    }
+
+    .btn-icon.is-disabled {
+      background: transparent;
+      color: var(--color-text-tertiary);
+      cursor: default;
+    }
+
+    .ico-flip {
+      transform: rotate(180deg);
+    }
+
+    /* 已失效的源表：标红、不参与合并 */
+    .source-row.is-invalid .check-body {
+      color: var(--color-text-secondary);
+      text-decoration: line-through;
+    }
+
+    .source-note {
+      padding-left: 24px;
+      font-size: var(--text-xs);
+      line-height: 18px;
+      color: var(--color-danger);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    /* 样例对比里更新前的旧值 */
+    .compare-old {
+      color: var(--color-text-tertiary);
+    }
+
+    /* 第 3 步：左右样例对比 */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+    }
+
+    .compare-col {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .compare-col--target {
+      border-color: var(--color-primary-border);
+    }
+
+    .compare-head {
+      padding: 6px var(--space-2);
+      background: var(--color-bg-subtle);
+      border-bottom: 1px solid var(--color-border);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+
+    .compare-col--target .compare-head {
+      background: var(--color-primary-soft);
+      color: var(--color-primary-on-soft);
+    }
+
+    .compare-row {
+      padding: 6px var(--space-2);
+      font-size: var(--text-xs);
+      line-height: 18px;
+    }
+
+    .compare-row + .compare-row {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .compare-k {
+      color: var(--color-text-secondary);
+      display: block;
+    }
+
+    .compare-v {
+      color: var(--color-text);
+      font-weight: 500;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .compare-v--keep {
+      color: var(--color-success);
+    }
+
+    /* 字段 chip */
+    .field-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+
+    /* 规则行 */
+    .opt-row {
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .listBox > .opt-row + .opt-row {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .issue-row {
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      line-height: 20px;
+    }
+
+    .listBox > .issue-row + .issue-row {
+      border-top: 1px solid var(--color-border);
+    }
+
+    /* 「配置已就绪」里的第二句另起一行：第一句的数字会按规则变，两句各自成句（英日文句间要有空格，中文不要） */
+    #sumTail {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>合并一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <!-- 顶部模式切换：PRD「之后直接进上次的页面，顶部可以切换」 -->
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="合并步骤">
+      <button type="button" class="step is-active" data-goto="1"><span class="step-dot">1</span><span>选数据</span></button>
+      <span class="step-line" aria-hidden="true"></span>
+      <button type="button" class="step" data-goto="2"><span class="step-dot">2</span><span>配规则</span></button>
+      <span class="step-line" aria-hidden="true"></span>
+      <button type="button" class="step" data-goto="3"><span class="step-dot">3</span><span>预览</span></button>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <!-- ==================== 第 1 步：选数据 ==================== -->
+      <section class="step-pane" id="step-1">
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="sec-title">源数据表与视图</h2>
+            <span class="sec-aux num" id="selectedStat">已选 3 张 · 共 2,150 行</span>
+          </div>
+
+          <label class="input" aria-label="搜索源数据表">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg>
+            <input type="search" id="tableSearch" placeholder="搜索数据表（当前多维表格共 31 张）">
+          </label>
+
+          <div class="listBox" id="sourceList">
+            <div class="source-row" data-name="华东门店日报" data-count="1286">
+              <div class="source-head">
+                <div class="check is-checked" role="checkbox" aria-checked="true" tabindex="0">
+                  <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="check-body">华东门店日报</span>
+                </div>
+                <span class="count-pill">1,286 行</span>
+              </div>
+              <div class="source-view">
+                <span class="sec-aux">视图</span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="华东门店日报的视图"><option>全部记录（1,286 行）</option><option>本月已审（312 行）</option></select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn-icon is-disabled" data-move="up" aria-label="上移华东门店日报" aria-disabled="true"><svg class="ico ico-sm ico-flip" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></button>
+                  <button type="button" class="btn-icon" data-move="down" aria-label="下移华东门店日报"><svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="source-row" data-name="华北门店日报" data-count="415">
+              <div class="source-head">
+                <div class="check is-checked" role="checkbox" aria-checked="true" tabindex="0">
+                  <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="check-body">华北门店日报</span>
+                </div>
+                <span class="count-pill">415 行</span>
+              </div>
+              <div class="source-view">
+                <span class="sec-aux">视图</span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="华北门店日报的视图"><option>全部记录（415 行）</option><option>本月已审（98 行）</option></select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn-icon" data-move="up" aria-label="上移华北门店日报"><svg class="ico ico-sm ico-flip" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></button>
+                  <button type="button" class="btn-icon" data-move="down" aria-label="下移华北门店日报"><svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="source-row" data-name="华南门店日报" data-count="449">
+              <div class="source-head">
+                <div class="check is-checked" role="checkbox" aria-checked="true" tabindex="0">
+                  <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="check-body">华南门店日报</span>
+                </div>
+                <span class="count-pill">449 行</span>
+              </div>
+              <div class="source-view">
+                <span class="sec-aux">视图</span>
+                <div class="select-wrap select-sm">
+                  <select aria-label="华南门店日报的视图"><option>全部记录（449 行）</option><option>本月已审（77 行）</option></select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn-icon" data-move="up" aria-label="上移华南门店日报"><svg class="ico ico-sm ico-flip" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></button>
+                  <button type="button" class="btn-icon is-disabled" data-move="down" aria-label="下移华南门店日报" aria-disabled="true"><svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="source-row" data-name="西南大区周报" data-count="326">
+              <div class="source-head">
+                <div class="check" role="checkbox" aria-checked="false" tabindex="0">
+                  <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="check-body">西南大区周报</span>
+                </div>
+                <span class="count-pill">326 行</span>
+              </div>
+            </div>
+
+            <div class="source-row" data-name="线上渠道订单" data-count="318">
+              <div class="source-head">
+                <div class="check" role="checkbox" aria-checked="false" tabindex="0">
+                  <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="check-body">线上渠道订单</span>
+                </div>
+                <span class="count-pill">318 行</span>
+              </div>
+            </div>
+
+            <!-- 上次选过、现在已被删除或改名的源表：标红，不参与这次合并，可以移除 -->
+            <div class="source-row is-invalid" data-name="华西门店日报" data-count="0" data-invalid="1">
+              <div class="source-head">
+                <div class="check" role="checkbox" aria-checked="false" aria-disabled="true" tabindex="0" data-tip="这张表已失效，不能选。如果它只是改了名，请重新勾选改名后的那张表">
+                  <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span class="check-body">华西门店日报</span>
+                </div>
+                <span class="tag tag-red">已失效</span>
+              </div>
+              <div class="source-note">
+                <span>上次选过这张表，它现在已被删除或改名。点「移除」，或者重新勾选改名后的那张表，才能继续。</span>
+                <button type="button" class="btn-text btn-sm" data-remove>移除</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="hint">按以上顺序合并，用箭头调整先后；每张表可以指定一个视图，只合并视图里的记录，视图里没有记录的表自动跳过、不报错。目标表自己设了排序时，显示顺序由目标表决定。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 第 2 步：配规则 ==================== -->
+      <section class="step-pane" id="step-2" hidden>
+        <div class="demo-bar" role="group" aria-label="原型演示：跳到另一个状态（不属于产品界面）">
+          <span class="demo-tag">原型演示</span>
+          <a class="state-link" href="merge-once--error.html">预检没有通过时</a>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="label">目标数据表</span>
+          </div>
+          <div class="select-wrap">
+            <select aria-label="目标数据表">
+              <option>全国汇总总表（已有 1,098 行）</option>
+              <option>Q4 财务核对表（空表）</option>
+            </select>
+            <svg class="ico caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+          </div>
+          <p class="hint">目标表独有的列（如「人工复核备注」）在「有则更新、无则新增」时原样保留。</p>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="label">写入字段</span>
+            <span class="sec-aux" id="fieldStat">已选 6 / 9 个</span>
+          </div>
+          <div class="field-chip-list" id="fieldChips">
+            <button type="button" class="field-chip is-on">订单编号</button>
+            <button type="button" class="field-chip is-on">所属区域</button>
+            <button type="button" class="field-chip is-on">门店名称</button>
+            <button type="button" class="field-chip is-on">金额</button>
+            <button type="button" class="field-chip is-on">负责人</button>
+            <button type="button" class="field-chip is-on">下单日期</button>
+            <button type="button" class="field-chip">内部草稿</button>
+            <button type="button" class="field-chip">毛利</button>
+            <button type="button" class="field-chip">客户电话</button>
+          </div>
+          <p class="hint">同名同类型的字段自动配对；「下单日期」在华南门店日报里是公式，结果是日期，会自动转换后写入。</p>
+        </div>
+
+        <div class="sec">
+          <h2 class="sec-title">更新规则</h2>
+          <div class="listBox">
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">按字段去重</div>
+                <span class="check-desc">同一键值在源数据里出现多次时，只保留读取顺序靠后的一条（手动合并拿不到修改时间）。</span>
+              </div>
+              <button type="button" class="switch is-on" id="dedupSwitch" role="switch" aria-checked="true" aria-label="按字段去重"></button>
+            </div>
+
+            <div class="opt-row" id="dedupRow">
+              <div class="check-body">
+                <div class="label">去重依据字段</div>
+                <div class="opt-sub select-wrap select-sm">
+                  <select id="dedupField" aria-label="去重依据字段">
+                    <option value="订单编号" selected>订单编号（文本）</option>
+                    <option value="门店名称">门店名称（文本）</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <span class="check-desc">可用类型：文本、公式、自动编号、数字、单选、电话、邮箱。去重字段为空的记录不参与去重，按 Source Record ID 更新。</span>
+              </div>
+            </div>
+
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">更新索引字段</div>
+                <div class="opt-sub select-wrap select-sm">
+                  <select id="indexField" aria-label="更新索引字段">
+                    <option value="订单编号" selected>订单编号</option>
+                    <option value="门店名称">门店名称</option>
+                    <option value="Source Record ID">Source Record ID</option>
+                  </select>
+                  <svg class="ico ico-sm caret" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+                </div>
+                <!-- D-5 硬规范⑤：去重依据与更新索引不一致时显式提示并提供「一键对齐」 -->
+                <span class="check-desc" id="indexDesc">开启按字段去重时，更新索引默认与去重依据是同一个字段。</span>
+                <div class="alert alert-warn" id="alignAlert" hidden style="margin-top:8px;">
+                  <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+                  <div class="alert-main">
+                    <div class="alert-title">去重依据与更新索引不是同一字段</div>
+                    <p class="alert-desc">目标表没有按去重依据更新，同一键值的旧行不会被覆盖，可能新增重复行。</p>
+                    <div class="alert-actions">
+                      <button type="button" class="btn-secondary btn-sm" id="btnAlign">一键对齐为「订单编号」</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">写入方式</div>
+                <div class="opt-sub">
+                  <div class="radio-line is-on"><span class="radio-dot"></span><span>有则更新、无则新增（默认）</span></div>
+                  <!-- D-5 硬规范⑤：开启去重时「每次都新增」置灰并说明原因 -->
+                  <div class="radio-line is-off" id="alwaysNewRadio" data-lock="dedup"><span class="radio-dot"></span><span>每次都新增</span></div>
+                </div>
+                <span class="check-desc" id="alwaysNewDesc">已开启按字段去重，「每次都新增」不可选。</span>
+              </div>
+            </div>
+
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">单选 / 多选选项自动合并</div>
+                <span class="check-desc">各分表的选项自动并入目标表。</span>
+              </div>
+              <button type="button" class="switch is-on" role="switch" aria-checked="true" aria-label="单选多选选项自动合并"></button>
+            </div>
+
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">同步父子记录层级</div>
+                <span class="check-desc">合并后保留父子关系，复用或新建 Source Parent ID。</span>
+              </div>
+              <button type="button" class="switch" role="switch" aria-checked="false" aria-label="同步父子记录层级"></button>
+            </div>
+
+            <div class="opt-row">
+              <div class="check-body">
+                <div class="label">合并前清空目标表</div>
+                <!-- 统一能力：选了索引字段时「清空目标表」自动取消并置灰，旁边写明原因 -->
+                <span class="check-desc" id="clearDesc">开着「有则更新、无则新增」时不能开启。要开启，先关闭「按字段去重」，再把写入方式改成「每次都新增」。</span>
+              </div>
+              <button type="button" class="switch is-disabled" id="clearSwitch" role="switch" aria-checked="false" aria-disabled="true" aria-label="合并前清空目标表"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 3 步：预览 ==================== -->
+      <section class="step-pane" id="step-3" hidden>
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="sec-title">合并前预览</h2>
+          </div>
+          <div class="demo-bar" role="group" aria-label="原型演示：切换预览状态（不属于产品界面）">
+            <span class="demo-tag">原型演示</span>
+            <button type="button" class="state-link is-current" data-pm="exact">精确</button>
+            <button type="button" class="state-link" data-pm="sample">大表抽样</button>
+            <button type="button" class="state-link" data-pm="loading">抽样加载中</button>
+            <button type="button" class="state-link" data-pm="blocked">超限拦截</button>
+            <button type="button" class="state-link" data-pm="busy">有任务在执行</button>
+            <button type="button" class="state-link" data-modal-open="clearModal">清空确认弹窗</button>
+            <span class="demo-note">真实产品里显示哪一种由数据量和目标表当时的状态决定；清空确认弹窗在开了「合并前清空目标表」后才会出现。</span>
+          </div>
+
+          <div class="stats" data-pv="exact">
+            <div class="stat"><span class="stat-num">2,150</span><span class="stat-lab">源表读取</span></div>
+            <div class="stat"><span class="stat-num" id="pvAdd">1,612</span><span class="stat-lab">将新增</span></div>
+            <div class="stat"><span class="stat-num" id="pvUpd">534</span><span class="stat-lab">将更新</span></div>
+            <div class="stat"><span class="stat-num" id="pvSkip">4</span><span class="stat-lab">去重略过</span></div>
+          </div>
+
+          <!-- 大表抽样：源表超过预览阈值时改为抽样估算 + 提示改用参数模式 -->
+          <div data-pv="sample" hidden>
+            <div class="stats">
+              <div class="stat"><span class="stat-num">24,600</span><span class="stat-lab">源表总行数</span></div>
+              <div class="stat"><span class="stat-num">19,300</span><span class="stat-lab">将新增</span></div>
+              <div class="stat"><span class="stat-num">5,200</span><span class="stat-lab">将更新</span></div>
+              <div class="stat"><span class="stat-num">100</span><span class="stat-lab">去重略过</span></div>
+            </div>
+            <!-- 「约」不写在数字前面：四格并排在 360px 下放不下，写进下面这条提示里 -->
+            <div class="alert alert-warn">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+              <div class="alert-main">
+                <div class="alert-title">源表超过 20,000 行，后三个数字是抽样估算的约数</div>
+                <p class="alert-desc">抽了前面的记录试算，再按比例推算。浏览器写入预计 3 分钟以上，页面关闭会中断。建议改用定时合并，由服务端后台执行。</p>
+                <div class="alert-actions">
+                  <a class="btn-secondary btn-sm" href="merge-params.html">改用定时合并</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 抽样加载中：源表很大时要先读一批样例再估算，显示进度、可以取消；读完才出估算结果 -->
+          <div data-pv="loading" hidden>
+            <div class="card" aria-label="正在抽样估算">
+              <div class="sec-head">
+                <span class="label">正在抽样估算</span>
+                <span class="sec-aux num">已读取 1,500 / 2,000 条</span>
+              </div>
+              <div class="progress"><i class="bar-75"></i></div>
+              <button type="button" class="btn-text btn-sm" data-tip="已取消，回到上一步">取消</button>
+            </div>
+          </div>
+
+          <!-- 超限拦截：超过 50,000 行前端硬拦截，引导缩小范围、分几次合并（服务端的单任务上限是同一个量级，定时合并一次也做不完） -->
+          <div data-pv="blocked" hidden>
+            <div class="alert alert-danger">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#forbid"/></svg>
+              <div class="alert-main">
+                <div class="alert-title">源表共 63,400 行，超过浏览器合并上限 50,000 行</div>
+                <!-- 2026-12-16 第十一轮评审：服务端的单任务最大行数是同一个量级，一次定时合并也做不完这么多，所以不再建议改用定时合并 -->
+                <p class="alert-desc">「合并一次」不能执行这次合并。请缩小源表或视图范围，分几次合并；定时合并的单次上限也是这个量级，一次同样合并不了这么多。</p>
+                <div class="alert-actions">
+                  <a class="btn-secondary btn-sm" href="merge-once.html?step=1">缩小视图范围</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 目标表正有任务在写入：同一张表同时只能有一个任务写入，拦住并说明原因 -->
+          <div data-pv="busy" hidden>
+            <div class="alert alert-danger">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#time"/></svg>
+              <div class="alert-main">
+                <div class="alert-title">全国汇总总表正在执行定时合并（18:02 开始）</div>
+                <p class="alert-desc">同一张表同时只能有一个任务写入，这次手动合并不能开始。等那个任务结束后再点「开始合并」。</p>
+                <div class="alert-actions">
+                  <a class="btn-text btn-sm" href="runs.html">去「最近的执行」看进度</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div data-pv="exact sample">
+            <div class="sec">
+              <div class="sec-head">
+                <span class="label">样例对比 <span class="tag tag-green">预检通过</span></span>
+                <div class="seg" role="group" aria-label="样例类型">
+                  <button type="button" class="is-active" data-ps="update">将更新</button>
+                  <button type="button" data-ps="new">将新增</button>
+                  <button type="button" data-ps="skip">去重略过</button>
+                </div>
+              </div>
+
+              <div data-ps-block="update">
+                <div class="compare-grid">
+                  <div class="compare-col">
+                    <div class="compare-head">源 · 华东门店日报</div>
+                    <div class="compare-row"><span class="compare-k">订单编号</span><span class="compare-v">ORD-2026-001</span></div>
+                    <div class="compare-row"><span class="compare-k">门店名称</span><span class="compare-v">杭州西湖店</span></div>
+                    <div class="compare-row"><span class="compare-k">金额</span><span class="compare-v num">12,800</span></div>
+                    <div class="compare-row"><span class="compare-k">负责人</span><span class="compare-v">周敏</span></div>
+                  </div>
+                  <div class="compare-col compare-col--target">
+                    <div class="compare-head">目标 · 全国汇总总表</div>
+                    <div class="compare-row"><span class="compare-k">订单编号</span><span class="compare-v">ORD-2026-001</span></div>
+                    <div class="compare-row"><span class="compare-k">门店名称</span><span class="compare-v">杭州西湖店</span></div>
+                    <div class="compare-row"><span class="compare-k">金额</span><span class="compare-v num"><s class="compare-old">12,000</s> → 12,800</span></div>
+                    <div class="compare-row"><span class="compare-k">负责人</span><span class="compare-v"><s class="compare-old">吴倩</s> → 周敏</span></div>
+                    <div class="compare-row"><span class="compare-k">人工复核备注</span><span class="compare-v compare-v--keep">已核对 · 保留不动</span></div>
+                  </div>
+                </div>
+                <p class="hint">目标表里按订单编号找到这一行并更新，划线的是旧值；「人工复核备注」这类目标表自己的列不会被动。</p>
+              </div>
+
+              <div data-ps-block="new" hidden>
+                <div class="compare-grid">
+                  <div class="compare-col">
+                    <div class="compare-head">源 · 华北门店日报</div>
+                    <div class="compare-row"><span class="compare-k">订单编号</span><span class="compare-v">ORD-2026-412</span></div>
+                    <div class="compare-row"><span class="compare-k">门店名称</span><span class="compare-v">天津和平店</span></div>
+                    <div class="compare-row"><span class="compare-k">金额</span><span class="compare-v num">9,600</span></div>
+                    <div class="compare-row"><span class="compare-k">负责人</span><span class="compare-v">李伟</span></div>
+                  </div>
+                  <div class="compare-col compare-col--target">
+                    <div class="compare-head">目标 · 全国汇总总表</div>
+                    <div class="compare-row"><span class="compare-k">订单编号</span><span class="compare-v">ORD-2026-412</span></div>
+                    <div class="compare-row"><span class="compare-k">门店名称</span><span class="compare-v">天津和平店</span></div>
+                    <div class="compare-row"><span class="compare-k">金额</span><span class="compare-v num">9,600</span></div>
+                    <div class="compare-row"><span class="compare-k">负责人</span><span class="compare-v">李伟</span></div>
+                    <div class="compare-row"><span class="compare-k">人工复核备注</span><span class="compare-v compare-old">空</span></div>
+                  </div>
+                </div>
+                <p class="hint">目标表里没有这个订单编号，会新增一行；目标表自己的列先留空。</p>
+              </div>
+
+              <div data-ps-block="skip" hidden>
+                <div class="compare-grid">
+                  <div class="compare-col">
+                    <div class="compare-head">源 · 第 9 行 · 保留</div>
+                    <div class="compare-row"><span class="compare-k">订单编号</span><span class="compare-v">ORD-2026-007</span></div>
+                    <div class="compare-row"><span class="compare-k">金额</span><span class="compare-v num">6,300</span></div>
+                    <div class="compare-row"><span class="compare-k">负责人</span><span class="compare-v">周敏</span></div>
+                  </div>
+                  <div class="compare-col">
+                    <div class="compare-head">源 · 第 3 行 · 略过</div>
+                    <div class="compare-row"><span class="compare-k">订单编号</span><span class="compare-v">ORD-2026-007</span></div>
+                    <div class="compare-row"><span class="compare-k">金额</span><span class="compare-v num">5,900</span></div>
+                    <div class="compare-row"><span class="compare-k">负责人</span><span class="compare-v">周敏</span></div>
+                  </div>
+                </div>
+                <p class="hint">同一个订单编号在华东门店日报里出现两次，只保留读取顺序靠后的那条；手动合并拿不到修改时间。</p>
+              </div>
+            </div>
+
+            <div class="alert alert-info">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+              <div class="alert-main">
+                <div class="alert-title">沿用目标表里已有的 Source Record ID、Source Table</div>
+                <p class="alert-desc">这两列是系统字段，目标表里已经有，这次直接沿用，不重复新建。</p>
+              </div>
+            </div>
+
+            <div class="alert alert-warn">
+              <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+              <div class="alert-main">
+                <div class="alert-title">这张表也在定时合并的范围内</div>
+                <p class="alert-desc">自动化每天 09:00 会合并一次，其它时间也可能被触发。如果点「开始合并」时碰上它正在写入，会被拦住，等它结束再试。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 4 步：执行 ==================== -->
+      <section class="step-pane" id="step-4" hidden>
+        <div class="alert alert-success">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#check-one"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">配置已就绪</div>
+            <p class="alert-desc"><span id="sumLine">3 张源表 → 全国汇总总表，预计新增 1,612 行、更新 534 行、去重略过 4 行。</span><span id="sumTail">表格内容只在浏览器与多维表格之间传输，不会上传到我们的服务器。</span></p>
+          </div>
+        </div>
+        <div class="listBox">
+          <div class="issue-row"><span class="tag tag-gray">源</span><span>华东门店日报 · 全部记录（1,286）</span></div>
+          <div class="issue-row"><span class="tag tag-gray">源</span><span>华北门店日报 · 全部记录（415）</span></div>
+          <div class="issue-row"><span class="tag tag-gray">源</span><span>华南门店日报 · 全部记录（449）</span></div>
+          <div class="issue-row"><span class="tag tag-blue">目标</span><span>全国汇总总表 · 已有 1,098 行</span></div>
+          <div class="issue-row" id="dedupRowSummary"><span class="tag tag-gray">规则</span><span id="dedupSumText">按「订单编号」去重，重跑不会产生重复行</span></div>
+          <div class="issue-row" id="alwaysNewRow" hidden><span class="tag tag-orange">写入方式</span><span>每次都新增：同一个配置重跑会出现重复行</span></div>
+          <div class="issue-row" id="clearRowSummary" hidden><span class="tag tag-red">清空</span><span>合并前删除全国汇总总表现有的 1,098 行（连人工列一起，不可撤销）</span></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <button type="button" class="btn-secondary" id="btnPrev" hidden>上一步</button>
+      <span class="footbar-note" id="footHint">第 1 / 4 步</span>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" id="btnNext">下一步</button>
+        <button type="button" class="btn-primary" id="btnRun" hidden>开始合并</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 破坏性操作阻断式确认：勾选「已知晓无法撤销」后确认按钮才可点 -->
+  <div class="overlay" id="clearModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="clearModalTitle">清空目标表后合并</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">将永久删除《全国汇总总表》当前全部 1,098 行</div>
+            <p class="alert-desc">目标表里的人工列会随行一起删除，此操作不可撤销。</p>
+          </div>
+        </div>
+        <div class="check" id="ackCheck" role="checkbox" aria-checked="false" tabindex="0" style="margin-top:12px;">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="confirmClearBtn" aria-disabled="true">确认清空并合并</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「每次都新增」必须显式确认：重跑会产生重复数据 -->
+  <div class="overlay" id="alwaysNewModal" role="dialog" aria-modal="true" aria-labelledby="alwaysNewTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="alwaysNewTitle">改用「每次都新增」？</h2>
+      <div class="modal-body">
+        <div class="alert alert-warn">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">以后每次合并都会把源表数据原样新增一遍</div>
+            <p class="alert-desc">不按订单编号更新，同一个配置重跑一次，目标表就会多出一批重复的行。只适合目标表每次都是空表的情况。</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-primary" id="alwaysNewConfirm">确认使用</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var cur = 1;
+      var stepBtns = document.querySelectorAll('.step');
+      var panes = [1, 2, 3, 4].map(function (n) { return document.getElementById('step-' + n); });
+      var btnPrev = document.getElementById('btnPrev');
+      var btnNext = document.getElementById('btnNext');
+      var btnRun = document.getElementById('btnRun');
+      var footHint = document.getElementById('footHint');
+      var nextLabels = { 1: '下一步', 2: '预览', 3: '去执行' };
+
+      function setStep(n) {
+        cur = n;
+        panes.forEach(function (p, i) { p.hidden = (i + 1) !== n; });
+        stepBtns.forEach(function (b, i) {
+          b.classList.toggle('is-active', i === n - 1);
+          b.classList.toggle('is-done', i < n - 1);
+        });
+        btnPrev.hidden = (n === 1);
+        btnNext.hidden = (n === 4);
+        btnRun.hidden = (n !== 4);
+        btnNext.textContent = nextLabels[n] || '';
+        footHint.textContent = '第 ' + n + ' / 4 步';
+        syncNext();
+        window.scrollTo(0, 0);
+      }
+
+      /* 第 1 步还有已失效的源表没处理时，不能往后走：底部的「下一步」和步骤条一起拦 */
+      function step1Blocked() {
+        return Array.prototype.some.call(document.querySelectorAll('#sourceList .source-row[data-invalid]'), function (r) { return r.style.display !== 'none'; });
+      }
+      stepBtns.forEach(function (b) {
+        if (!b.hasAttribute('data-goto')) return;   /* 「执行」这一步不可点：只能从主按钮进执行页 */
+        b.addEventListener('click', function () {
+          var n = Number(b.getAttribute('data-goto'));
+          if (cur === 1 && n > 1 && step1Blocked()) { window.mogeToast('还有已失效的源表没处理，处理之后才能继续'); return; }
+          setStep(n);
+        });
+      });
+      btnPrev.addEventListener('click', function () { if (cur > 1) setStep(cur - 1); });
+      var pmCur = 'exact';   // 第 3 步当前的状态：精确 / 大表抽样 / 抽样加载中 / 超限拦截 / 有任务在执行
+      function syncNext() {
+        /* 第 1 步还有已失效的表没处理，或者预览是超限、有任务在跑、还在抽样，都不能往下走 */
+        var invalid = cur === 1 && step1Blocked();
+        var hold = invalid || (cur === 3 && (pmCur === 'blocked' || pmCur === 'busy' || pmCur === 'loading'));
+        btnNext.classList.toggle('is-disabled', hold);
+        btnNext.setAttribute('aria-disabled', hold ? 'true' : 'false');
+      }
+      btnNext.addEventListener('click', function () { if (cur < 4 && !btnNext.classList.contains('is-disabled')) setStep(cur + 1); });
+
+      var initStep = Number(new URLSearchParams(location.search).get('step'));
+      if (initStep >= 1 && initStep <= 4) setStep(initStep);
+
+      /* 第 1 步：搜索 + 勾选汇总（实时重算已选表数与行数） */
+      var search = document.getElementById('tableSearch');
+      search.addEventListener('input', function () {
+        var q = search.value.trim();
+        document.querySelectorAll('#sourceList .source-row').forEach(function (row) {
+          /* 已经移除的表（data-removed）不能因为清空搜索又冒出来 */
+          if (row.hasAttribute('data-removed')) row.style.display = 'none';
+          else row.style.display = (!q || row.getAttribute('data-name').indexOf(q) !== -1) ? '' : 'none';
+        });
+        refreshStat();   /* 搜索会藏起一些表：已选统计和「下一步」能不能点，跟着看得见的表走 */
+      });
+      function checkedRows() {
+        return Array.prototype.filter.call(document.querySelectorAll('#sourceList .source-row'), function (row) {
+          return !row.hasAttribute('data-invalid') && row.querySelector('.check').classList.contains('is-checked');
+        });
+      }
+      function refreshStat() {
+        var rows = checkedRows(), n = rows.length, sum = 0, bad = 0;
+        rows.forEach(function (row) { sum += Number(row.getAttribute('data-count')); });
+        document.querySelectorAll('#sourceList .source-row[data-invalid]').forEach(function (row) {
+          if (row.style.display !== 'none') bad += 1;
+        });
+        document.getElementById('selectedStat').textContent = (n ? '已选 ' + n + ' 张 · 共 ' + sum.toLocaleString() + ' 行' : '还没有选择源表')
+          + (bad ? '，另有 ' + bad + ' 张已失效' : '');
+        syncNext();
+        /* 合并顺序只能在勾选的表之间调整：排头不能上移，排尾不能下移 */
+        rows.forEach(function (row, i) {
+          var up = row.querySelector('[data-move="up"]'), down = row.querySelector('[data-move="down"]');
+          if (!up) return;
+          up.classList.toggle('is-disabled', i === 0);
+          up.setAttribute('aria-disabled', i === 0 ? 'true' : 'false');
+          down.classList.toggle('is-disabled', i === rows.length - 1);
+          down.setAttribute('aria-disabled', i === rows.length - 1 ? 'true' : 'false');
+        });
+      }
+      document.querySelectorAll('#sourceList [data-move]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (b.classList.contains('is-disabled')) return;
+          var up = b.getAttribute('data-move') === 'up';
+          var rows = checkedRows(), row = b.closest('.source-row'), i = rows.indexOf(row);
+          var other = up ? rows[i - 1] : rows[i + 1];
+          if (!other) return;
+          row.parentNode.insertBefore(up ? row : other, up ? other : row);
+          refreshStat();
+        });
+      });
+      document.querySelectorAll('#sourceList .source-row:not([data-invalid]) .check').forEach(function (c) {
+        c.addEventListener('click', function () {
+          var on = !c.classList.contains('is-checked');
+          c.classList.toggle('is-checked', on);
+          c.setAttribute('aria-checked', on ? 'true' : 'false');
+          refreshStat();
+        });
+      });
+      document.querySelectorAll('#sourceList [data-remove]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var row = b.closest('.source-row');
+          row.setAttribute('data-removed', '1');   /* 清空搜索框时也不能再出现 */
+          row.style.display = 'none';
+          refreshStat();
+          window.mogeToast('已把「' + row.getAttribute('data-name') + '」从配置里移除');
+        });
+      });
+      refreshStat();
+
+      /* 第 2 步：字段 chip、开关、D-5 联动 */
+      var chips = document.querySelectorAll('#fieldChips .field-chip');
+      function refreshChips() {
+        var on = document.querySelectorAll('#fieldChips .field-chip.is-on').length;
+        document.getElementById('fieldStat').textContent = '已选 ' + on + ' / ' + chips.length + ' 个';
+      }
+      chips.forEach(function (ch) {
+        ch.addEventListener('click', function () { ch.classList.toggle('is-on'); refreshChips(); });
+      });
+
+      var dedupSwitch = document.getElementById('dedupSwitch');
+      var dedupField = document.getElementById('dedupField');
+      var indexField = document.getElementById('indexField');
+      var dedupRow = document.getElementById('dedupRow');
+      var alignAlert = document.getElementById('alignAlert');
+      var alwaysNew = document.getElementById('alwaysNewRadio');
+      var alwaysNewDesc = document.getElementById('alwaysNewDesc');
+      var clearSwitch = document.getElementById('clearSwitch');
+      var clearDesc = document.getElementById('clearDesc');
+
+      function syncRules() {
+        var on = dedupSwitch.classList.contains('is-on');
+        dedupRow.hidden = !on;
+        alignAlert.hidden = !on || dedupField.value === indexField.value;
+        document.getElementById('btnAlign').textContent = '一键对齐为「' + dedupField.value + '」';
+        document.getElementById('indexDesc').textContent = on
+          ? '开启按字段去重时，更新索引默认与去重依据是同一个字段；改成别的字段会提示冲突。'
+          : '没有开启去重时，默认按 Source Record ID 更新。';
+        alwaysNew.classList.toggle('is-off', on);
+        alwaysNewDesc.textContent = on ? '已开启按字段去重，「每次都新增」不可选。' : '「每次都新增」重复运行会产生重复数据，需单独确认。';
+        var alwaysNewOn = !on && alwaysNew.classList.contains('is-on');
+        clearSwitch.classList.toggle('is-disabled', !alwaysNewOn);
+        clearSwitch.setAttribute('aria-disabled', alwaysNewOn ? 'false' : 'true');
+        clearDesc.textContent = alwaysNewOn
+          ? '会先删除《全国汇总总表》现有的 1,098 行（连「人工复核备注」这些人工列一起），执行前还要再确认一次，不可撤销。'
+          : '开着「有则更新、无则新增」时不能开启。要开启，先关闭「按字段去重」，再把写入方式改成「每次都新增」。';
+        document.getElementById('alwaysNewRow').hidden = !alwaysNewOn;
+        document.getElementById('dedupRowSummary').hidden = alwaysNewOn;
+        document.getElementById('clearRowSummary').hidden = !(alwaysNewOn && clearSwitch.classList.contains('is-on'));
+        /* 预览的数字和第 4 步的摘要跟着规则走：每次都新增时全部是新增，样例里只留「将新增」；
+           没开去重时没有「去重略过」，重复的那几条按更新算（2,150 = 1,612 + 534 + 4 = 1,612 + 538） */
+        var rule = alwaysNewOn ? 'new' : (on ? 'dedup' : 'plain');
+        document.getElementById('pvAdd').textContent = rule === 'new' ? '2,150' : '1,612';
+        document.getElementById('pvUpd').textContent = rule === 'dedup' ? '534' : (rule === 'new' ? '0' : '538');
+        document.getElementById('pvSkip').textContent = rule === 'dedup' ? '4' : '0';
+        document.getElementById('sumLine').textContent = {
+          new: '3 张源表 → 全国汇总总表，预计新增 2,150 行。',
+          dedup: '3 张源表 → 全国汇总总表，预计新增 1,612 行、更新 534 行、去重略过 4 行。',
+          plain: '3 张源表 → 全国汇总总表，预计新增 1,612 行、更新 538 行。'
+        }[rule];
+        document.getElementById('dedupSumText').textContent = on ? '按「订单编号」去重，重跑不会产生重复行' : '按 Source Record ID 更新，重跑不会产生重复行';
+        var ps = document.querySelectorAll('[data-ps]');
+        ps.forEach(function (b) { b.style.display = (rule === 'new' && b.getAttribute('data-ps') !== 'new') ? 'none' : ''; });
+        if (rule === 'new') {
+          /* 切进「每次都新增」时样例切到「将新增」，只切这一次；之后用户自己点了别的也不打断 */
+          if (!psAuto) ps.forEach(function (b) { if (b.getAttribute('data-ps') === 'new') b.click(); });
+          psAuto = true;
+        } else if (psAuto) {
+          /* 切回按索引更新时，样例回到默认的「将更新」 */
+          ps.forEach(function (b) { if (b.getAttribute('data-ps') === 'update') b.click(); });
+          psAuto = false;
+        }
+      }
+      var psAuto = false;
+      /* 去重依据与更新索引的默认关系：开启去重时二者默认是同一个字段；索引还跟着去重依据时，换去重依据它也跟着走；
+         用户手动把索引改成别的字段后保持不动，并提示冲突 */
+      var lastDedup = dedupField.value;
+      dedupSwitch.addEventListener('click', function () {
+        var on = !dedupSwitch.classList.contains('is-on');
+        dedupSwitch.classList.toggle('is-on', on);
+        dedupSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+        if (on) indexField.value = dedupField.value;
+        else if (indexField.value === dedupField.value) indexField.value = 'Source Record ID';
+        syncRules();
+      });
+      dedupField.addEventListener('change', function () {
+        if (indexField.value === lastDedup) indexField.value = dedupField.value;
+        lastDedup = dedupField.value;
+        syncRules();
+      });
+      indexField.addEventListener('change', syncRules);
+      document.getElementById('btnAlign').addEventListener('click', function () {
+        indexField.value = dedupField.value;
+        syncRules();
+        window.mogeToast('已把更新索引字段对齐为「' + dedupField.value + '」');
+      });
+      function setAlwaysNew(on) {
+        alwaysNew.classList.toggle('is-on', on);
+        alwaysNew.parentNode.querySelector('.radio-line:first-child').classList.toggle('is-on', !on);
+        syncRules();
+      }
+      alwaysNew.addEventListener('click', function () {
+        if (alwaysNew.classList.contains('is-off')) return;
+        if (alwaysNew.classList.contains('is-on')) { setAlwaysNew(false); return; }   // 改回默认不需要确认
+        document.getElementById('alwaysNewModal').classList.add('is-open');            // 选用之前必须显式确认
+      });
+      document.getElementById('alwaysNewConfirm').addEventListener('click', function () {
+        document.getElementById('alwaysNewModal').classList.remove('is-open');
+        setAlwaysNew(true);
+      });
+      clearSwitch.addEventListener('click', function () {
+        if (clearSwitch.classList.contains('is-disabled')) {
+          window.mogeToast(clearDesc.textContent);
+          return;
+        }
+        var on = !clearSwitch.classList.contains('is-on');
+        clearSwitch.classList.toggle('is-on', on);
+        clearSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+        syncRules();
+      });
+      document.querySelectorAll('.switch[aria-label="单选多选选项自动合并"], .switch[aria-label="同步父子记录层级"]').forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          var on = !sw.classList.contains('is-on');
+          sw.classList.toggle('is-on', on);
+          sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+      });
+      syncRules();
+
+      /* 第 3 步：精确 / 大表抽样 / 超限拦截 */
+      var pmBtns = document.querySelectorAll('[data-pm]');
+      pmBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-pm');
+          pmCur = k;
+          pmBtns.forEach(function (x) { x.classList.toggle('is-current', x === b); });
+          syncNext();
+          document.querySelectorAll('[data-pv]').forEach(function (el) {
+            el.hidden = el.getAttribute('data-pv').split(' ').indexOf(k) === -1;
+          });
+        });
+      });
+      /* 抽样可以取消：回到上一步，预览状态回到精确 */
+      document.querySelector('[data-pv="loading"] .btn-text').addEventListener('click', function () {
+        document.querySelector('[data-pm="exact"]').click();
+        setStep(2);
+      });
+      /* ?pm=loading|sample|blocked|busy：直接进第 3 步的某个预览状态（体检用，和 ?step=3 一起给） */
+      var pm0 = new URLSearchParams(location.search).get('pm');
+      if (pm0) pmBtns.forEach(function (b) { if (b.getAttribute('data-pm') === pm0) b.click(); });
+
+      /* 样例对比：将更新 / 将新增 / 去重略过 */
+      var psBtns = document.querySelectorAll('[data-ps]');
+      psBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          psBtns.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+          document.querySelectorAll('[data-ps-block]').forEach(function (el) {
+            el.hidden = el.getAttribute('data-ps-block') !== b.getAttribute('data-ps');
+          });
+        });
+      });
+
+      /* 破坏性确认：勾选后解锁 */
+      var ack = document.getElementById('ackCheck');
+      var confirmBtn = document.getElementById('confirmClearBtn');
+      ack.addEventListener('click', function () {
+        var on = !ack.classList.contains('is-checked');
+        ack.classList.toggle('is-checked', on);
+        ack.setAttribute('aria-checked', on ? 'true' : 'false');
+        confirmBtn.classList.toggle('is-disabled', !on);
+        confirmBtn.setAttribute('aria-disabled', !on ? 'true' : 'false');
+      });
+      /* 开了「合并前清空目标表」：点「开始合并」先弹清空确认，勾选并确认之后才去执行页；没开就直接去 */
+      var RUN_URL = 'merge-once--loading.html';
+      btnRun.addEventListener('click', function () {
+        if (clearSwitch.classList.contains('is-on')) document.getElementById('clearModal').classList.add('is-open');
+        else location.href = RUN_URL;
+      });
+      confirmBtn.addEventListener('click', function () {
+        if (confirmBtn.classList.contains('is-disabled')) return;
+        location.href = RUN_URL;
+      });
+      /* ?write=new 写入方式是「每次都新增」，再加 ?clear=1 开着「合并前清空目标表」（体检用：第 4 步摘要里的清空一行、
+         点「开始合并」先弹清空确认，都要在这个状态下才看得到） */
+      var ruleQ = new URLSearchParams(location.search);
+      /* 开着去重时不能每次都新增：所以先关去重，再改成每次都新增 */
+      if (ruleQ.get('write') === 'new') { if (dedupSwitch.classList.contains('is-on')) dedupSwitch.click(); setAlwaysNew(true); }
+      if (ruleQ.get('clear') === '1' && !clearSwitch.classList.contains('is-disabled')) clearSwitch.click();
+    })();
+  </script>
+</body>
+</html>

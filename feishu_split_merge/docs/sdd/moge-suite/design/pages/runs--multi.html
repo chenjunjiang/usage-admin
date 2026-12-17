@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格 · 管理凭据（多凭据并存与一键重置）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>最近的执行</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item is-current" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag">管理凭据</span>
+        <a class="topbar-ico" href="runs.html" title="返回最近的执行" aria-label="返回最近的执行">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#left"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <div class="body">
+      
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+        <span class="demo-tag">原型演示</span>
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <a class="state-link" href="runs.html">常规列表</a>
+          <a class="state-link" href="runs--first.html">首次验证并创建</a>
+          <span class="state-link is-current">多凭据与一键重置</span>
+          <a class="state-link" href="runs--expired.html">授权失效刷新</a>
+          <a class="state-link" href="runs--offline.html">断网异常</a>
+        </div>
+
+      </div>
+
+      <div class="sec">
+        <h1 class="page-title">本多维表格的管理凭据</h1>
+        <p class="hint">凭据只保存在各自的浏览器里；服务端只留一份校验值，拿不回凭据本身。同事离职或被降权时，在这里一键重置即可。</p>
+      </div>
+
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">已达上限 5 枚</div>
+          <p class="alert-desc">再验证新的凭据时，最久未用的一枚会被自动淘汰。</p>
+        </div>
+      </div>
+
+      <section class="sec" aria-label="凭据列表">
+        <div class="listBox">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">本机 · •••• 3F2A</span>
+              <span class="row-desc">2026-12-01 创建 · 刚刚使用 · 2027-03-01 到期</span>
+            </span>
+            <span class="tag tag-green">本机</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">•••• 9C1E</span>
+              <span class="row-desc">2026-12-03 创建 · 今天 09:41 使用</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">•••• 77B0</span>
+              <span class="row-desc">2026-12-05 创建 · 昨天 17:42 使用</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">•••• A4D8</span>
+              <span class="row-desc">2026-12-08 创建 · 12-11 使用</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">•••• 52E6</span>
+              <span class="row-desc">2026-11-28 创建 · 11-29 使用 · 下次创建时淘汰</span>
+            </span>
+            <span class="tag tag-gray">最久未用</span>
+          </div>
+        </div>
+      </section>
+
+      <button type="button" class="btn-secondary btn-block" data-modal-open="resetModal">重置本表全部管理凭据</button>
+    </div>
+
+    <footer class="footbar">
+      <span class="footbar-note">重置后所有人都要重新验证授权码。</span>
+    </footer>
+  </main>
+
+  <div class="overlay" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="resetTitle">重置全部 5 枚管理凭据？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">包括你本机的这一枚，立即全部失效</div>
+            <p class="alert-desc">正在运行的任务不受影响，会继续执行到结束；所有人要查看或终止任务，需要重新验证授权码。</p>
+          </div>
+        </div>
+        <!-- 重置要通过同一份访问证明：当场再验证一次授权码 -->
+        <label class="label" for="resetToken" style="margin-top:12px;">授权码</label>
+        <div class="secret-input" style="margin-top:4px;">
+          <input id="resetToken" type="password" placeholder="输入这个多维表格的授权码" aria-label="授权码" autocomplete="off">
+          <button type="button" class="eye-btn" data-reveal="resetToken" aria-label="显示或隐藏授权码">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#preview-open"/></svg>
+          </button>
+        </div>
+        <p class="hint">重置影响所有人，所以要再验证一次，确认你有这个多维表格的管理权限。授权码只用于这次验证，不会保存。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnResetConfirm" aria-disabled="true">验证授权码并重置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* 填了授权码才能确认；确认后清掉输入框，下次打开要重新输入 */
+      var token = document.getElementById('resetToken');
+      var ok = document.getElementById('btnResetConfirm');
+      function sync() {
+        var ready = token.value.trim() !== '';
+        ok.classList.toggle('is-disabled', !ready);
+        ok.setAttribute('aria-disabled', ready ? 'false' : 'true');
+      }
+      token.addEventListener('input', sync);
+      ok.addEventListener('click', function () {
+        if (ok.classList.contains('is-disabled')) return;
+        document.getElementById('resetModal').classList.remove('is-open');
+        token.value = '';
+        sync();
+        window.mogeToast('验证通过：5 枚旧凭据全部失效');
+      });
+      document.querySelectorAll('[data-reveal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var inp = document.getElementById(btn.getAttribute('data-reveal'));
+          if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+      });
+    })();
+  </script>
+
+  <script src="../proto.js"></script>
+</body>
+</html>

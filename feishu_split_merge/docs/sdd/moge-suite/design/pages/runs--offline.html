@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格 · 最近的执行（断网异常）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>最近的执行</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item" href="migrate.html">从原版迁移</a>
+          <a class="menu-item is-current" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+        <span class="demo-tag">原型演示</span>
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <a class="state-link" href="runs.html">常规列表</a>
+          <a class="state-link" href="runs--first.html">首次验证并创建</a>
+          <a class="state-link" href="runs--multi.html">多凭据与一键重置</a>
+          <a class="state-link" href="runs--expired.html">授权失效刷新</a>
+          <span class="state-link is-current">断网异常</span>
+        </div>
+
+      </div>
+
+      <!-- 断网 / 服务端接口异常：明确提示 + 重试，保留缓存结果 -->
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">连不上服务端，下面是 18:03:12 同步到的结果</div>
+          <p class="alert-desc">网络恢复后会自动继续刷新。断网期间无法终止任务，定时任务本身不受影响，仍会在服务端继续执行。</p>
+          <div class="alert-actions">
+            <button type="button" class="btn-secondary btn-sm" data-tip="重试中……仍无法连接，请检查网络后稍后再试">立即重试</button>
+            <button type="button" class="btn-text btn-sm" data-tip="打开独立托管的《更新日志与已知问题》公告页">查看已知问题公告</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="sec" aria-label="缓存的任务列表">
+        <article class="card">
+          <div class="sec-head">
+            <span class="label">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-blue">运行中</span>
+          </div>
+          <p class="hint">RUN-20261214-8A71C0 · 18:02 开始 · 同步时已写入 3,120 / 6,800 行</p>
+          <div class="run-foot">
+            <button type="button" class="btn-secondary btn-sm is-disabled">终止</button>
+          </div>
+        </article>
+        <article class="card">
+          <div class="sec-head">
+            <span class="label">定时合并 → 全国汇总总表 + 财务对账快照表</span>
+            <span class="tag tag-green">已完成</span>
+          </div>
+          <p class="hint">RUN-20261213-2B8F71 · 12-13 09:00 · 新增 5,912 · 更新 880 · 去重略过 5 · 失败 3</p>
+        </article>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <span class="footbar-note">每 5 秒自动重试刷新。</span>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+</body>
+</html>

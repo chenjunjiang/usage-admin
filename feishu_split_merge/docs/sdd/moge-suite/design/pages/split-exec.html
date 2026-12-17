@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 执行中</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <span class="topbar-mode" style="cursor:default;" id="execTitle">正在拆分 · 请勿关闭面板</span>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">运行中</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="拆分步骤">
+      <span class="step is-done"><span class="step-dot">1</span><span>选数据</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-done"><span class="step-dot">2</span><span>配规则</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-done"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <!-- 误关页面前提醒：本页真实挂了 beforeunload，执行期间切换页面或刷新会先弹浏览器确认 -->
+      <div class="alert alert-info">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">数据正在浏览器本地分批写入</div>
+          <p class="alert-desc">离开或关闭侧边栏前会弹出二次确认；即使意外中断，已写入的批次保留，重跑时只补没写完的行。</p>
+        </div>
+      </div>
+
+      <!-- 两段进度：阶段 1 读源表（已完成） -->
+      <section class="phase-card" aria-label="阶段 1 读源表进度">
+        <div class="phase-head">
+          <span class="phase-title">
+            <svg class="ico" style="color:var(--color-success);" aria-hidden="true"><use href="../assets/icons.svg#check-one"/></svg>
+            <span id="ph1Title">阶段 1 / 2 · 读取源记录</span>
+          </span>
+          <span class="tag tag-green">已完成</span>
+        </div>
+        <div class="progress"><i class="bar-100"></i></div>
+        <div class="phase-meta">
+          <span id="ph1MetaL">已读取「订单明细」· 其中 58 条拆过了，不再拆</span>
+          <span id="ph1MetaR">184 / 184 条</span>
+        </div>
+      </section>
+
+      <!-- 两段进度：阶段 2 写入拆分行（进行中） -->
+      <section class="phase-card is-running" aria-label="阶段 2 写入进度">
+        <div class="phase-head">
+          <span class="phase-title">
+            <svg class="ico" style="color:var(--color-primary-fg);" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg>
+            <span id="ph2Title">阶段 2 / 2 · 写入拆分行</span>
+          </span>
+          <span class="tag tag-blue" id="ph2Pct">68%</span>
+        </div>
+        <div class="progress"><i class="bar-68"></i></div>
+        <div class="phase-meta">
+          <span id="ph2MetaL">正在写入第 9 / 13 批 · 预计剩余 12 秒</span>
+          <span id="ph2MetaR">212 / 312 行</span>
+        </div>
+      </section>
+
+      <!-- 实时数字汇总 -->
+      <div class="stats">
+        <div class="stat"><span class="stat-num" id="stWritten">212</span><span class="stat-lab">已写入</span></div>
+        <div class="stat"><span class="stat-num" id="stSkip">58</span><span class="stat-lab">已跳过</span></div>
+        <div class="stat"><span class="stat-num" id="stLeft">100</span><span class="stat-lab">剩余</span></div>
+        <div class="stat"><span class="stat-num">0</span><span class="stat-lab">失败</span></div>
+      </div>
+
+      <!-- 限频自动重试提示样例 -->
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">飞书暂时限制了写入速度，正在自动重试</div>
+          <p class="alert-desc" id="retryDesc">无需刷新页面，稍等片刻会自动继续写入第 9 批。</p>
+        </div>
+      </div>
+
+      <!-- 开启了「删除原始记录」时的执行顺序说明 -->
+      <div class="alert alert-danger" id="delNote" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="delNoteTitle">全部拆出行写成功后，才会删除对应的原始记录</div>
+          <p class="alert-desc" id="delNoteDesc">写了一半失败的源记录保留原行，报告里会列明。</p>
+        </div>
+      </div>
+
+      <!-- 按值分表开启了自动建表时的说明 -->
+      <div class="alert alert-danger" id="createNote" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">先建表，再写入；建表失败就不会执行</div>
+          <p class="alert-desc">不会建出半截表。建表期间，这个多维表格里别的新建数据表的操作要稍等一下，避免同时建出两张同名的表。</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <button type="button" class="btn-secondary" id="btnStop" data-modal-open="stopModal">停止</button>
+      <div class="footbar-actions">
+        <!-- 带虚线外框：真实产品里这个按钮要等执行完成后才出现，这里留着是为了能走到报告页 -->
+        <a class="btn-primary demo-switch" id="btnReport" href="split-report.html" title="原型演示：这个按钮要等执行完成后才出现">完成并查看报告</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 停止确认弹窗：先确认并说明已写入的会保留。
+       停止落在批次边界上：当前这一批写完才停，所以停下时已写入的会比点的那一刻多 -->
+  <div class="overlay" id="stopModal" role="dialog" aria-modal="true" aria-labelledby="stopTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="stopTitle">确认停止本次拆分？</h2>
+      <div class="modal-body">
+        <p>停止后，当前这一批写完就停下，不再写后面的批次。停下时已写入的行数会比现在显示的多一些。</p>
+        <p class="hint" id="stopHint">已写入的 212 行保留，不会回滚。之后按相同配置重跑，只会补没写完的行，不会重复。</p>
+        <p class="hint" id="stopDelHint" hidden>已经删除的原始记录不会恢复。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>继续执行</button>
+        <button type="button" class="btn-danger" id="btnStopConfirm">确认停止</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var isD4 = q.get('d4') === '1';
+      var create = isD4 && q.get('create') === '1';
+      var del = q.get('del') === '1';
+      var T = function (id, v) { document.getElementById(id).textContent = v; };
+      var G = function (id) { return document.getElementById(id); };
+
+      /* 报告页的地址带上本次的选项：停止、完成、误关面板后再打开，看到的都是同一次执行 */
+      var report = isD4 ? 'split-report.html?d4=1' : 'split-report.html';
+      if (create) report += '&create=1';
+      if (del) report += (isD4 ? '&' : '?') + 'del=1';
+      G('btnReport').setAttribute('href', report);
+
+      /* 按值分表与字段拆行共用这一页：只换文案 */
+      if (isD4) {
+        T('execTitle', '正在分发 · 请勿关闭面板');
+        T('ph1MetaL', '已读取「员工花名册」全部记录视图');
+        T('ph1MetaR', '256 / 256 条');
+        T('ph2Title', '阶段 2 / 2 · 写入各目标表');
+        T('stSkip', '0');
+        T('stWritten', '168');
+        if (create) {
+          /* 自动建表：「华北」的 32 条也要写，共 256 条，分 4 批（每批最多 64 条），第 3 批写到一半。
+             这时点停止：第 3 批写完（累计 192 条）才停，报告页的停止态按 192 条写 */
+          T('ph2Pct', '66%');
+          document.querySelector('.phase-card.is-running .progress > i').className = 'bar-67';
+          T('ph2MetaL', '正在写入第 3 / 4 批 · 预计剩余 8 秒');
+          T('ph2MetaR', '168 / 256 条');
+          T('stLeft', '88');
+          T('retryDesc', '无需刷新页面，稍等片刻会自动继续写入第 3 批。');
+          G('createNote').hidden = false;
+        } else {
+          /* 分发到已有表：共 224 条，分 4 批（每批最多 56 条），前三批已写完，正在写最后一批 */
+          T('ph2Pct', '75%');
+          document.querySelector('.phase-card.is-running .progress > i').className = 'bar-75';
+          T('ph2MetaL', '正在写入第 4 / 4 批 · 预计剩余 2 秒');
+          T('ph2MetaR', '168 / 224 条');
+          T('stLeft', '56');
+          T('retryDesc', '无需刷新页面，稍等片刻会自动继续写入第 4 批。');
+        }
+        T('stopHint', '已写入的 168 条保留，不会回滚。之后按相同配置重跑，只补写还没写入的记录，不会重复。');
+      }
+
+      /* 开启了「删除原始记录」：写明什么时候删、哪些不删，停止时已经删掉的不会恢复 */
+      if (del) {
+        if (isD4) {
+          T('delNoteTitle', '记录写进目标表之后，才会删除对应的原始记录');
+          T('delNoteDesc', '值没有配到表的记录不会删除，报告里会列明。');
+        }
+        G('delNote').hidden = false;
+        G('stopDelHint').hidden = false;
+      }
+
+      /* 误关保护：执行期间切换页面、刷新或关闭面板，先弹浏览器原生确认。
+         页内两个按钮（停止后看报告 / 完成看报告）走 leave()，先解除保护再跳转。 */
+      var armed = true;
+      window.addEventListener('beforeunload', function (e) {
+        if (!armed) return;
+        e.preventDefault();
+        e.returnValue = '';
+      });
+      function leave(url) { armed = false; location.href = url; }
+      G('btnReport').addEventListener('click', function (e) {
+        e.preventDefault();
+        leave(this.getAttribute('href'));
+      });
+      G('btnStopConfirm').addEventListener('click', function () {
+        leave(report + (isD4 ? '&' : '?') + 'stopped=1');
+      });
+    })();
+  </script>
+</body>
+</html>

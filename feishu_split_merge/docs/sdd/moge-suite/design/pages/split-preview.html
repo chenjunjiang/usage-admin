@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 拆分前预览</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>拆分一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="split-config.html">拆分一次</a>
+          <a class="menu-item" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="拆分步骤">
+      <a class="step is-done" href="split-config.html"><span class="step-dot">1</span><span>选数据</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step is-done" href="split-config.html?step=2"><span class="step-dot">2</span><span>配规则</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="sec-head">
+        <h1 class="page-title">拆分前预览</h1>
+        <span class="tag tag-green" id="stateTag">预检通过</span>
+      </div>
+
+      <!-- 状态直达（评审用）：预览页的四种状态，外加精确 / 抽样 / 抽样加载中三种形态 -->
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+        <span class="demo-tag">原型演示</span>
+        <div class="state-strip" aria-label="切换页面状态">
+          <span class="state-link is-current">预览通过</span>
+          <a class="state-link" href="split-preview--blocked.html">超限阻断</a>
+          <a class="state-link" href="split-preview--error.html">预检报错</a>
+          <a class="state-link" href="split-preview--legacy.html">老用户首跑</a>
+        </div>
+        <button type="button" class="state-link" data-pm="exact">精确</button>
+        <button type="button" class="state-link" data-pm="sample">大表抽样</button>
+        <button type="button" class="state-link" data-pm="loading">抽样加载中</button>
+        <button type="button" class="state-link" id="demoDel" data-modal-open="delModal">演示：删除原始记录的确认</button>
+        <span class="demo-note" id="demoNote">精确还是抽样，真实产品里由源表的行数决定；删除确认在勾了「拆分后删除原始记录」后才会出现。</span>
+      </div>
+
+      <!-- 大表抽样的加载过程：显示进度，可以取消（源表超过 20,000 行时先抽样估算） -->
+      <div class="card" id="loadCard" hidden aria-label="正在抽样估算">
+        <div class="sec-head">
+          <span class="label">正在抽样估算</span>
+          <span class="sec-aux num">已读取 150 / 200 条</span>
+        </div>
+        <div class="progress"><i class="bar-75"></i></div>
+        <div class="alert-actions">
+          <button type="button" class="btn-secondary btn-sm" data-tip="已取消预览，回到配规则">取消</button>
+        </div>
+      </div>
+
+      <!-- 开启了「拆分后删除原始记录」：预览里就写明会删多少。
+           会删 127 条：这次要拆的 126 条，加上 1 条上次拆完但没删成的（它在下面「跳过的 58 条」里） -->
+      <div class="alert alert-danger" id="delAlert" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="delAlertTitle">拆分完成后会删除 127 条原始记录，此操作不可撤销</div>
+          <p class="alert-desc" id="delAlertDesc">其中 126 条是这次要拆的；另有 1 条上次已经拆完但没有删成，这次一并删除。每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在报告里列明。</p>
+        </div>
+      </div>
+
+      <!-- 视图里共 184 条 = 126 条待拆 + 58 条跳过（以前拆出的行 40 条、以前拆过的源记录 18 条） -->
+      <div class="stats" id="statsBar">
+        <div class="stat"><span class="stat-num" id="stSrc">126</span><span class="stat-lab">待拆源记录</span></div>
+        <div class="stat"><span class="stat-num" id="stRows">312</span><span class="stat-lab">将新增行</span></div>
+        <div class="stat"><span class="stat-num" id="stSkip">58</span><span class="stat-lab">跳过</span></div>
+        <div class="stat"><span class="stat-num">0</span><span class="stat-lab">预计失败</span></div>
+      </div>
+      <p class="hint" id="skipNote">视图里共 184 条：126 条待拆，58 条跳过（以前拆出的行 40 条、以前拆过的源记录 18 条）。</p>
+      <p class="hint" id="repairNote">将新增的 312 行里，有 2 行是补齐上次中断时没写完的。</p>
+
+      <!-- 大表抽样：源表超过 20,000 行时不逐条精算，按抽样估算；估算结果超过单次上限的 80% 时标红预警，执行时再实时兜底 -->
+      <div class="alert alert-warn" id="sampleAlert" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">源表超过 20,000 行，数字是抽样估算的</div>
+          <p class="alert-desc">抽了前 200 条源记录试算，平均每条拆出 2.0 行，再乘以行数得出下面的数字。执行时按实际拆出的行数计数，到了上限会立即停下，报告里列出触顶的源记录。在浏览器里拆这么多行要十几分钟，中途关掉面板会中断。</p>
+          <div class="alert-actions">
+            <a class="btn-secondary btn-sm" href="split-params.html">改用自动化拆分</a>
+          </div>
+        </div>
+      </div>
+
+      <section class="sec" id="sampleSec" aria-label="样例拆分结果">
+        <div class="sec-head">
+          <h2 class="sec-title" id="sampleTitle">样例 · 前 2 条源记录</h2>
+          <span class="sec-aux">按位置配对</span>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">
+            <span class="label">ORD-2026-001</span>
+            <span class="tag tag-blue">拆出 3 行</span>
+          </div>
+          <p class="hint">标签：加急, 礼盒, 开票（3 个值）· 负责人：周敏、李伟（2 个值）</p>
+          <table class="mini-table">
+            <thead>
+              <tr><th style="width:48px;">序号</th><th>标签</th><th>负责人</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="cell-key num">1</td><td class="cell-hl">加急</td><td class="cell-hl">周敏</td></tr>
+              <tr><td class="cell-key num">2</td><td class="cell-hl">礼盒</td><td class="cell-hl">李伟</td></tr>
+              <tr><td class="cell-key num">3</td><td class="cell-hl">开票</td><td class="cell-empty">空</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">
+            <span class="label">ORD-2026-003</span>
+            <span class="tag tag-blue">拆出 3 行</span>
+          </div>
+          <p class="hint">标签：加急, 开票（2 个值）· 负责人：王芳、赵磊、孙倩（3 个值）</p>
+          <table class="mini-table">
+            <thead>
+              <tr><th style="width:48px;">序号</th><th>标签</th><th>负责人</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="cell-key num">1</td><td class="cell-hl">加急</td><td class="cell-hl">王芳</td></tr>
+              <tr><td class="cell-key num">2</td><td class="cell-hl">开票</td><td class="cell-hl">赵磊</td></tr>
+              <tr><td class="cell-key num">3</td><td class="cell-empty">空</td><td class="cell-hl">孙倩</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="hint">每行同时带上同步字段的原值（订单编号、金额、下单日期），并写入 Source Record ID 与 Source Split Index。</p>
+      </section>
+
+      <!-- 硬熔断信息：单条展开上限 200 行 -->
+      <div class="fuse" id="fuseRow">
+        <span class="num" id="fuseNum">单条最多 20 行（上限 200）· 本次合计 312 行</span>
+        <span id="fuseState">正常</span>
+      </div>
+
+      <div class="alert alert-info" id="misAlert">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="misTitle">4 条源记录的两个字段值个数不一样</div>
+          <p class="alert-desc" id="misDesc">按「短的留空」处理，报告里会单列这 4 条。</p>
+        </div>
+      </div>
+
+      <div class="sec" id="waySec">
+        <div class="sec-head">
+          <h2 class="sec-title">写入方式</h2>
+          <a class="btn-text btn-sm" href="split-config.html?step=2">修改</a>
+        </div>
+        <!-- 这几行的标题是界面自己的话，不是用户数据：放不下要换行，不截成省略号（listBox--wrap） -->
+        <div class="listBox listBox--wrap">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">写回本表 · 存为独立记录</span>
+              <span class="row-desc" id="wayDesc">原始记录保留</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title" id="traceTitle">溯源字段已就绪</span>
+              <span class="row-desc">Source Record ID、Source Split Index</span>
+            </span>
+            <span class="tag tag-green" id="traceTag">已存在</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">重跑不会重复</span>
+              <span class="row-desc">按溯源字段判断，再跑一次新增 0 行</span>
+            </span>
+          </div>
+        </div>
+        <!-- 增量拆分的边界（父记录改值之后怎么办），写进说明 -->
+        <p class="hint">改过某条已拆记录的待拆分字段，或手动删过它的一部分拆出行之后，要先删掉这条记录的全部旧拆出行再重跑，否则新旧值会混在一起。</p>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="split-config.html?step=2">上一步</a>
+      <div class="footbar-actions">
+        <a class="btn-primary" id="btnStart" href="split-exec.html">开始拆分</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 破坏性确认：拆分时删除原始记录（勾选「已知晓无法撤销」后才能确认） -->
+  <div class="overlay" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="delTitle">拆分后删除 127 条原始记录？</h2>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title" id="delImpact">将永久删除《订单明细》当前视图里的 127 条原始记录，此操作不可撤销</div>
+            <p class="alert-desc" id="delDesc">其中 126 条是这次要拆的；另有 1 条上次已经拆完但没有删成，这次一并删除。每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在报告里列明。</p>
+          </div>
+        </div>
+        <label class="check" id="delAck" style="margin-top:12px;" aria-checked="false">
+          <span class="box"><svg width="11" height="11" viewBox="0 0 48 48" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="check-body">已知晓无法撤销</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>取消</button>
+        <button type="button" class="btn-danger is-disabled" id="btnDelConfirm" aria-disabled="true">确认拆分并删除原始记录</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var del = q.get('del') === '1';
+      var legacy = q.get('legacy') === '1';   /* 老用户首跑：没有溯源字段，全部记录都拆 */
+      var G = function (id) { return document.getElementById(id); };
+      var T = function (id, v) { G(id).textContent = v; };
+
+      /* 预览的几种形态（地址参数 sample=1、loading=1、legacy=1 直达）：
+         精确：源表不超过 20,000 行时逐条精算；大表抽样：估算值，「约数」写在下面一句里；抽样加载中；
+         老用户首跑是另一组数据（184 条全部要拆）。每种形态的说明文字都写成整句（译文按整句替换） */
+      var LEGACY = {
+        /* 392 = 312（这次要拆的 126 条，含补齐 2 行）+ 40（已拆过的 18 条源记录原来拆出的行）+ 40（以前拆出的 40 行各再拆出 1 行） */
+        src: '184', rows: '392', skip: '0',
+        skipNote: '这张表没有 Source Record ID 字段，184 条记录都会拆一遍，其中可能有以前拆出的行，会出现重复行。',
+        repairNote: '', repair: false,
+        fuse: '单条最多 20 行（上限 200）· 本次合计 392 行', fuseState: '正常', danger: false,
+        misTitle: '6 条源记录的两个字段值个数不一样', misDesc: '按「短的留空」处理，报告里会单列这 6 条。'
+      };
+      var EXACT = {
+        src: '126', rows: '312', skip: '58',
+        skipNote: '视图里共 184 条：126 条待拆，58 条跳过（以前拆出的行 40 条、以前拆过的源记录 18 条）。',
+        repairNote: '将新增的 312 行里，有 2 行是补齐上次中断时没写完的。', repair: true,
+        fuse: '单条最多 20 行（上限 200）· 本次合计 312 行', fuseState: '正常', danger: false,
+        misTitle: '4 条源记录的两个字段值个数不一样', misDesc: '按「短的留空」处理，报告里会单列这 4 条。'
+      };
+      var SAMPLE = {
+        src: '22,500', rows: '45,000', skip: '2,100',
+        skipNote: '这三个数字是抽样估算的约数。',
+        repairNote: '', repair: false,
+        fuse: '抽样里单条最多 6 行（上限 200）· 本次合计约 45,000 行（上限 50,000）', fuseState: '已到 90%，接近上限', danger: true,
+        misTitle: '抽样里有 7 条源记录的两个字段值个数不一样', misDesc: '按「短的留空」处理，报告里会单列全部这样的记录。'
+      };
+      var BLOCKS = ['statsBar', 'skipNote', 'repairNote', 'sampleSec', 'fuseRow', 'misAlert', 'waySec'];
+
+      function setPm(mode) {
+        var s = mode === 'sample';
+        var d = s ? SAMPLE : (legacy ? LEGACY : EXACT);
+        BLOCKS.forEach(function (id) { G(id).hidden = mode === 'loading'; });
+        G('delAlert').hidden = !del || mode === 'loading';
+        G('loadCard').hidden = mode !== 'loading';
+        T('stSrc', d.src);
+        T('stRows', d.rows);
+        T('stSkip', d.skip);
+        T('skipNote', d.skipNote);
+        T('repairNote', d.repairNote);
+        G('repairNote').hidden = !d.repair || mode === 'loading';   /* 抽样加载中数字还没出来，这句不能先显示 */
+        G('sampleAlert').hidden = !s;
+        T('sampleTitle', s ? '样例 · 抽样的前 2 条源记录' : '样例 · 前 2 条源记录');
+        T('fuseNum', d.fuse);
+        T('fuseState', d.fuseState);
+        G('fuseRow').classList.toggle('is-danger', d.danger);
+        T('misTitle', d.misTitle);
+        T('misDesc', d.misDesc);
+        document.querySelectorAll('[data-pm]').forEach(function (b) {
+          b.classList.toggle('is-current', b.getAttribute('data-pm') === mode);
+        });
+      }
+
+      /* 老用户首跑：没有溯源字段，执行时才新建 */
+      if (legacy) {
+        G('stateTag').className = 'tag tag-orange';
+        T('stateTag', '老用户首跑');
+        T('traceTitle', '执行时自动新建溯源字段');
+        G('traceTag').className = 'tag tag-orange';
+        T('traceTag', '将新建');
+      }
+
+      /* 开启了「拆分后删除原始记录」：预览里写明删多少；主按钮先弹确认，确认后才去执行页 */
+      if (del) {
+        T('wayDesc', '拆分后删除原始记录');
+        G('demoDel').hidden = true;
+        T('demoNote', '这一页是勾了「拆分后删除原始记录」之后的样子：点「开始拆分」会先弹删除确认。');
+        if (legacy) {
+          T('delAlertTitle', '拆分完成后会删除 184 条原始记录，此操作不可撤销');
+          T('delAlertDesc', '每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在报告里列明。');
+          T('delTitle', '拆分后删除 184 条原始记录？');
+          T('delImpact', '将永久删除《订单明细》当前视图里的 184 条原始记录，此操作不可撤销');
+          T('delDesc', '每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在报告里列明。');
+        }
+      }
+
+      var ack = G('delAck');
+      var btn = G('btnDelConfirm');
+      ack.addEventListener('click', function () {
+        var on = !ack.classList.contains('is-checked');
+        ack.classList.toggle('is-checked', on);
+        ack.setAttribute('aria-checked', on ? 'true' : 'false');
+        btn.classList.toggle('is-disabled', !on);
+        btn.setAttribute('aria-disabled', on ? 'false' : 'true');
+      });
+      btn.addEventListener('click', function () {
+        if (ack.classList.contains('is-checked')) location.href = 'split-exec.html?del=1';   // 这个确认只在勾了删除时出现
+      });
+      if (del) {
+        G('btnStart').addEventListener('click', function (e) {
+          e.preventDefault();
+          G('delModal').classList.add('is-open');
+        });
+      }
+      document.querySelectorAll('[data-pm]').forEach(function (b) {
+        b.addEventListener('click', function () { setPm(b.getAttribute('data-pm')); });
+      });
+      setPm(q.get('sample') === '1' ? 'sample' : (q.get('loading') === '1' ? 'loading' : 'exact'));
+    })();
+  </script>
+</body>
+</html>

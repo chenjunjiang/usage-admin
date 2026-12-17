@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 预览（超限阻断）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>拆分一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" href="split-config.html">拆分一次</a>
+          <a class="menu-item" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">免授权码</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="拆分步骤">
+      <a class="step is-done" href="split-config.html"><span class="step-dot">1</span><span>选数据</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <a class="step is-done" href="split-config.html?step=2"><span class="step-dot">2</span><span>配规则</span></a>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step is-active"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line" aria-hidden="true"></span>
+      <span class="step" aria-disabled="true"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <div class="sec-head">
+        <h1 class="page-title">拆分前预览</h1>
+        <span class="tag tag-red">已阻断</span>
+      </div>
+
+      
+
+      <div class="demo-bar" role="group" aria-label="原型演示：切换页面状态（不属于产品界面）">
+
+
+        <span class="demo-tag">原型演示</span>
+
+
+          <div class="state-strip" aria-label="切换页面状态">
+          <a class="state-link" href="split-preview.html">预览通过</a>
+          <span class="state-link is-current">超限阻断</span>
+          <a class="state-link" href="split-preview--error.html">预检报错</a>
+          <a class="state-link" href="split-preview--legacy.html">老用户首跑</a>
+        </div>
+
+
+      </div>
+
+      <!-- D-3 硬熔断：单条展开超过 200 行，红色阻断并禁用执行按钮 -->
+      <div class="alert alert-danger">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">「两两组合」下有 2 条记录会超过单条上限 200 行，最多的一条拆出 300 行</div>
+          <p class="alert-desc">已阻断，不会写入任何行。为了让一条记录拆出的行能一次写完、不留半截，一条记录最多拆出 200 行。</p>
+          <div class="alert-actions">
+            <a class="btn-secondary btn-sm" href="split-config.html?step=2">回去改为「按位置配对」</a>
+          </div>
+        </div>
+      </div>
+
+      <section class="sec" aria-label="触发熔断的源记录">
+        <h2 class="sec-title">触及上限的源记录（2 条）</h2>
+        <div class="listBox">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">ORD-2026-117</span>
+              <span class="row-desc">标签 20 个值 × 负责人 15 个值 = 300 行</span>
+            </span>
+            <span class="tag tag-red">超限</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">ORD-2026-089</span>
+              <span class="row-desc">标签 18 个值 × 负责人 14 个值 = 252 行</span>
+            </span>
+            <span class="tag tag-red">超限</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">其余 124 条源记录</span>
+              <span class="row-desc">合计 1,010 行，未超限</span>
+            </span>
+            <span class="tag tag-gray">正常</span>
+          </div>
+        </div>
+        <p class="hint">其余 124 条都只拆出几行，超限的是值特别多的这 2 条。除了改回「按位置配对」，也可以减少这两条记录里的值。自动化拆分遇到同样的情况也会拦住。</p>
+      </section>
+
+      <div class="fuse is-danger">
+        <span class="num">单条最多 300 行（上限 200）</span>
+        <span>已阻断</span>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="split-config.html?step=2">上一步</a>
+      <div class="footbar-actions">
+        <span class="btn-primary is-disabled" id="btnStart" aria-disabled="true">开始拆分</span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+</body>
+</html>

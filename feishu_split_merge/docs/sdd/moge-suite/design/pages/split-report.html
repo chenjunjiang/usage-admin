@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格字段拆行 · 执行报告</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <!-- 顶栏显示的是这次执行属于哪种方式（「执行报告」不是一种方式） -->
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span id="modeName">拆分一次</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item is-current" id="miSplit" href="split-config.html">拆分一次</a>
+          <a class="menu-item" id="miD4" href="split-d4.html">按值分表</a>
+          <a class="menu-item" href="split-params.html">自动化拆分</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">选择拆分方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="merge-once.html">墨格多表汇总（原型演示）</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      <!-- 状态直达（评审用）：这次执行怎么结束，决定看到哪一种报告。四种各有一组相加对得上的数字 -->
+      <div class="demo-bar" role="group" aria-label="原型演示：切换报告状态（不属于产品界面）">
+        <span class="demo-tag">原型演示</span>
+        <div class="state-strip" aria-label="切换报告状态">
+          <button type="button" class="state-link is-current" data-rm="done">已完成</button>
+          <button type="button" class="state-link" data-rm="stopped">手动停止</button>
+          <button type="button" class="state-link" data-rm="interrupted">意外中断</button>
+          <button type="button" class="state-link" data-rm="fused">触顶中止</button>
+        </div>
+        <span class="demo-note">实际只会出现其中一种报告。</span>
+      </div>
+
+      <div class="alert alert-success" id="banner" role="status">
+        <svg class="ico" aria-hidden="true"><use id="bannerUse" href="../assets/icons.svg#check-one"/></svg>
+        <div class="alert-main">
+          <div class="alert-title" id="rmTitle">拆分完成（耗时 31 秒）</div>
+          <p class="alert-desc" id="rmDesc">312 行已写入「订单明细」，原始记录保留。再跑一次不会新增任何行。</p>
+        </div>
+      </div>
+
+      <!-- 突出结果数字。「其中补齐」紧跟「新增行」，它是新增行里的一部分 -->
+      <section class="sec" aria-label="本次执行汇总数字">
+        <div class="stats-5">
+          <div class="stat"><span class="stat-num" id="s1n">126</span><span class="stat-lab" id="s1l">源记录</span></div>
+          <div class="stat"><span class="stat-num stat-num--ok" id="s2n">312</span><span class="stat-lab" id="s2l">新增行</span></div>
+          <div class="stat"><span class="stat-num" id="s3n">2</span><span class="stat-lab" id="s3l">其中补齐</span></div>
+          <div class="stat"><span class="stat-num" id="s4n">58</span><span class="stat-lab" id="s4l">跳过</span></div>
+          <div class="stat"><span class="stat-num stat-num--err" id="s5n">0</span><span class="stat-lab" id="s5l">失败</span></div>
+        </div>
+      </section>
+
+      <!-- 处理明细：拆分线特有的事项单列，每次只显示和这次执行有关的几行 -->
+      <section class="sec" aria-label="处理明细">
+        <div class="sec-head">
+          <h2 class="sec-title">明细</h2>
+        </div>
+        <!-- 这几行的标题是界面自己的话，不是用户数据：放不下要换行，不截成省略号（listBox--wrap） -->
+        <div class="listBox listBox--wrap">
+          <div class="row" id="rowMismatch">
+            <span class="row-main">
+              <span class="row-title">两个字段值个数不一致</span>
+              <span class="row-desc">短的留空，没有丢值</span>
+            </span>
+            <span class="tag tag-orange">4 条</span>
+          </div>
+          <div class="row" id="rowRepair" hidden>
+            <span class="row-main">
+              <span class="row-title">补齐上次没写完的行</span>
+              <span class="row-desc">上次中断时没写完的 2 行，这次已补齐，计入新增行</span>
+            </span>
+            <span class="tag tag-blue">1 条记录</span>
+          </div>
+          <div class="row" id="rowUndeleted" hidden>
+            <span class="row-main">
+              <span class="row-title">补删上次没删成的原始记录</span>
+              <span class="row-desc">上次拆完但删除没有成功，这次已删除，计入上面删除的条数</span>
+            </span>
+            <span class="tag tag-blue">1 条</span>
+          </div>
+          <div class="row" id="rowFuse" hidden>
+            <span class="row-main">
+              <span class="row-title" id="fuseRecTitle">ORD-2026-1121 再拆就要超过上限</span>
+              <span class="row-desc" id="fuseRecDesc">这条记录要拆出 3 行，写下去会超过 50,000 行；它和后面的 1,300 条都没有拆</span>
+            </span>
+            <span class="tag tag-red">触发上限</span>
+          </div>
+          <div class="row" id="rowPartial" hidden>
+            <span class="row-main">
+              <span class="row-title">有值没配到表的记录</span>
+              <span class="row-desc">「华东、华北」只配了华东：已写入华东分表，原始记录没有删除</span>
+            </span>
+            <span class="tag tag-orange">3 条</span>
+          </div>
+          <div class="row" id="rowUnmatched" hidden>
+            <span class="row-main">
+              <span class="row-title">未匹配值「华北」</span>
+              <span class="row-desc">没有配对的表，记录留在源表</span>
+            </span>
+            <span class="tag tag-orange">32 条</span>
+          </div>
+          <div class="row" id="rowNewTable" hidden>
+            <span class="row-main">
+              <span class="row-title">新建数据表「华北」</span>
+              <span class="row-desc" id="newTableDesc">写入 32 条记录</span>
+            </span>
+            <span class="tag tag-green" id="newTableTag">1 张</span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title" id="rowOriginTitle">原始记录</span>
+              <span class="row-desc" id="rowOriginDesc">没有开启「删除原始记录」，全部保留</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 失败明细按原因分组，可导出。手动执行没有让整条记录失败的项时不标「全部成功」 -->
+      <section class="sec" aria-label="失败明细分组">
+        <div class="sec-head">
+          <h2 class="sec-title">失败明细（按原因分组 · 0 条）</h2>
+          <button type="button" class="btn-secondary btn-sm" data-tip="已导出执行明细 CSV（含源记录 ID、拆出行序号与失败原因）">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg>
+            <span>导出明细</span>
+          </button>
+        </div>
+        <div class="listBox">
+          <div class="row">
+            <span class="row-main"><span class="row-title">没有失败的记录</span></span>
+            <span class="tag tag-green" id="failTag" hidden>已写入的部分没有失败</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 执行编号（求助排查凭据）。每次执行各不相同 -->
+      <div class="exec-id-bar">
+        <span>执行编号：<strong class="mono" id="runId">RUN-20261214-9B4E07</strong></span>
+        <span class="sec-aux" id="runTime">2026-12-14 18:26</span>
+      </div>
+
+      <div class="sec-head">
+        <a class="btn-secondary btn-sm" id="btnAgain" href="split-config.html">返回再次拆分</a>
+        <a class="btn-text btn-sm" id="btnToParams" href="split-params.html">去生成自动化参数</a>
+      </div>
+    </div>
+
+    <!-- 报告页底部固定「复制执行编号」和「去支持群」 -->
+    <footer class="footbar">
+      <button type="button" class="btn-secondary" data-tip="已复制执行编号。求助时把它和导出的执行明细一起发到支持群">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg>
+        <span>复制执行编号</span>
+      </button>
+      <div class="footbar-actions">
+        <button type="button" class="btn-primary" data-tip="已打开成都墨久宇官方用户支持群（求助请附执行编号，勿截图授权码）">去支持群</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var isD4 = q.get('d4') === '1';
+      var create = isD4 && q.get('create') === '1';
+      var del = q.get('del') === '1';
+      var multi = isD4 && q.get('multi') === '1';   /* 分发依据是多选字段时，才会有「有值没配到表」的记录 */
+      var G = function (id) { return document.getElementById(id); };
+      var T = function (id, v) { G(id).textContent = v; };
+
+      /* ===== 拆分一次。示例数据：视图里 184 条 = 126 条待拆 + 58 条跳过；126 条拆出 312 行（其中 2 行是补齐上次中断的）。
+         手动停止、意外中断都停在批次边界上：第 9 批写完，236 行（95 条源记录），还剩 76 行（31 条）。
+         触顶是大表那张（抽样估算 45,000 行，实际比估的多）：写到 50,000 行到上限，还有 1,300 条没拆 ===== */
+      var SPLIT = {
+        done: {
+          id: 'RUN-20261214-9B4E07', time: '2026-12-14 18:26', tone: 'success', ico: 'check-one',
+          title: '拆分完成（耗时 31 秒）',
+          desc: del ? '312 行已写入「订单明细」，127 条原始记录已删除。' : '312 行已写入「订单明细」，原始记录保留。再跑一次不会新增任何行。',
+          s: ['126', '312', '2', '58', '0'], l: ['源记录', '新增行', '其中补齐', '跳过', '失败']
+        },
+        stopped: {
+          id: 'RUN-20261214-9C41A8', time: '2026-12-14 18:40', tone: 'warn', ico: 'attention',
+          title: '已按你的要求停止（第 9 批写完后停下，共 13 批）',
+          desc: '已写入的 236 行保留，剩余 76 行未写入；按相同配置重跑只会补齐这些行，不会重复。',
+          s: ['126', '236', '76', '58', '0'], l: ['源记录', '新增行', '未写入', '跳过', '失败']
+        },
+        interrupted: {
+          id: 'RUN-20261214-9D22B0', time: '2026-12-14 18:52', tone: 'warn', ico: 'attention',
+          title: '上次拆分意外中断（页面在写入途中被关闭）',
+          desc: '已写入的 236 行保留，剩余 76 行未写入；按相同配置重跑只会补齐这些行，不会重复。',
+          s: ['126', '236', '76', '58', '0'], l: ['源记录', '新增行', '未写入', '跳过', '失败']
+        },
+        fused: {
+          id: 'RUN-20261214-A1F390', time: '2026-12-14 19:05', tone: 'danger', ico: 'forbid',
+          title: '已到单次上限，自动停止（写入 50,000 行）',
+          desc: '单次最多拆出 50,000 行。已写入的行保留；剩下 1,300 条源记录还没有拆，按相同配置重跑会接着拆。',
+          s: ['22,500', '50,000', '1,300', '2,100', '0'], l: ['待拆源记录', '已写入', '未处理', '跳过', '失败']
+        }
+      };
+
+      /* ===== 按值分表。一条记录写一行：256 条源记录，华东 128、华南 96、华北 32。
+         分发到已有表时「华北」的 32 条留在源表；自动建表时 256 条都写。
+         停止落在批次边界上：每批最多 56 / 64 条，第 3 批写完是 168 / 192 条。
+         说明文字每种组合写一句整话（译文按整句替换，不拼句子） ===== */
+      var D4 = {
+        done: {
+          id: 'RUN-20261214-9E73C4', time: '2026-12-14 18:33', tone: 'success', ico: 'check-one',
+          title: '分发完成（耗时 24 秒）',
+          desc: create
+            ? (del ? '256 条记录已分发到 3 张表，并新建了数据表「华北」。对应的原始记录已删除。'
+                   : '256 条记录已分发到 3 张表，并新建了数据表「华北」。源表记录保留，重跑不会重复。')
+            : (del ? '224 条记录已分发到「华东分表」「华南分表」，「华北」的 32 条没有配对的表，留在源表。已写入记录对应的原始记录已删除。'
+                   : '224 条记录已分发到「华东分表」「华南分表」，「华北」的 32 条没有配对的表，留在源表。源表记录保留，重跑不会重复。'),
+          s: ['256', create ? '256' : '224', create ? '0' : '32', '0', '0'], l: ['源记录', '写入', '留在源表', '跳过', '失败']
+        },
+        stopped: {
+          id: 'RUN-20261214-9F14D9', time: '2026-12-14 18:45', tone: 'warn', ico: 'attention',
+          title: '已按你的要求停止（第 3 批写完后停下，共 4 批）',
+          desc: create
+            ? '已写入的 192 条保留，剩余 64 条未写入。数据表「华北」已经建好，还没有写入记录；按相同配置重跑只补写剩下的记录，不会再建一张表。'
+            : '已写入的 168 条保留，剩余 56 条未写入；按相同配置重跑只补写剩下的记录，不会重复。',
+          s: create ? ['256', '192', '64', '0', '0'] : ['256', '168', '56', '32', '0'],
+          l: create ? ['源记录', '写入', '未写入', '跳过', '失败'] : ['源记录', '写入', '未写入', '留在源表', '失败']
+        },
+        interrupted: {
+          id: 'RUN-20261214-A03B7E', time: '2026-12-14 18:58', tone: 'warn', ico: 'attention',
+          title: '上次分发意外中断（页面在写入途中被关闭）',
+          desc: create
+            ? '已写入的 192 条保留，剩余 64 条未写入。数据表「华北」已经建好，还没有写入记录；按相同配置重跑只补写剩下的记录，不会再建一张表。'
+            : '已写入的 168 条保留，剩余 56 条未写入；按相同配置重跑只补写剩下的记录，不会重复。',
+          s: create ? ['256', '192', '64', '0', '0'] : ['256', '168', '56', '32', '0'],
+          l: create ? ['源记录', '写入', '未写入', '跳过', '失败'] : ['源记录', '写入', '未写入', '留在源表', '失败']
+        },
+        fused: {
+          id: 'RUN-20261214-A1C6D2', time: '2026-12-14 19:12', tone: 'danger', ico: 'forbid',
+          title: '已到单次上限，自动停止（写入 50,000 条）',
+          desc: '单次最多写入 50,000 条。已写入的保留；剩下 100 条源记录还没有分发，按相同配置重跑会接着分发。',
+          s: ['50,100', '50,000', '100', '0', '0'], l: ['源记录', '写入', '未处理', '跳过', '失败']
+        }
+      };
+
+      /* 原始记录的去向：看有没有开「删除原始记录」、是哪条线、是否自动建表、这次怎么结束 */
+      function origin(st) {
+        if (!del) {
+          return ['原始记录', isD4
+            ? '默认是复制，没有开启「分发后删除原始记录」，源表记录全部保留'
+            : '没有开启「拆分后删除原始记录」，全部保留'];
+        }
+        if (isD4) {
+          if (st === 'fused') return ['已删除 50,000 条原始记录，其余 100 条保留', '只删了已经写进目标表的记录；没有分发的保留原行，重跑时接着分发'];
+          if (st !== 'done') {
+            return create
+              ? ['已删除 192 条原始记录，其余 64 条保留', '只删了已经写进目标表的记录；没写完的保留原行，重跑时接着分发']
+              : ['已删除 168 条原始记录，其余 88 条保留', '只删了已经写进目标表的记录；没写完的和没有配对的 32 条都留在源表'];
+          }
+          if (create) return ['已删除 256 条原始记录', '每条记录写进目标表之后才删除'];
+          return multi
+            ? ['已删除 221 条原始记录，其余 35 条保留', '「华北」的 32 条没有配对的表，没有分发；另有 3 条有值没配到表，没有删除']
+            : ['已删除 224 条原始记录，其余 32 条保留', '「华北」的 32 条没有配对的表，没有分发，留在源表'];
+        }
+        if (st === 'fused') return ['已删除 21,200 条原始记录，其余 1,300 条保留', '只删了全部拆出行都写成功的源记录；没有拆的保留原行，重跑时接着拆'];
+        if (st !== 'done') return ['已删除 95 条原始记录，其余 31 条保留', '只删了全部拆出行都写成功的源记录；没写完的保留原行，重跑时接着拆'];
+        return ['已删除 127 条原始记录', '其中 126 条是这次拆的，另有 1 条上次拆完但没有删成，这次一并删除'];
+      }
+
+      /* 提示条的颜色：完成是绿、没跑完是黄、触顶是红（类名写全，不拼） */
+      var TONE = { success: 'alert alert-success', warn: 'alert alert-warn', danger: 'alert alert-danger' };
+
+      function setState(st) {
+        var v = (isD4 ? D4 : SPLIT)[st];
+        var undone = st !== 'done';
+        document.querySelectorAll('[data-rm]').forEach(function (b) {
+          b.classList.toggle('is-current', b.getAttribute('data-rm') === st);
+        });
+        G('banner').className = TONE[v.tone];
+        G('bannerUse').setAttribute('href', '../assets/icons.svg#' + v.ico);
+        T('rmTitle', v.title);
+        T('rmDesc', v.desc);
+        v.s.forEach(function (n, i) { T('s' + (i + 1) + 'n', n); });
+        v.l.forEach(function (x, i) { T('s' + (i + 1) + 'l', x); });
+        var o = origin(st);
+        T('rowOriginTitle', o[0]);
+        T('rowOriginDesc', o[1]);
+        G('failTag').hidden = !undone;   // 已完成且没有失败时不标「全部成功」；其余几种写「已写入的部分没有失败」
+        G('rowMismatch').hidden = isD4 || st === 'fused';
+        G('rowRepair').hidden = isD4 || st !== 'done';
+        G('rowUndeleted').hidden = isD4 || st !== 'done' || !del;
+        G('rowFuse').hidden = st !== 'fused';
+        G('rowPartial').hidden = !(isD4 && multi && del && st === 'done');
+        G('rowUnmatched').hidden = !isD4 || create || st === 'fused';
+        G('rowNewTable').hidden = !(isD4 && create && st !== 'fused');
+        T('newTableDesc', undone ? '已建好，还没有写入记录；重跑时会把 32 条写进去' : '写入 32 条记录');
+        T('newTableTag', undone ? '已建好' : '1 张');
+        T('runId', v.id);
+        T('runTime', v.time);
+      }
+      document.querySelectorAll('[data-rm]').forEach(function (b) {
+        b.addEventListener('click', function () { setState(b.getAttribute('data-rm')); });
+      });
+
+      if (isD4) {
+        T('modeName', '按值分表');
+        G('miSplit').classList.remove('is-current');
+        G('miD4').classList.add('is-current');
+        G('btnAgain').setAttribute('href', 'split-d4.html');
+        T('btnAgain', '返回再次分发');
+        T('fuseRecTitle', 'EMP-0317 再写就要超过上限');
+        T('fuseRecDesc', '这条记录写下去会超过 50,000 条；它和后面的 100 条都没有分发');
+      }
+      setState(q.get('interrupted') === '1' ? 'interrupted' : (q.get('fused') === '1' ? 'fused' : (q.get('stopped') === '1' ? 'stopped' : 'done')));
+    })();
+  </script>
+</body>
+</html>

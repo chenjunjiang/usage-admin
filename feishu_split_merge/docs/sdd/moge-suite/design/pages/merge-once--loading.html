@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 合并执行中（两段进度）</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <span class="topbar-mode" style="cursor:default;">正在合并 · 请勿关闭面板</span>
+      </div>
+      <div class="topbar-group">
+        <span class="tag tag-blue">运行中</span>
+      </div>
+    </header>
+
+    <nav class="steps" aria-label="合并步骤">
+      <span class="step is-done"><span class="step-dot">1</span><span>选数据</span></span>
+      <span class="step-line"></span>
+      <span class="step is-done"><span class="step-dot">2</span><span>配规则</span></span>
+      <span class="step-line"></span>
+      <span class="step is-done"><span class="step-dot">3</span><span>预览</span></span>
+      <span class="step-line"></span>
+      <span class="step is-active"><span class="step-dot">4</span><span>执行</span></span>
+    </nav>
+
+    <div class="body">
+      <!-- 误关页面前提醒 -->
+      <div class="alert alert-info">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#info"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">数据正在浏览器本地分批写入</div>
+          <p class="alert-desc">离开或关闭侧边栏前会先确认。即使意外中断，已经写入的行也会保留；按「有则更新、无则新增」重新合并不会重复新增。</p>
+        </div>
+      </div>
+
+      <!-- 开了「合并前清空目标表」时（?clear=1）：目标表已经清空，停下或中断后只剩这次写入的部分 -->
+      <div class="alert alert-danger" id="clearAlert" hidden>
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">合并前已清空全国汇总总表（删掉 1,098 行）</div>
+          <p class="alert-desc">现在目标表里只有这次已经写入的行。停下或中断后要重新合并一次，数据才完整。</p>
+        </div>
+      </div>
+
+      <!-- 两段进度：阶段 1 读源表（已完成） -->
+      <section class="phase-card" aria-label="阶段 1 读源表进度">
+        <div class="phase-head">
+          <span class="phase-title">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#check-one"/></svg>
+            <span>阶段 1 / 2 · 分页读取源表</span>
+          </span>
+          <span class="tag tag-green">已完成</span>
+        </div>
+        <div class="progress"><i class="bar-100"></i></div>
+        <div class="phase-meta">
+          <span>已读取 3 张源表（华东 / 华北 / 华南）</span>
+          <span>2,150 / 2,150 行</span>
+        </div>
+      </section>
+
+      <!-- 两段进度：阶段 2 写目标表（进行中） -->
+      <section class="phase-card is-running" aria-label="阶段 2 写目标表进度">
+        <div class="phase-head">
+          <span class="phase-title">
+            <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg>
+            <span>阶段 2 / 2 · 写入全国汇总总表</span>
+          </span>
+          <span class="tag tag-blue">67%</span>
+        </div>
+        <div class="progress"><i class="bar-67"></i></div>
+        <div class="phase-meta">
+          <span>正在写入第 8 / 11 批 · 预计剩余 12 秒</span>
+          <span>1,450 / 2,150 行</span>
+        </div>
+      </section>
+
+      <!-- 实时数字汇总 -->
+      <div class="stats">
+        <div class="stat"><span class="stat-num">1,208</span><span class="stat-lab">已新增</span></div>
+        <div class="stat"><span class="stat-num">240</span><span class="stat-lab">已更新</span></div>
+        <div class="stat"><span class="stat-num">2</span><span class="stat-lab">去重略过</span></div>
+        <div class="stat"><span class="stat-num">0</span><span class="stat-lab">失败</span></div>
+      </div>
+
+      <!-- 限频自动重试提示样例 -->
+      <div class="alert alert-warn">
+        <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+        <div class="alert-main">
+          <div class="alert-title">飞书暂时限制了写入速度，正在自动重试</div>
+          <p class="alert-desc">无需刷新页面，稍等片刻会自动继续写入第 8 批。</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar">
+      <button type="button" class="btn-secondary" data-modal-open="stopModal">停止</button>
+      <div class="footbar-actions">
+        <a class="btn-primary demo-switch" id="btnReport" href="merge-report.html" title="原型演示：这个按钮要等执行完成后才出现">查看完成报告</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 停止确认弹窗（PRD 明确要求：先确认并说明已写入的会保留） -->
+  <div class="overlay" id="stopModal" role="dialog" aria-modal="true" aria-labelledby="stopTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="stopTitle">确认停止本次合并？</h2>
+      <div class="modal-body">
+        <p>停止后，当前这一批（第 8 批）写完就停下，不再写后面的批次。停下时写入的行数会比现在显示的多。</p>
+        <p class="hint">已经写入目标表的 1,448 行会保留（不会撤销）；按规则跳过的 2 行没有写入。之后按相同配置重新合并不会重复新增，已写入的行按「订单编号」更新。</p>
+        <div class="alert alert-danger" id="stopClearHint" hidden>
+          <svg class="ico" aria-hidden="true"><use href="../assets/icons.svg#attention"/></svg>
+          <div class="alert-main">
+            <div class="alert-title">这次合并开了「合并前清空目标表」</div>
+            <p class="alert-desc">停下后目标表里只剩这次已经写入的行，要重新合并一次才完整。</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-modal-close>继续执行</button>
+        <button type="button" class="btn-danger" id="btnStopConfirm">确认停止</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../proto.js"></script>
+  <script>
+    (function () {
+      /* 误关保护：执行期间切换页面、刷新或关闭面板，先弹浏览器原生确认。
+         页内两个出口（停止后看报告 / 完成看报告）走 leave()，先解除保护再跳转。 */
+      var armed = true;
+      window.addEventListener('beforeunload', function (e) {
+        if (!armed) return;
+        e.preventDefault();
+        e.returnValue = '';
+      });
+      function leave(url) { armed = false; location.href = url; }
+      /* ?clear=1：这次合并开了「合并前清空目标表」时的样子（体检用） */
+      if (new URLSearchParams(location.search).get('clear') === '1') {
+        document.getElementById('clearAlert').hidden = false;
+        document.getElementById('stopClearHint').hidden = false;
+        /* 目标表已经清空，写进去的都是新增：1,448 新增 + 0 更新 + 2 去重略过 + 0 失败 = 1,450 */
+        var nums = document.querySelectorAll('.stats .stat-num');
+        nums[0].textContent = '1,448';
+        nums[1].textContent = '0';
+      }
+      document.getElementById('btnReport').addEventListener('click', function (e) {
+        e.preventDefault();
+        leave(this.getAttribute('href'));
+      });
+      document.getElementById('btnStopConfirm').addEventListener('click', function () {
+        leave('merge-report.html?stopped=1');
+      });
+    })();
+  </script>
+</body>
+</html>

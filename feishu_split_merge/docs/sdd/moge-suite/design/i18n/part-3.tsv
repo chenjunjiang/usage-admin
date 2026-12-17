@@ -1,0 +1,238 @@
+开了同步删除‖Sync deletions is on: 12 rows deleted in the source tables were removed in sync‖削除の同期が有効：ソーステーブルで削除された 12 行を同期して削除しました
+开启「同步删‖Turn on “Sync deletions”?‖「削除の同期」を有効にしますか？
+开启「拆分后‖Turn on “Delete original records after splitting”?‖「分割後に元レコードを削除」を有効にしますか？
+开始合并‖Start merge‖統合を開始
+开始拆分‖Start split‖分割を開始
+开票‖开票‖开票
+异步回执 webhook_url‖Async receipt webhook_url‖非同期実行結果レシートの webhook_url
+异步回执 webhook_url（‖Async receipt webhook_url (masked by default)‖非同期実行結果レシートの webhook_url（デフォルトでマスク）
+当前多维表格‖This Base has no data tables that can be merged‖このベースには統合できるデータテーブルがありません
+当前视图里全‖All visible original records in the current view‖現在のビューに表示されているすべての元レコード
+当前账号只能‖The current account can only view this table; it can't add or edit records.‖現在のアカウントはこのテーブルの閲覧のみ可能で、レコードの追加や編集はできません。
+录入人（创建‖录入人 (created by)‖录入人（作成者）
+待拆分字段‖Field to split‖分割対象フィールド
+待拆分的字段‖Fields to split can't be carried over‖分割対象フィールドは同期書き込みできません
+待拆分（12‖待拆分 (126 records)‖待拆分（126 件）
+待拆字段‖Field to split‖分割対象フィールド
+待拆源记录‖Source records to split‖分割待ちのソースレコード
+待新建‖To be created‖作成予定
+待新建的表‖Tables to be created‖作成するテーブル
+必须修复的问‖Issues that must be fixed‖修正が必要な問題
+必须先修复（‖Must fix first (2)‖先に修正（2 件）
+必须先处理的‖Issues to resolve first‖先に対応が必要な問題
+必须先处理（‖Resolve first (2)‖先に対応（2 件）
+成都墨久宇科‖Chengdu Mojiuyu Technology Co., Ltd.‖成都墨久宇科技有限公司
+我已确认：历‖I confirm that previously split data has been cleaned up, or that I accept this one-time duplication‖確認しました：過去の分割データは整理済み、または今回の重複は許容できます
+我已确认：目‖I confirm that none of the existing data in the target table consists of split rows‖確認しました：ターゲットテーブルの既存データはいずれも分割で生成された行ではありません
+所属区域‖所属区域‖所属区域
+所属区域（多‖所属区域 (multi-select)‖所属区域（複数選択）
+所属订单（父‖所属订单 (parent record field)‖所属订单（親レコードフィールド）
+所选源表或视‖The selected source table or view has no records yet‖選択したソーステーブルまたはビューにはまだレコードがありません
+手动停止‖Stopped manually‖手動停止
+打开公开《使‖Open the public “User guide” document‖公開の『ご利用ガイド』ドキュメントを開く
+打开独立托管‖Open the independently hosted “Changelog & known issues” page‖独立してホストされた『更新履歴と既知の問題』お知らせページを開く
+执行‖Run‖実行
+执行回执消息‖Run receipt notification settings‖実行結果レシートの送信設定
+执行报告‖Run report‖実行レポート
+执行时自动新建两‖The two source-tracking fields are created automatically at run time‖実行時に 2 つのトレースフィールドを自動作成します
+执行时自动新建为‖Created automatically as a number field at run time; other columns aren't affected.‖実行時に数値フィールドとして自動作成され、他の列には影響しません。
+执行编号：‖Run ID:‖実行 ID：
+把它改成「数‖Change it to the “Number” type, or rename it so the plugin creates a new one.‖「数値」タイプに変更するか、名前を変えてプラグインに作り直させてください。
+把本次配置转‖Turn these settings into a scheduled merge‖今回の設定を定期統合に変換
+把正在运行的‖Move the original plugin's running merges to Moge‖実行中の旧プラグインの統合をモグへ移行
+把这份规则转‖Turn this rule into an automation‖このルールをオートメーションに変換
+拆什么‖What to split‖何を分割するか
+拆出 3 行‖Splits into 3 rows‖3 行に分割
+拆出的值写到‖Which field to write the split values to‖分割した値を書き込むフィールド
+拆出的每行都‖Every split row carries the original values of these fields. If none are selected, only the split values are written and the other columns are left blank.‖分割された各行には、これらのフィールドの元の値が引き継がれます。選択しない場合は分割値のみ書き込まれ、他の列は空欄になります。
+拆出的行再次‖When split rows trigger the automation again, skip them outright‖分割された行が再度トリガーされたときは、そのままスキップします
+拆出的行存成‖Store split rows as‖分割行の保存形式
+拆分一次‖Split once‖1 回だけ分割
+拆分一次（免‖Split once (no token needed)‖1 回だけ分割（トークン不要）
+拆分前预览‖Preview before splitting‖分割前プレビュー
+拆分后删除 1‖Delete 126 original records after splitting?‖分割後に 126 件の元レコードを削除しますか？
+拆分后删除原‖Delete original records after splitting‖分割後に元レコードを削除
+拆分后存入‖After splitting, store in‖分割後の保存先
+拆分多行的老‖Existing split-rows users‖行分割の既存ユーザー
+拆分多行（自‖Split rows (automation) → 订单明细‖行分割（オートメーション）→ 订单明细
+拆分完成（耗‖Split complete (9.6 s)‖分割完了（9.6 秒）
+拆分步骤‖Split steps‖分割のステップ
+拆分规则‖Split rule‖分割ルール
+拆到其它表‖Split into another table‖別のテーブルに分割
+拆到其它表「‖Split into another table “订单明细-拆分明细”‖別のテーブル「订单明细-拆分明细」に分割
+拿不到授权码‖Can't get a personal base token?‖パーソナルベーストークンを取得できませんか？
+按 Sour‖Judged by Source Record ID, so the second run added 0 rows to every target table. If a record's value changes later, it's only written to the table for the new value; the row in the old table isn't moved automatically.‖Source Record ID で判定するため、各ターゲットテーブルの 2 回目はいずれも 0 行の追加です。レコードの値が後から変わると、新しい値に対応するテーブルにのみ書き込まれ、古いテーブルの行は自動では移動しません。
+按「短的留空‖Handled with “Leave shorter lists blank”; these 4 records are listed separately in the report.‖「短い方を空欄にする」で処理し、この 4 件はレポートに個別に記載されます。
+按「订单编号‖Deduplicating by “订单编号”; reruns won't create duplicate rows‖「订单编号」で重複排除するため、再実行しても重複行は発生しません
+按「跳过」处‖Handled with “Skip”; no rows are produced, and they're counted as “Skip” in the report.‖「スキップ」で処理し、行は生成されず、レポートでは「スキップ」に計上されます。
+按「部门」分‖Distribute by “部门”‖「部门」で振り分け
+按以上顺序合‖Tables are merged in the order above. When multiple views of the same table are selected, the record count is the sum of each view's valid records, and empty views are skipped automatically without an error.‖以上の順序で統合します。同じテーブルで複数のビューを選んだ場合、件数は各ビューの有効件数の合計になり、空のビューはエラーにならず自動的にスキップされます。
+按位置配对‖Pair by position‖位置でペアリング
+按值分表‖Distribute by value‖値ごとにテーブルへ振り分け
+按值分表 ·‖Distribute by value · Preview‖値ごとにテーブルへ振り分け · プレビュー
+按值分表步骤‖Distribute-by-value steps‖値ごとにテーブルへ振り分けのステップ
+按值分表（自‖Distribute by value (automation) → 华东分表 + 华南分表‖値ごとにテーブルへ振り分け（オートメーション）→ 华东分表 + 华南分表
+按关联到的记‖Split out one row per linked record.‖リンクされたレコードごとに 1 行ずつ分割します。
+按原配置重跑‖Rerun with the same settings to fill in the gaps‖元の設定で再実行して補完
+按哪个字段的‖Which field's values to distribute by‖どのフィールドの値で振り分けるか
+按字段值分发‖Distribute by field value‖フィールド値で振り分け
+按字段去重‖Deduplicate by field‖フィールドで重複排除
+按新增记录‖By new records‖新規レコード単位
+按最短截断‖Truncate to the shortest‖最短に合わせて切り捨て
+按溯源字段判‖Judged by source-tracking fields; the second run added 0 rows‖トレースフィールドで判定、2 回目は 0 行の追加
+按表名自动配‖Auto-pair by table name‖テーブル名で自動ペアリング
+按视图‖By view‖ビュー単位
+按视图拆分的‖View to split by‖ビューで分割する際のビュー
+按部门、区域‖Distribute records to the matching data tables by 部门 and 区域‖部门・区域ごとに、レコードを対応するデータテーブルへ振り分けます
+按附件文件逐‖Split out one row per attached file.‖添付ファイルごとに 1 行ずつ分割します。
+换行符‖Newline‖改行
+授权失效‖Authorization invalid‖認証無効
+授权失效刷新‖Authorization invalid, refresh‖認証無効・再認証
+授权已失效，‖Authorization is no longer valid; the task credential has been suspended‖認証が無効になったため、タスク管理資格情報は停止されています
+授权码‖Personal base token‖パーソナルベーストークン
+授权码与 W‖The personal base token and webhook URL are masked by default and aren't written to locally exported JSON.‖パーソナルベーストークンと Webhook URL はデフォルトでマスク表示され、ローカルの書き出し JSON には含まれません。
+授权码只能由‖Only the Base's document owner or an admin can turn on the personal base token on the web. Just copy the note below and send it to your admin:‖パーソナルベーストークンを有効にできるのは、ベースのドキュメント所有者または管理者のみで、ウェブ上で行う必要があります。下の説明をコピーして管理者に送るだけで OK です：
+授权码配置‖Personal base token settings‖パーソナルベーストークンの設定
+授权码验权通‖Personal base token verified; a task credential has been issued (valid for 90 days)‖パーソナルベーストークンの検証に成功し、タスク管理資格情報を発行しました（有効期間 90 日）
+授权码默认掩‖The personal base token is masked by default and isn't written to locally exported JSON.‖パーソナルベーストークンはデフォルトでマスク表示され、ローカルの書き出し JSON には含まれません。
+接口短暂限频‖The API is briefly rate-limited; retrying automatically (attempt 1 / 3)‖API が一時的にレート制限中のため、自動で再試行しています（1 / 3 回目）
+推送时机‖When to send‖送信タイミング
+提醒‖Warning‖警告
+搜索数据表（‖Search data tables (31 tables in this Base)‖データテーブルを検索（このベースには全 31 件）
+搜索源数据表‖Search source data tables‖ソースデータテーブルを検索
+改用定时合并‖Switch to a scheduled merge‖定期統合に切り替え
+改用跨文件参‖Switch to cross-file parameter mode‖ファイルまたぎのパラメータモードに切り替え
+数值格式无法‖Number format can't be parsed (the 金额 column contains non-numeric text)‖数値形式を解析できません（金额列に数字以外のテキストが含まれています）
+数字‖Number‖数値
+数据正在浏览‖Data is being written in batches locally in your browser‖データをブラウザー内でバッチごとに書き込み中です
+数据表‖Data table‖データテーブル
+数据表与视图‖Data tables & views‖データテーブルとビュー
+整张表‖Whole table‖テーブル全体
+文本‖Text‖テキスト
+断网异常‖Network disconnected‖ネットワーク切断
+新增‖Added‖追加
+新增行‖Rows added‖追加行
+新建数据表「华‖Create data table “华北”‖データテーブル「华北」を新規作成
+新建数据表「订‖Create data table “订单明细-拆分明细”‖データテーブル「订单明细-拆分明细」を新規作成
+新建文本字段‖Create text field “文本分行（自动添加）”‖テキストフィールド「文本分行（自动添加）」を新規作成
+新旧并行‖Old and new in parallel‖新旧並行
+新的授权码‖New personal base token‖新しいパーソナルベーストークン
+新表名用字段‖New tables are named after field values and copy the source table's structure.‖新しいテーブル名にはフィールド値を使い、テーブル構造はソーステーブルをコピーします。
+新表里会降级‖Fields that will be downgraded in the new table‖新しいテーブルでダウングレードされるフィールド
+无权限‖No permission‖権限がありません
+无需刷新页面，退避 2 秒后自动继续写入第 8‖No need to refresh the page; writing batch 8 resumes automatically after a 2-second backoff.‖ページを更新する必要はありません。2 秒の待機後に第 8 バッチの書き込みを自動で再開します。
+无需刷新页面，退避 2 秒后自动继续写入第 9‖No need to refresh the page; writing batch 9 resumes automatically after a 2-second backoff.‖ページを更新する必要はありません。2 秒の待機後に第 9 バッチの書き込みを自動で再開します。
+日期‖Date‖日付
+旧链路目前还‖The old pipeline is still running but could stop at any time. The order is: run in parallel first, then reconcile, then switch over. Migration is free during this period.‖旧経路は現在も動いていますが、いつ止まるかわかりません。順序は、まず並行実行、次に照合、それから切り替えです。移行期間中は無料です。
+明细‖Details‖明細
+映射里用到的‖Fields used in the mapping must already be selected under fields to carry over.‖マッピングで使うフィールドは、事前に同期書き込みフィールドで選択しておく必要があります。
+显示‖Show‖表示
+显示或隐藏 W‖Show or hide the Webhook URL‖Webhook URL の表示・非表示
+显示或隐藏异‖Show or hide the async callback URL‖非同期コールバック URL の表示・非表示
+显示或隐藏授‖Show or hide the personal base token‖パーソナルベーストークンの表示・非表示
+更多方式‖More options‖他の方法
+更新‖Updated‖更新
+更新授权码‖Update personal base token‖パーソナルベーストークンを更新
+更新日志与已‖Changelog & known issues‖更新履歴と既知の問題
+更新索引字段‖Update key field‖更新キーフィールド
+更新规则‖Update rule‖更新ルール
+最久未用‖Least recently used‖最も長く未使用
+最近的执行‖Recent runs‖最近の実行
+有 2 项必‖2 issues must be resolved first. After fixing them, click “Run pre-check again”.‖先に対応が必要な問題が 2 件あります。対応後に「事前チェックをやり直す」をクリックしてください。
+有值没配到表‖Records whose values aren't mapped to a table won't be deleted‖値に対応するテーブルが設定されていないレコードは削除されません
+有则更新、无‖Update if exists, add if not (default)‖あれば更新、なければ追加（デフォルト）
+未匹配值「华北」‖Unmatched value “华北”‖未一致の値「华北」
+未匹配值「华北」的‖The 32 records with the unmatched value “华北” stay in the source table; this is noted in the receipt.‖未一致の値「华北」の 32 件のレコードはソーステーブルに残り、実行結果レシートに明記されます。
+未配对‖Not paired‖ペアリングなし
+本多维表格的‖Task credentials for this Base‖このベースのタスク管理資格情報
+本月已审（3‖本月已审 (312 rows)‖本月已审（312 行）
+本月已审（9‖本月已审 (98 rows)‖本月已审（98 行）
+本机‖This device‖この端末
+本机 · •‖This device · •••• 3F2A‖この端末 · •••• 3F2A
+本机配置‖Local settings‖端末内の設定
+本机配置管理‖Local settings management‖端末内の設定の管理
+本次 1 张‖1 table this time (limit 20). While tables are being created, this Base's table structure is locked to prevent duplicate tables from being created concurrently.‖今回は 1 件（上限 20 件）。テーブル作成中は、同時実行で同名テーブルが作られないよう、このベースのテーブル構造がロックされます。
+本次执行汇总‖Run summary numbers‖今回の実行の集計数値
+本次有 4 条‖4 source records have a different number of values in the two fields; they're listed separately in the report.‖4 件のソースレコードで 2 つのフィールドの値の個数が一致しておらず、レポートに個別に記載されます。
+本次范围‖Scope of this run‖今回の範囲
+本次要拆的源‖Source records to split this time‖今回分割するソースレコード
+本表更新索引‖Update key field for this table‖このテーブルの更新キーフィールド
+李伟‖李伟‖李伟
+某个字段为空时‖When a field is empty‖いずれかのフィールドが空のとき
+某个字段为空时的‖Handling when a field is empty‖いずれかのフィールドが空の場合の処理
+查找引用‖Lookup‖ルックアップ
+查找引用的结‖The plugin converts lookup results to text automatically, so there's no need to write ARRAYJOIN by hand.‖ルックアップの結果はプラグインが自動でテキストに変換するため、ARRAYJOIN を手書きする必要はありません。
+查看中断报告‖View the interrupted-run report‖中断レポートを表示
+查看回执与执‖View the receipt and run ID, or stop a task‖実行結果レシートと実行 ID を表示し、タスクを終了できます
+查看完成报告‖View the completion report‖完了レポートを表示
+查看开启「删‖View the confirmation shown after turning on “Delete original records after splitting”‖「分割後に元レコードを削除」を有効にした後の確認を表示
+查看故障公告‖View the incident notices entry‖障害お知らせの入口を表示
+查看确认弹窗‖View the confirmation dialog‖確認ダイアログを表示
+查看自动化参‖View the automation parameters‖オートメーションパラメータを表示
+查看超限阻断‖View the over-limit block‖上限超過のブロックを表示
+查看预检报错‖View the pre-check error state‖事前チェックのエラー状態を表示
+查看首跑确认‖View the first-run confirmation‖初回実行の確認を表示
+标签‖标签‖标签
+标签 18 个‖标签 18 values × 负责人 14 values = 252 rows‖标签 18 個の値 × 负责人 14 個の値 = 252 行
+标签 20 个‖标签 20 values × 负责人 15 values = 300 rows‖标签 20 個の値 × 负责人 15 個の値 = 300 行
+标签的分隔符‖Delimiter for 标签‖标签の区切り文字
+标签的空段处‖标签 empty-segment handling‖标签の空要素の処理
+标签（原字段‖标签 (original field)‖标签（元のフィールド）
+标签（逗号「‖标签 (comma “,”), 负责人‖标签（カンマ「,」）、负责人
+标签：加急, 开‖标签: 加急, 开票 (2 values) · 负责人: 王芳、赵磊、孙倩 (3 values)‖标签：加急, 开票（2 個の値）· 负责人：王芳、赵磊、孙倩（3 個の値）
+标签：加急, 礼‖标签: 加急, 礼盒, 开票 (3 values) · 负责人: 周敏、李伟 (2 values)‖标签：加急, 礼盒, 开票（3 個の値）· 负责人：周敏、李伟（2 個の値）
+样例 · 前‖Sample · first 2 source records‖サンプル · 最初の 2 件のソースレコード
+样例对比 ·‖Sample comparison · Record 1‖サンプル比較 · 1 件目
+样例拆分结果‖Sample split result‖サンプルの分割結果
+核对两张目标‖Check the row counts and key fields (e.g. 订单编号, 金额) of both target tables. Every run carries a run ID; if the numbers don't match, contact support with the ID.‖2 つのターゲットテーブルの行数とキーフィールド（例：订单编号、金额）を照合してください。毎回の実行には実行 ID が付いており、一致しない場合は ID を添えてお問い合わせください。
+检测到 1 项‖Detected 1 field that the original plugin had disabled (not silently ignored)‖旧プラグインで無効化されていたフィールドを 1 件検出しました（黙って無視しません）
+检测到 2 项‖Detected 2 blocking issues that must be fixed first (missing source table, system field type conflict) and 3 field incompatibility warnings.‖先に修正が必要なブロック問題 2 件（ソーステーブルの欠落、システムフィールドの型の競合）と、フィールド非互換の警告 3 件を検出しました。
+检测到 20‖Detected that the merge run at 2026-12-14 14:22 stopped after the page was closed; batches already written have been kept.‖2026-12-14 14:22 の統合タスクがページを閉じた後に停止したことを検出しました。書き込み済みのバッチは保持されています。
+正在写入第 8‖Writing batch 8 / 11 · about 12 s left‖第 8 / 11 バッチを書き込み中 · 残り約 12 秒
+正在写入第 9‖Writing batch 9 / 13 · about 12 s left‖第 9 / 13 バッチを書き込み中 · 残り約 12 秒
+正在合并 ·‖Merging · don't close the panel‖統合中 · パネルを閉じないでください
+正在拆分 ·‖Splitting · don't close the panel‖分割中 · パネルを閉じないでください
+正在运行的任‖Running tasks aren't affected and will continue to the end; to view or stop tasks, everyone needs to verify the personal base token again.‖実行中のタスクには影響せず、最後まで実行されます。タスクの表示や終了を行うには、全員がパーソナルベーストークンを再検証する必要があります。
+正常‖Normal‖正常
+每 5 秒刷‖Refreshes every 5 s · 18:03:12‖5 秒ごとに更新 · 18:03:12
+每 5 秒自‖Retries the refresh automatically every 5 s.‖5 秒ごとに自動で再試行します。
+每个值分发到‖Which table each value goes to‖各値をどのテーブルへ振り分けるか
+每个值的去向‖Where each value goes‖各値の振り先
+每条拆出的行‖Every split row gets the two system fields Source Record ID and Source Split Index. On a rerun, records that were already split are skipped automatically, so nothing is duplicated.‖分割された各行には、Source Record ID と Source Split Index の 2 つのシステムフィールドが書き込まれます。再実行時は分割済みのレコードが自動的にスキップされるため、重複は発生しません。
+每条源记录的全部拆出行写‖A source record is deleted only after all of its split rows have been written successfully.‖各ソースレコードは、その分割行がすべて正常に書き込まれた後にのみ削除されます。
+每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在回‖A source record is deleted only after all of its split rows have been written successfully; if some fail halfway, the original row is kept and listed in the receipt.‖各ソースレコードは、その分割行がすべて正常に書き込まれた後にのみ削除されます。途中で失敗した場合は元の行を保持し、実行結果レシートに記載します。
+每条源记录的全部拆出行都写成功之后才会删除；写了一半失败的保留原行，并在报‖A source record is deleted only after all of its split rows have been written successfully; if some fail halfway, the original row is kept and listed in the report.‖各ソースレコードは、その分割行がすべて正常に書き込まれた後にのみ削除されます。途中で失敗した場合は元の行を保持し、レポートに記載します。
+每条源记录的全部拆出行都写成功后‖A source record is deleted only after all of its split rows have been written successfully; if some fail halfway, the original row is kept and listed in the report.‖各ソースレコードは、その分割行がすべて正常に書き込まれた後にのみ削除されます。途中で失敗した場合は元の行を保持し、レポートに記載します。
+每次执行都会‖Every run deletes the source records after a successful split. Before triggering from an automation, run “Split once” in parallel and reconcile first.‖実行のたびに、分割の成功後にソースレコードを削除します。オートメーションでトリガーする前に、先に「1 回だけ分割」で並行実行して照合してください。
+每次执行都有‖Every run has a receipt‖毎回の実行に実行結果レシートが付きます
+每次触发都检‖Each trigger checks the whole table and splits only records that haven't been split yet. Good for scheduled triggers.‖トリガーのたびにテーブル全体をチェックし、まだ分割されていないレコードだけを分割します。定期的なトリガーに適しています。
+每次都推‖Every run‖毎回送信
+每次都新增‖Always add new‖毎回新規追加
+每行同时带上‖Each row also carries the original values of the carry-over fields (订单编号、金额、下单日期) and writes Source Record ID and Source Split Index.‖各行には同期書き込みフィールドの元の値（订单编号、金额、下单日期）が引き継がれ、Source Record ID と Source Split Index が書き込まれます。
+没有失败的记‖No failed records‖失敗したレコードはありません
+没有开启「删‖“Delete original records after splitting” is off; everything is kept‖「分割後に元レコードを削除」が無効のため、すべて保持されます
+没有溯源列时‖When there are no source-tracking columns, confirm on the first run before splitting‖トレース列がない場合、初回実行では確認してから分割します
+没有配对的表‖Values without a paired table: the records stay in the source table‖ペアリング先のテーブルがない値は、レコードがソーステーブルに残ります
+注意‖Caution‖注意
+注：公式字段‖Note: when a formula field's result is text and the target field is also text, the pre-check lets it through and doesn't block it by mistake.‖注：数式フィールドの結果がテキストで、ターゲットフィールドもテキストの場合、事前チェックは正常に通過させ、誤ってブロックすることはありません。
+浏览器写入预‖Writing in the browser is expected to take over 3 minutes and will be interrupted if the page is closed. Consider switching to a scheduled merge, which runs in the background on the server.‖ブラウザーでの書き込みに 3 分以上かかる見込みで、ページを閉じると中断されます。サーバーのバックグラウンドで実行される定期統合への切り替えをおすすめします。
+涉及目标表‖Target tables involved‖対象のターゲットテーブル
+添加一条‖Add one‖1 件追加
+清空目标表‖Clear the target table‖ターゲットテーブルをクリア
+清空目标表后‖Merge after clearing the target table‖ターゲットテーブルをクリアして統合
+渠道类型‖渠道类型‖渠道类型
+渠道类型（文‖渠道类型 (text)‖渠道类型（テキスト）
+源‖Source‖ソース
+源 · 华东‖Source · 华东门店日报‖ソース · 华东门店日报
+源数据表与视‖Source data tables & views‖ソースデータテーブルとビュー
+源数据表与跨‖Source data tables & cross-file settings‖ソースデータテーブルとファイルまたぎの設定
+源数据表（支‖Source data tables (can span multiple Bases)‖ソースデータテーブル（複数ベースにまたが可）
+源表共 63‖Source tables total 63,400 rows, above the browser merge limit of 50,000 rows‖ソーステーブルは合計 63,400 行で、ブラウザー統合の上限 50,000 行を超えています
+源表删除的记‖Records deleted from a source table are removed as whole rows from the target table (including that row's manual columns). Reconcile in parallel before triggering from an automation.‖ソーステーブルで削除されたレコードは、ターゲットテーブルから行ごと削除されます（その行の手入力列を含む）。オートメーションでトリガーする前に、先に並行実行して照合してください。
+源表名称关键‖Source table name keyword‖ソーステーブル名のキーワード
+源表总行数‖Total source rows‖ソーステーブルの総行数
+源表读取‖Source rows read‖ソース読み込み行数
+源表里删掉的‖Records deleted from the source table are removed as whole rows from the target table (including that row's manual columns). This can't be undone‖ソーステーブルで削除されたレコードは、ターゲットテーブルから行ごと削除されます（この行の手入力列を含む）。この操作は取り消せません
+源记录‖Source record‖ソースレコード
+溯源字段已就‖Source-tracking fields are ready‖トレースフィールドの準備ができています
+演示：在这里‖Demo: select the fields to carry over here‖デモ：ここで引き継ぐフィールドを選択します

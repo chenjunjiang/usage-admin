@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格数据工具套件 · 飞书多维表格侧边栏原型预览</title>
+  <link rel="stylesheet" href="../design/tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      font-size: var(--text-base);
+      background: var(--host-canvas);
+      color: var(--color-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部原型演示控制条（不属于飞书页面）：切页面、宽度、浅深色、三语 */
+    .preview-bar {
+      min-height: 44px;
+      padding: 6px var(--space-4);
+      background: var(--host-bar-bg);
+      color: var(--host-bar-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-3);
+      flex-shrink: 0;
+    }
+
+    .preview-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-xs);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-meta strong {
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
+    .preview-meta span {
+      color: var(--host-bar-muted);
+    }
+
+    .preview-ctrls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .bar-label {
+      font-size: var(--text-xs);
+      color: var(--host-bar-muted);
+    }
+
+    .page-pick {
+      height: 28px;
+      max-width: 260px;
+      padding: 0 26px 0 var(--space-2);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--host-bar-btn-bg);
+      color: var(--host-bar-text);
+      font: inherit;
+      font-size: var(--text-xs);
+      appearance: none;
+      -webkit-appearance: none;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .page-pick:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 1px;
+    }
+
+    .page-pick-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .page-pick-wrap::after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 11px;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid var(--host-bar-muted);
+      border-bottom: 1.5px solid var(--host-bar-muted);
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+
+    .nav-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--host-bar-btn-bg);
+      color: var(--host-bar-text);
+      font: inherit;
+      font-size: var(--text-xs);
+      cursor: pointer;
+    }
+
+    .nav-btn:disabled {
+      color: var(--host-bar-muted);
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--host-bar-btn-bg);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--host-bar-muted);
+      font: inherit;
+      font-size: var(--text-xs);
+      height: 24px;
+      padding: 0 10px;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg button.is-active {
+      background: var(--host-bar-btn-active);
+      color: var(--host-bar-text);
+      font-weight: 500;
+    }
+
+    /* 模拟飞书多维表格主工作台 */
+    .lark-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .lark-topbar {
+      height: 52px;
+      padding: 0 var(--space-4);
+      background: var(--host-header);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-shrink: 0;
+    }
+
+    .doc-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-base);
+      font-weight: 600;
+    }
+
+    .doc-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      background: var(--color-primary-soft);
+      color: var(--color-primary-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .mock-share {
+      height: var(--ctrl-h);
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background: var(--color-primary);
+      color: var(--color-primary-text);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .mock-auto {
+      height: var(--ctrl-h);
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border-strong);
+      background: var(--color-surface);
+      color: var(--color-text);
+      font-size: var(--text-sm);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* 主体：左侧多维表格网格 + 右侧飞书插件边栏 */
+    .lark-main {
+      flex: 1;
+      display: flex;
+      min-height: 660px;
+    }
+
+    .bitable-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-bg);
+      border-right: 1px solid var(--color-border);
+    }
+
+    .sheet-tabs {
+      height: 38px;
+      padding: 0 var(--space-3);
+      background: var(--host-canvas);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-1);
+      font-size: var(--text-xs);
+    }
+
+    .sheet-tab {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      color: var(--color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .sheet-tab.is-active {
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-weight: 500;
+      border: 1px solid var(--color-border);
+      border-bottom-color: var(--color-bg);
+      margin-bottom: -1px;
+    }
+
+    .grid-wrap {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    table.mock-grid {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: var(--text-sm);
+    }
+
+    table.mock-grid th,
+    table.mock-grid td {
+      height: 34px;
+      padding: 0 10px;
+      border-right: 1px solid var(--host-grid-line);
+      border-bottom: 1px solid var(--host-grid-line);
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    table.mock-grid th {
+      background: var(--color-bg-subtle);
+      color: var(--color-text-secondary);
+      font-weight: 500;
+      font-size: var(--text-xs);
+    }
+
+    table.mock-grid .col-idx {
+      width: 42px;
+      text-align: center;
+      color: var(--color-text-secondary);
+    }
+
+    table.mock-grid tr.is-hi td {
+      background: var(--host-cell-active);
+    }
+
+    /* 飞书右侧插件侧边栏宿主壳（还原真实截图 19-duohang-full-ui.png） */
+    .plugin-dock {
+      width: 410px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-bg);
+      transition: width 0.16s ease;
+    }
+
+    .plugin-dock.is-narrow {
+      width: 360px;
+    }
+
+    .dock-header {
+      height: 44px;
+      padding: 0 var(--space-3) 0 var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .dock-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-base);
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .dock-title-ico {
+      color: var(--color-primary-fg);
+      display: inline-flex;
+    }
+
+    .dock-title-ico [hidden] {
+      display: none;
+    }
+
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      color: var(--color-text-secondary);
+    }
+
+    .dock-ico-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dock-frame {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      display: block;
+      background: var(--color-bg);
+    }
+
+    /* 窄分屏窗口下（如 cmux 半屏）自动隐藏左侧模拟网格，优先把真实侧边栏完整展示给用户 */
+    @media (max-width: 780px) {
+      .bitable-area,
+      .lark-topbar {
+        display: none;
+      }
+      .lark-main {
+        justify-content: center;
+        padding: var(--space-4) var(--space-2);
+        background: var(--host-canvas);
+      }
+      .plugin-dock {
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        min-height: 660px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="preview-bar">
+      <div class="preview-meta">
+        <strong>墨格数据工具套件 · 飞书原生原型预览</strong>
+        <span>（顶部黑条是演示控制器，不属于插件；下方是模拟的飞书多维表格与真实宽度的插件侧边栏）</span>
+      </div>
+      <div class="preview-ctrls">
+        <span class="bar-label">页面</span>
+        <div class="page-pick-wrap">
+          <select class="page-pick" id="pagePick" aria-label="选择要预览的页面"></select>
+        </div>
+        <button type="button" class="nav-btn" id="btnPrev" aria-label="上一页">上一页</button>
+        <button type="button" class="nav-btn" id="btnNext" aria-label="下一页">下一页</button>
+        <div class="seg" role="group" aria-label="切换侧边栏宽度">
+          <button type="button" id="w360">360px 窄屏</button>
+          <button type="button" id="w410" class="is-active">410px 标准</button>
+        </div>
+        <div class="seg" role="group" aria-label="切换飞书浅深色主题">
+          <button type="button" id="tLight" class="is-active">浅色</button>
+          <button type="button" id="tDark">深色</button>
+        </div>
+        <div class="seg" role="group" aria-label="切换界面语言">
+          <button type="button" id="lZh" class="is-active">中文</button>
+          <button type="button" id="lEn">English</button>
+          <button type="button" id="lJa">日本語</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lark-workspace">
+      <header class="lark-topbar" aria-hidden="true">
+        <div class="doc-title">
+          <span class="doc-icon">
+            <svg width="14" height="14" viewBox="0 0 48 48" fill="none" aria-hidden="true"><use href="../design/assets/icons.svg#table-file"/></svg>
+          </span>
+          <span>门店月度台账</span>
+        </div>
+        <div class="topbar-right">
+          <span class="mock-share">分享</span>
+          <span class="mock-auto">自动化</span>
+        </div>
+      </header>
+
+      <div class="lark-main">
+        <section class="bitable-area" aria-hidden="true">
+          <div class="sheet-tabs" id="sheetTabs"></div>
+          <div class="grid-wrap">
+            <table class="mock-grid">
+              <thead id="gridHead"></thead>
+              <tbody id="gridBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="plugin-dock" id="dock" aria-label="飞书多维表格插件侧边栏">
+          <div class="dock-header">
+            <div class="dock-title">
+              <span class="dock-title-ico" aria-hidden="true">
+                <svg id="icoMerge" width="16" height="16" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><use href="../design/assets/icons.svg#merge-cells"/></svg>
+                <svg id="icoSplit" width="16" height="16" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" hidden><use href="../design/assets/icons.svg#branch-one"/></svg>
+              </span>
+              <span id="dockTitle">墨格多表汇总</span>
+            </div>
+            <div class="dock-actions" aria-hidden="true">
+              <span class="dock-ico-btn"><svg class="ico" aria-hidden="true"><use href="../design/assets/icons.svg#share-two"/></svg></span>
+              <span class="dock-ico-btn"><svg class="ico" aria-hidden="true"><use href="../design/assets/icons.svg#more"/></svg></span>
+              <span class="dock-ico-btn"><svg class="ico" aria-hidden="true"><use href="../design/assets/icons.svg#close"/></svg></span>
+            </div>
+          </div>
+          <iframe class="dock-frame" id="pluginFrame" src="../design/pages/index.html" title="墨格插件界面"></iframe>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* 页面清单：按插件分组，顺序即「上一页 / 下一页」的顺序 */
+      var PAGES = [
+        ['墨格多表汇总', [
+          ['index.html', '首次打开 · 场景分流'],
+          ['index--empty.html', '四类空状态'],
+          ['merge-once.html', '合并一次 · 向导（共 4 步）'],
+          ['merge-once--loading.html', '合并一次 · 执行中（两段进度 / 停止 / 误关确认）'],
+          ['merge-once--error.html', '合并一次 · 预检报错与修复指引'],
+          ['merge-report.html', '执行报告（含执行编号）'],
+          ['merge-params.html', '定时合并 · 参数生成'],
+          ['migrate.html', '从原版迁移'],
+          ['runs.html', '最近的执行 · 列表与终止'],
+          ['runs--first.html', '最近的执行 · 首次验权签发'],
+          ['runs--multi.html', '最近的执行 · 管理凭据'],
+          ['runs--expired.html', '最近的执行 · 授权失效'],
+          ['runs--offline.html', '最近的执行 · 断网异常']
+        ]],
+        ['墨格字段拆行', [
+          ['split-rows.html', '首次打开 · 场景分流'],
+          ['split-config.html', '拆分一次 · 向导（共 4 步）'],
+          ['split-preview.html', '拆分一次 · 预览'],
+          ['split-preview--blocked.html', '拆分一次 · 预览超限阻断'],
+          ['split-preview--error.html', '拆分一次 · 预检报错与修复指引'],
+          ['split-preview--legacy.html', '拆分一次 · 老用户首跑确认'],
+          ['split-exec.html', '拆分一次 · 执行中'],
+          ['split-report.html', '执行报告（含执行编号）'],
+          ['split-d4.html', '按值分表 · 配规则'],
+          ['split-preview--d4.html', '按值分表 · 预览与建表确认'],
+          ['split-params.html', '自动化拆分 · 参数生成']
+        ]]
+      ];
+      var FLAT = [];
+      PAGES.forEach(function (g) { g[1].forEach(function (p) { FLAT.push({ file: p[0], plugin: g[0] }); }); });
+
+      /* 左侧模拟表格随插件切换：合并线看汇总总表，拆分线看订单明细 */
+      var MOCK = {
+        '墨格多表汇总': {
+          tabs: ['分表 1', '分表 2', '分表 3', '汇总总表'],
+          active: 3,
+          head: ['订单编号', '所属区域', '金额', '人工复核备注', 'Source Table'],
+          rows: [
+            ['ORD-2026-001', '华东', '12,800', '已核对', '分表 1'],
+            ['ORD-2026-002', '华东', '8,450', '待补票', '分表 1'],
+            ['ORD-2026-003', '华北', '19,200', '保留此人工列', '分表 2'],
+            ['ORD-2026-004', '华南', '6,300', '已归档', '分表 3']
+          ]
+        },
+        '墨格字段拆行': {
+          tabs: ['订单明细', '采购明细', '退货登记'],
+          active: 0,
+          head: ['订单编号', '标签', '负责人', '金额', 'Source Record ID'],
+          rows: [
+            ['ORD-2026-001', '加急, 礼盒, 开票', '周敏、李伟', '12,800', ''],
+            ['ORD-2026-002', '常规', '陈立', '8,450', ''],
+            ['ORD-2026-003', '加急, 开票', '王芳、赵磊、孙倩', '19,200', ''],
+            ['', '加急', '王芳', '19,200', 'recORD003'],
+            ['', '开票', '赵磊', '19,200', 'recORD003'],
+            ['', '', '孙倩', '19,200', 'recORD003']
+          ]
+        }
+      };
+
+      var root = document.documentElement;
+      var dock = document.getElementById('dock');
+      var frame = document.getElementById('pluginFrame');
+      var pick = document.getElementById('pagePick');
+      var btnPrev = document.getElementById('btnPrev');
+      var btnNext = document.getElementById('btnNext');
+      var w360 = document.getElementById('w360');
+      var w410 = document.getElementById('w410');
+      var tLight = document.getElementById('tLight');
+      var tDark = document.getElementById('tDark');
+      var langBtns = { 'zh-CN': document.getElementById('lZh'), en: document.getElementById('lEn'), ja: document.getElementById('lJa') };
+      var state = { theme: 'light', narrow: false, lang: 'zh-CN', file: 'index.html' };
+
+      /* 下拉选项 */
+      PAGES.forEach(function (g) {
+        var og = document.createElement('optgroup');
+        og.label = g[0];
+        g[1].forEach(function (p) {
+          var o = document.createElement('option');
+          o.value = p[0];
+          o.textContent = p[1];
+          og.appendChild(o);
+        });
+        pick.appendChild(og);
+      });
+
+      function indexOf(file) {
+        for (var i = 0; i < FLAT.length; i++) if (FLAT[i].file === file) return i;
+        return -1;
+      }
+
+      function renderMock(plugin) {
+        var m = MOCK[plugin];
+        var tabs = document.getElementById('sheetTabs');
+        var activeIdx = m.active;
+        tabs.innerHTML = '';
+        m.tabs.forEach(function (t, i) {
+          var el = document.createElement('span');
+          el.className = 'sheet-tab' + (i === activeIdx ? ' is-active' : '');
+          el.textContent = t;
+          tabs.appendChild(el);
+        });
+        document.getElementById('gridHead').innerHTML = '<tr><th class="col-idx">#</th>' + m.head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>';
+        var html = m.rows.map(function (r, i) {
+          return '<tr' + (i === 2 ? ' class="is-hi"' : '') + '><td class="col-idx">' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+        }).join('');
+        for (var k = m.rows.length; k < 6; k++) html += '<tr><td class="col-idx">' + (k + 1) + '</td>' + m.head.map(function () { return '<td></td>'; }).join('') + '</tr>';
+        document.getElementById('gridBody').innerHTML = html;
+      }
+
+      function renderDock() {
+        var idx = indexOf(state.file);
+        var plugin = idx >= 0 ? FLAT[idx].plugin : '墨格多表汇总';
+        document.getElementById('dockTitle').textContent = plugin;
+        document.getElementById('icoMerge').hidden = plugin !== '墨格多表汇总';
+        document.getElementById('icoSplit').hidden = plugin !== '墨格字段拆行';
+        renderMock(plugin);
+        if (pick.value !== state.file) pick.value = state.file;
+        btnPrev.disabled = idx <= 0;
+        btnNext.disabled = idx < 0 || idx >= FLAT.length - 1;
+      }
+
+      function frameUrl() {
+        var q = [];
+        if (state.theme === 'dark') q.push('theme=dark');
+        if (state.lang !== 'zh-CN') q.push('lang=' + state.lang);
+        return '../design/pages/' + state.file + (q.length ? '?' + q.join('&') : '');
+      }
+
+      function syncAddress() {
+        var q = [];
+        q.push('page=' + encodeURIComponent(state.file));
+        if (state.theme === 'dark') q.push('theme=dark');
+        if (state.narrow) q.push('width=360');
+        if (state.lang !== 'zh-CN') q.push('lang=' + state.lang);
+        try { history.replaceState(null, '', location.pathname + '?' + q.join('&')); } catch (e) {}
+      }
+
+      function syncFrame() {
+        try {
+          frame.contentWindow.postMessage({ theme: state.theme }, '*');
+          frame.contentWindow.postMessage({ lang: state.lang }, '*');
+        } catch (e) {}
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        root.setAttribute('data-theme', theme);
+        tLight.classList.toggle('is-active', theme === 'light');
+        tDark.classList.toggle('is-active', theme === 'dark');
+        syncFrame();
+        syncAddress();
+      }
+
+      function setLang(lang) {
+        state.lang = lang;
+        Object.keys(langBtns).forEach(function (k) { langBtns[k].classList.toggle('is-active', k === lang); });
+        syncFrame();
+        syncAddress();
+      }
+
+      function setWidth(narrow) {
+        state.narrow = narrow;
+        dock.classList.toggle('is-narrow', narrow);
+        w360.classList.toggle('is-active', narrow);
+        w410.classList.toggle('is-active', !narrow);
+        syncAddress();
+      }
+
+      function show(file, push) {
+        if (indexOf(file) < 0) return;
+        state.file = file;
+        /* 只带着当前主题与语言重新加载页面 */
+        frame.src = frameUrl();
+        renderDock();
+        syncAddress();
+      }
+
+      w360.addEventListener('click', function () { setWidth(true); });
+      w410.addEventListener('click', function () { setWidth(false); });
+      tLight.addEventListener('click', function () { setTheme('light'); });
+      tDark.addEventListener('click', function () { setTheme('dark'); });
+      Object.keys(langBtns).forEach(function (k) {
+        langBtns[k].addEventListener('click', function () { setLang(k); });
+      });
+      pick.addEventListener('change', function () { show(pick.value); });
+      btnPrev.addEventListener('click', function () {
+        var i = indexOf(state.file) - 1;
+        if (i >= 0) show(FLAT[i].file);
+      });
+      btnNext.addEventListener('click', function () {
+        var i = indexOf(state.file) + 1;
+        if (i < FLAT.length) show(FLAT[i].file);
+      });
+
+      /* 方向键左右翻页（焦点不在下拉框时） */
+      document.addEventListener('keydown', function (e) {
+        if (e.target === pick || (e.target.tagName && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+        if (e.key === 'ArrowLeft') btnPrev.click();
+        if (e.key === 'ArrowRight') btnNext.click();
+      });
+
+      /* 页面内点了跳链：proto.js 会把目标文件名 postMessage 过来 */
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.mogePage) {
+          var file = String(e.data.mogePage).split('?')[0];
+          if (file !== state.file && indexOf(file) >= 0) {
+            state.file = file;
+            renderDock();
+            syncAddress();
+          }
+        }
+      });
+
+      /* 每次页面加载完，把当前主题与语言补发给它（页内链接会自己带参数，这里是兜底） */
+      frame.addEventListener('load', syncFrame);
+
+      var params = new URLSearchParams(location.search);
+      var qPage = params.get('page');
+      if (qPage && indexOf(qPage) >= 0) state.file = qPage;
+      if (params.get('width') === '360') setWidth(true);
+      if (params.get('theme') === 'dark') setTheme('dark'); else setTheme('light');
+      var qLang = params.get('lang');
+      setLang(qLang === 'en' || qLang === 'ja' ? qLang : 'zh-CN');
+      show(state.file);
+    })();
+  </script>
+</body>
+</html>

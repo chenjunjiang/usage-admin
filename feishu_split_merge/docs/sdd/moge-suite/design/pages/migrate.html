@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨格多表汇总 · 从原版迁移</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../form.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="topbar-wrap">
+        <button type="button" class="topbar-mode" data-menu-toggle="modeMenu">
+          <span>从原版迁移</span>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="../assets/icons.svg#down"/></svg>
+        </button>
+        <div class="menu" id="modeMenu" role="menu">
+          <a class="menu-item" href="merge-once.html">合并一次</a>
+          <a class="menu-item" href="merge-params.html">定时合并</a>
+          <a class="menu-item is-current" href="migrate.html">从原版迁移</a>
+          <a class="menu-item" href="runs.html">最近的执行</a>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="index.html">选择合并方式</a>
+          <button type="button" class="menu-item" data-modal-open="cfgImportModal">导入本机配置</button>
+          <button type="button" class="menu-item" data-modal-open="cfgExportModal">导出本机配置</button>
+          <button type="button" class="menu-item" data-tip="打开公开《使用指引》文档">使用指引</button>
+          <button type="button" class="menu-item" data-tip="加入成都墨久宇官方用户支持群">加入支持群</button>
+          <button type="button" class="menu-item" data-tip="打开独立托管的《更新日志与已知问题》公告页">更新日志与已知问题</button>
+          <div class="menu-sep"></div>
+          <a class="menu-item" href="split-rows.html">墨格字段拆行（原型演示）</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="sec">
+        <h1 class="page-title">把正在运行的原版合并，迁到墨格</h1>
+        <p class="hint">旧链路目前还在跑，但随时可能停。导入原版参数的，先并行、再对账、后切换；只想换请求地址的，先关掉原自动化流程再换地址。当前版本的全部功能都是免费的。</p>
+      </div>
+
+      <section class="sec" aria-label="迁移四步">
+        <div class="tl">
+          <div class="tl-item">
+            <div class="tl-rail"><span class="tl-dot">1</span><span class="tl-line"></span></div>
+            <div class="tl-main">
+              <span class="tl-title">导入原版参数</span>
+              <p class="tl-desc">粘贴原版请求体，源表、目标表与高级选项自动填回页面；我们暂时不支持的项会明确提示，不会悄悄丢掉。</p>
+              <div class="alert-actions" style="margin-top:4px;">
+                <a class="btn-primary btn-sm" href="merge-params.html?tab=migrate">导入原版参数</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="tl-item">
+            <div class="tl-rail"><span class="tl-dot">2</span><span class="tl-line"></span></div>
+            <div class="tl-main">
+              <span class="tl-title">新旧并行</span>
+              <!-- 2026-12-16 第十一轮评审：复制时带上数据，两张表起点相同，新流程才会走到「更新」这一步 -->
+              <p class="tl-desc">保留原来的自动化，另建一条用墨格参数的流程：先关掉新流程里的「同步删除」，目标表换成原目标表连数据一起复制出来的一份，原来的目标表不动；两条同时跑若干天。</p>
+            </div>
+          </div>
+
+          <div class="tl-item">
+            <div class="tl-rail"><span class="tl-dot">3</span><span class="tl-line"></span></div>
+            <div class="tl-main">
+              <span class="tl-title">对账</span>
+              <p class="tl-desc">核对原目标表和复制表的行数与关键字段（如订单编号、金额）。每次执行都带执行编号，对不上时凭编号求助。</p>
+              <div class="alert-actions" style="margin-top:4px;">
+                <button type="button" class="btn-secondary btn-sm" data-tip="已复制对账清单：行数、订单编号去重数、金额合计、按区域分组数">复制对账清单</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2026-12-16 第十一轮评审：顺序不能反——先改回原表、后关旧流程，中间会有一段时间两条流程同时写原表。改回后的第一次执行要先确认是更新而不是整批新增 -->
+          <div class="tl-item is-later">
+            <div class="tl-rail"><span class="tl-dot">4</span></div>
+            <div class="tl-main">
+              <span class="tl-title">停用旧链路并切换</span>
+              <p class="tl-desc">确认无误后，先关掉原自动化流程，再把墨格这条流程的目标表改回原目标表；顺序不能反，否则两条流程会同时写原表。改回后的第一次执行先看回执：新增应当接近 0；确认是更新而不是整批新增之后，再按需要打开「同步删除」。要停掉墨格的某条定时任务，同样在飞书自动化里关掉那条流程即可。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" aria-label="老用户须知">
+        <h2 class="sec-title">老用户须知</h2>
+        <div class="listBox listBox--wrap">
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">只换了请求地址</span>
+              <span class="row-desc">不用导入也能切换，但没有并行期：先关掉原自动化流程，再换请求地址；请求体里开着同步删除的，第一次执行先把它去掉，确认是更新而不是整批新增后再加回去。这类请求没有经过插件的预检和确认，回执里会附一句迁移提示；「最近的执行」要在本插件重新生成参数后启用。</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">目标表里已有原版的 Source Record ID</span>
+              <span class="row-desc">同一个多维表格里的，直接复用，重跑不会重复写入。跨多维表格的原版参数，要先确认墨格认得出这些行，认不出之前不要切换。</span>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">字段拆行的老用户</span>
+              <span class="row-desc">拆分的老用户都不并行（写回本表的，新流程拆出的行会触发旧流程；拆到另一张表的，两条流程读同一张源表，开着「删除原始记录」时谁先删了源记录，另一条就拆不到）：先关掉原来的自动化，再换请求地址。原版拆分不建 Source Record ID，首次运行会先拦住确认，见「墨格字段拆行」。</span>
+            </span>
+            <a class="btn-text btn-sm" href="split-preview--legacy.html">查看首跑确认（原型演示）</a>
+          </div>
+          <div class="row">
+            <span class="row-main">
+              <span class="row-title">授权失效</span>
+              <span class="row-desc">定时任务失败时，回执会写明是哪个多维表格的授权失效，以及更新入口。</span>
+            </span>
+            <a class="btn-text btn-sm" href="merge-params.html?guide=token">更新与关闭授权码的方法</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footbar">
+      <a class="btn-secondary" href="index.html">选择合并方式</a>
+      <div class="footbar-actions">
+        <a class="btn-primary" href="merge-params.html?tab=migrate">导入原版参数</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="../proto.js"></script>
+</body>
+</html>
