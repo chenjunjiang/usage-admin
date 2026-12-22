@@ -107,11 +107,19 @@ function todayFull(line) {
   return { ...DAILY[line][89] };
 }
 
-/* 当日 24 小时分布（错误独立微扰守恒+钳制回补；limit+qr 权重截至 min(17, 当前小时)——
-   当日全部落库发生在已发生时段，触顶断崖在白天的「近 1 天」视图同样可见） */
+/* qr 触顶停写小时：严格早于当前小时（h≥1 时 capH=floor(h*0.75)<h）——
+   保证「近 1 天」窗口内至少含 1 个零流量桶，断崖全天可见（R9）；
+   dayDistribution 与 subjectsForRange 共用同一取值 */
+function qrCapHour() {
+  const h = currentHour();
+  return h >= 1 ? Math.min(17, Math.floor(h * 0.75)) : 0;
+}
+
+/* 当日 24 小时分布（错误独立微扰守恒+钳制回补；limit+qr 权重截至停写小时——
+   当日全部落库发生在停写前时段，触顶断崖在「近 1 天」视图全天可见） */
 function dayDistribution(line) {
   const full = todayFull(line);
-  const capH = state.demo === 'limit' && line === 'qr' ? Math.min(17, currentHour()) : 23;
+  const capH = state.demo === 'limit' && line === 'qr' ? qrCapHour() : 23;
   const nameSeed = [...line].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
   const rnd = mulberry32(nameSeed);
   const rndE = mulberry32(nameSeed ^ 0x9e3779b9);
@@ -224,7 +232,7 @@ function subjectsForRange() {
   if (state.demo === 'pre-layer2') return {};
   const out = {};
   for (const [line, spec] of Object.entries(SUBJECTS_BASE)) {
-    const cap = state.demo === 'limit' && line === 'qr' ? Math.min(17, currentHour()) : null;
+    const cap = state.demo === 'limit' && line === 'qr' ? qrCapHour() : null;
     const acc = new Map(); // hash -> {kind, hash, n, lastBack}
     for (let daysAgo = state.range - 1; daysAgo >= 0; daysAgo--) {
       const daily = daysAgo === 0 ? todayRow(line) : DAILY[line][89 - daysAgo];
@@ -235,7 +243,8 @@ function subjectsForRange() {
       visible.forEach((r, i) => {
         const cur = acc.get(r.hash) ?? { kind: r.kind, hash: r.hash, n: 0, lastBack: Infinity };
         cur.n += ns[i];
-        if (daysAgo < cur.lastBack) cur.lastBack = daysAgo;
+        // 仅实际分摊到事件的日期才推进最近活跃（R9：凌晨极低流量 conserve 产出 0 的主体不推进）
+        if (ns[i] > 0 && daysAgo < cur.lastBack) cur.lastBack = daysAgo;
         acc.set(r.hash, cur);
       });
     }
