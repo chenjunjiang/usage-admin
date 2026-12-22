@@ -1,11 +1,11 @@
 // ingest 端点 /api/track（spec usage-telemetry R1/R2，design D2）
 // 错误响应与日志一律不回显请求体、不记录 Cookie/IP/UA/Referer（隐私红线，哨兵测试兜底）
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { resolveChannel } from '../lib/channel.ts';
-import { validateEvent } from '../lib/ingest.ts';
-import { recordEvent } from '../lib/store.ts';
-import { ingestDailyLimit } from '../lib/config.ts';
-import { getProdSql, getTestSql } from '../lib/db.ts';
+import { resolveChannel } from '../lib/channel';
+import { validateEvent } from '../lib/ingest';
+import { recordEvent } from '../lib/store';
+import { ingestDailyLimit } from '../lib/config';
+import { getProdSql, getTestSql } from '../lib/db';
 
 /** 原始字节上限（双通道一致）；bodyParser sizeLimit 为平台侧双保险（OQ ⑩：前置字节检查为本实现的作用面） */
 const MAX_BYTES = 2048;

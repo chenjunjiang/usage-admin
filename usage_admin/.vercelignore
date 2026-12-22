@@ -1,0 +1,20 @@
+# 部署上传排除：机密与运行时无关内容一律不进部署包
+.env.local
+.env.example
+.gitignore
+tests/
+coverage/
+node_modules/
+scripts/
+openspec/
+docs/
+.claude/
+.codex/
+CLAUDE.md
+AGENTS.md
+README*
+schema.sql
+vitest.config.ts
+tsconfig.json
+.gate1-ok
+.gate1-coverage-a.json

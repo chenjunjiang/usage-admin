@@ -3,7 +3,7 @@
 // params 键+档位值双重白名单（越界键值剥离后入库）；
 // err_kind 受控枚举（非法值剥离为 other；ok=true 携带即剥弃）；
 // subject_kind/env/ts 由 ingest 派生，客户端不可提交；空串 subject_hash 等同缺失
-import { SCHEMA, validateParamValue, type LineSpec } from './schema-constants.ts';
+import { SCHEMA, validateParamValue, type LineSpec } from './schema-constants';
 
 /** 入库事件（ts 在 SQL 层以 now() 落，不经过本结构） */
 export interface StoredEvent {

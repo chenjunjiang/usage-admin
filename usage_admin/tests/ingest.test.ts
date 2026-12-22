@@ -1,7 +1,7 @@
 // 封闭 schema 校验单元测试（spec usage-telemetry R1/R2 的规则矩阵；库交互在集成测试）
 import { describe, expect, it } from 'vitest';
-import { validateEvent } from '../lib/ingest.ts';
-import { SENTINEL } from './helpers.ts';
+import { validateEvent } from '../lib/ingest';
+import { SENTINEL } from './helpers';
 
 const tok = (line: string, env: 'prod' | 'test' = 'prod') => ({ kind: 'token' as const, line, env });
 const org = () => ({ kind: 'origin' as const, line: 'print_dock', env: 'prod' as const });

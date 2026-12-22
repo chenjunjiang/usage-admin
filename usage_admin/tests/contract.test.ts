@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCHEMA } from '../lib/schema-constants.ts';
-import { familyRoot, repoRoot, sha256Hex } from './helpers.ts';
+import { SCHEMA } from '../lib/schema-constants';
+import { familyRoot, repoRoot, sha256Hex } from './helpers';
 
 const authorityPath = join(repoRoot, 'lib', 'schema-constants.json');
 

@@ -1,7 +1,7 @@
 // 双通道判定单元测试（design D2：有 Authorization 即令牌通道；Origin 白名单 + localhost 显式开关）
 import { describe, expect, it } from 'vitest';
-import { resolveChannel } from '../lib/channel.ts';
-import { withEnv } from './helpers.ts';
+import { resolveChannel } from '../lib/channel';
+import { withEnv } from './helpers';
 
 describe('通道判定（channel）', () => {
   it('令牌通道：逗号双值轮换匹配第二值 → qr prod', () => {

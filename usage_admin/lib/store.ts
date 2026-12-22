@@ -1,9 +1,9 @@
 // 存储访问层：事件落库（单条 CTE：递增/判限/插入一次往返）、聚合查询、保留期清理
 // HTTP 驱动仅支持非交互式事务，递增与判限必须与插入同语句完成（design D1，第五轮 P3-6）
-import type { Sql } from './db.ts';
-import { SCHEMA } from './schema-constants.ts';
-import type { StoredEvent } from './ingest.ts';
-import { ingestDailyLimit } from './config.ts';
+import type { Sql } from './db';
+import { SCHEMA } from './schema-constants';
+import type { StoredEvent } from './ingest';
+import { ingestDailyLimit } from './config';
 
 export interface RecordOutcome {
   /** false=超日上限被拒（429） */

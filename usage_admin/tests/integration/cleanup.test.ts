@@ -1,7 +1,7 @@
 // 保留期清理集成测试（tasks 1.5）：CRON_SECRET Bearer 校验（未授权 401）
 // + 92 天/24h 边界（Asia/Shanghai 对齐）真实删行于测试分支
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createCleanupHandler } from '../../api/cron/cleanup.ts';
+import { createCleanupHandler } from '../../api/cron/cleanup';
 import {
   assertTestMarker,
   cleanTestDb,
@@ -12,7 +12,7 @@ import {
   randomHex16,
   withEnv,
   type Sql,
-} from '../helpers.ts';
+} from '../helpers';
 
 let sql: Sql;
 

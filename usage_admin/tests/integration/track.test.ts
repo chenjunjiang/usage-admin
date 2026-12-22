@@ -2,9 +2,9 @@
 // 环境守卫：DATABASE_URL_TEST 未设置/指向非测试库即失败；测试前后清空测试库（原则 7）
 // 生产测试令牌不参与本套件（design D2：集成测试一律连测试分支）
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import trackHandler from '../../api/track.ts';
-import { recordEvent } from '../../lib/store.ts';
-import type { StoredEvent } from '../../lib/ingest.ts';
+import trackHandler from '../../api/track';
+import { recordEvent } from '../../lib/store';
+import type { StoredEvent } from '../../lib/ingest';
 import {
   SENTINEL,
   assertTestMarker,
@@ -16,7 +16,7 @@ import {
   randomHex16,
   withEnv,
   type Sql,
-} from '../helpers.ts';
+} from '../helpers';
 
 let sql: Sql;
 

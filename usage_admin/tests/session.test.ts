@@ -1,6 +1,6 @@
 // admin 会话 HMAC 签发/校验单元测试（design D5）
 import { describe, expect, it } from 'vitest';
-import { SESSION_COOKIE_NAME, parseCookieHeader, signSession, verifySession } from '../lib/session.ts';
+import { SESSION_COOKIE_NAME, parseCookieHeader, signSession, verifySession } from '../lib/session';
 
 const SECRET = 'session-secret-for-tests';
 const payload = { u: 'admin', exp: Date.now() + 60_000 };

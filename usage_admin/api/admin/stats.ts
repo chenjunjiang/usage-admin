@@ -2,10 +2,10 @@
 // 会话 cookie 守门；未认证响应体不含任何事件字段；只读查询，env='prod' 过滤
 // 工厂模式：集成测试以 createStatsHandler(测试库连接) 注入真实 Neon 测试分支（本地 ingest 模式）
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { parseCookieHeader, verifySession, SESSION_COOKIE_NAME } from '../../lib/session.ts';
-import { queryCurves, queryDistribution, queryLimitHits, querySubjects } from '../../lib/store.ts';
-import { getProdSql, type Sql } from '../../lib/db.ts';
-import { SCHEMA } from '../../lib/schema-constants.ts';
+import { parseCookieHeader, verifySession, SESSION_COOKIE_NAME } from '../../lib/session';
+import { queryCurves, queryDistribution, queryLimitHits, querySubjects } from '../../lib/store';
+import { getProdSql, type Sql } from '../../lib/db';
+import { SCHEMA } from '../../lib/schema-constants';
 
 const VALID_DAYS = [1, 7, 30, 90];
 

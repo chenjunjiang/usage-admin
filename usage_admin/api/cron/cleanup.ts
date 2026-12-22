@@ -2,9 +2,9 @@
 // Vercel cron 以 Authorization: Bearer $CRON_SECRET 调用（官方机制）；未授权 401
 // 工厂模式：集成测试以 createCleanupHandler(测试库连接) 注入真实 Neon 测试分支
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { firstOf, timingSafeStringEqual } from '../../lib/util.ts';
-import { runCleanup } from '../../lib/store.ts';
-import { getProdSql, type Sql } from '../../lib/db.ts';
+import { firstOf, timingSafeStringEqual } from '../../lib/util';
+import { runCleanup } from '../../lib/store';
+import { getProdSql, type Sql } from '../../lib/db';
 
 function fail(res: VercelResponse, status: number, code: string): VercelResponse {
   res.setHeader('Cache-Control', 'no-store');

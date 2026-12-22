@@ -1,8 +1,8 @@
 // ingest 双通道判定（design D2）：有 Authorization 头即令牌通道（忽略 Origin），
 // 否则浏览器 Origin 通道（仅 print-dock.snapdiff.app；localhost 需 ALLOW_LOCALHOST_ORIGIN 显式开关）
 // 令牌即线身份：令牌值解析 trim、丢弃空段、常量时间比较；测试令牌独立 env 键（不参与逗号轮换）
-import { timingSafeStringEqual } from './util.ts';
-import { SCHEMA } from './schema-constants.ts';
+import { timingSafeStringEqual } from './util';
+import { SCHEMA } from './schema-constants';
 
 export interface Channel {
   kind: 'token' | 'origin';

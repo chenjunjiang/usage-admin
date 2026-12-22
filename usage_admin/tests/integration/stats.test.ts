@@ -1,10 +1,10 @@
 // 聚合查询集成测试（tasks 1.4）：createStatsHandler 注入真实 Neon 测试分支
 // 验证：会话守门 401、env='prod' 过滤、曲线/档位分布/活跃主体/触顶标记
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createStatsHandler } from '../../api/admin/stats.ts';
-import { signSession, SESSION_COOKIE_NAME } from '../../lib/session.ts';
-import { recordEvent } from '../../lib/store.ts';
-import type { StoredEvent } from '../../lib/ingest.ts';
+import { createStatsHandler } from '../../api/admin/stats';
+import { signSession, SESSION_COOKIE_NAME } from '../../lib/session';
+import { recordEvent } from '../../lib/store';
+import type { StoredEvent } from '../../lib/ingest';
 import {
   assertTestMarker,
   cleanTestDb,
@@ -15,7 +15,7 @@ import {
   randomHex16,
   withEnv,
   type Sql,
-} from '../helpers.ts';
+} from '../helpers';
 
 let sql: Sql;
 
