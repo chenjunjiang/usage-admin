@@ -22,12 +22,11 @@
         <label for="f-pass">密码</label>
         <input id="f-pass" type="password" autocomplete="current-password" placeholder="••••••••••••" />
       </div>
-      <button class="btn primary" type="submit" style="width:100%;padding:9px">登录</button>
+      <button class="btn primary" id="login-btn" type="submit" style="width:100%;padding:9px">登录</button>
       <div id="login-err" class="login-err"></div>
     </form>
     <div class="login-hint">
-      会话为 <b>__Host-</b> Cookie（HttpOnly·Secure·SameSite=Strict，HMAC 签名，7 天）。<br />
-      失败锁定：同 IP×账号 5 次 / 10 分钟；全局 20 次 / 小时 → 冷却 30 分钟（应急解锁=清理窗口内失败行）。
+      登录会话有效期 7 天；连续失败将触发临时锁定。
     </div>
   </div>
 </div>
@@ -37,7 +36,7 @@
   <div class="topbar">
     <div class="brand">用量管理台 <small>admin.snapdiff.app · 原型</small></div>
     <div class="spacer"></div>
-    <span class="who">管理员：<b>admin</b></span>
+    <span class="who">管理员：<b id="who-name">—</b></span>
     <button class="btn" id="logout-btn">退出</button>
   </div>
 
@@ -52,18 +51,39 @@
     </div>
     <span class="flabel">产品线</span>
     <div class="chips" id="line-chips" role="group" aria-label="产品线过滤"></div>
+    <span class="flabel">演示场景</span>
+    <div class="seg" id="demo-seg" role="group" aria-label="演示场景（原型专用）">
+      <button data-demo="normal" aria-pressed="true">正常运行</button>
+      <button data-demo="limit" aria-pressed="false">qr 触顶</button>
+      <button data-demo="pre-layer2" aria-pressed="false">第二层未上线</button>
+    </div>
   </div>
 
   <div class="content">
 
-    <!-- 触顶提示（图标+文字成对出现） -->
-    <div id="limit-strip" class="statusbar hidden">
+    <!-- 原型演示数据标识（防误读为真实统计） -->
+    <div class="statusbar demo-strip">
       <span class="dot"></span>
+      <span>当前为<b>确定性演示数据</b>（原型），非真实线上统计；「演示场景」可切换触顶/第二层未上线等状态。</span>
+    </div>
+
+    <!-- 触顶提示（形状图标+文字成对，SVG 用 currentColor 继承墨色；仅演示场景 B 出现） -->
+    <div id="limit-strip" class="statusbar hidden">
+      <span class="sicon"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5 13 12.5H1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><rect x="6.4" y="5.4" width="1.2" height="3.4" fill="currentColor"/><rect x="6.4" y="9.8" width="1.2" height="1.2" fill="currentColor"/></svg></span>
       <span id="limit-text"></span>
     </div>
 
+    <!-- 识别线盲区（第二层提审前的阶段性空态；上线后有请求量/错误率，无档位与主体） -->
+    <div id="blind-strip" class="card hidden">
+      <div class="empty">
+        <div class="icon">◌</div>
+        识别线：第二层提审前无事件
+        <div class="why">提审上线后将展示请求量与错误率；其上报为匿名，档位与主体恒为空</div>
+      </div>
+    </div>
+
     <!-- 统计瓦片 -->
-    <div class="tiles">
+    <div class="tiles data-card">
       <div class="tile"><div class="label">事件总数</div><div class="value" id="t-total">—</div><div class="delta" id="t-total-d"></div></div>
       <div class="tile"><div class="label">已捕获错误率</div><div class="value" id="t-err">—</div><div class="delta">口径含 deadline 与 render 非法输入；不含被 kill/OOM</div></div>
       <div class="tile"><div class="label">活跃主体</div><div class="value" id="t-subj">—</div><div class="delta">假名哈希粒度（第二层 tk 上报）</div></div>
@@ -71,44 +91,53 @@
     </div>
 
     <!-- 请求量曲线 -->
-    <div class="card">
+    <div class="card data-card">
       <div class="card-head">
         <h2>请求量</h2>
         <span class="sub" id="vol-sub"></span>
         <span class="spacer"></span>
         <div class="legend" id="vol-legend"></div>
+        <div class="seg" data-viewtoggle="vol">
+          <button data-view="chart" aria-pressed="true">图表</button>
+          <button data-view="table" aria-pressed="false">表格</button>
+        </div>
         <button class="btn" id="csv-btn">导出 CSV</button>
       </div>
       <div class="chartwrap" id="vol-chart"></div>
     </div>
 
     <!-- 错误率曲线（与请求量同 x 轴，独立 y 轴——不做双轴图） -->
-    <div class="card">
+    <div class="card data-card">
       <div class="card-head">
         <h2>已捕获错误率</h2>
         <span class="sub" id="err-sub"></span>
         <span class="spacer"></span>
         <div class="legend" id="err-legend"></div>
+        <div class="seg" data-viewtoggle="err">
+          <button data-view="chart" aria-pressed="true">图表</button>
+          <button data-view="table" aria-pressed="false">表格</button>
+        </div>
       </div>
       <div class="chartwrap" id="err-chart"></div>
     </div>
 
     <!-- 档位分布 -->
-    <div class="card">
+    <div class="card data-card">
       <div class="card-head">
         <h2>档位分布</h2>
-        <span class="sub">按线 params 白名单键，Top 值直接标注</span>
+        <span class="sub">按线 params 白名单键，全量档位值直接标注（连续域含「其余」归并）</span>
         <span class="spacer"></span>
         <div class="seg" id="dist-key-seg"></div>
+        <button class="btn" id="dist-csv-btn">导出 CSV</button>
       </div>
-      <div id="dist-body"></div>
+      <div id="dist-body" class="chartwrap"></div>
     </div>
 
     <!-- 活跃主体 -->
-    <div class="card">
+    <div class="card data-card">
       <div class="card-head">
         <h2>活跃主体</h2>
-        <span class="sub">SHA-256(pepper+租户标识) 前 16 位假名哈希 · 非匿名（包内 pepper 公开）</span>
+        <span class="sub">假名哈希 = SHA-256(pepper+tenantKey) 前 16 位小写 hex · 非匿名：持有 pepper 者可对已知 tenantKey 比对识别，pepper 随捷径包公开</span>
       </div>
       <div id="subj-body"></div>
     </div>

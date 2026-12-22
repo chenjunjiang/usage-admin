@@ -1,6 +1,6 @@
 /* 用量管理台原型 · 设计令牌（dataviz 参考色板实例，B端中性密集基线）
-   角色 GPIO：表面/墨/网格/系列色；亮暗两套均经 validate_palette.js 六项校验通过
-   （亮模式 orange/aqua/yellow 对比度 WARN → 救济：表格视图 + 直接标签 + 工具提示）*/
+   角色：表面/墨/网格/系列色；亮暗两套均经 validate_palette.js 六项校验通过
+   （亮模式 orange/aqua/yellow 对比度 WARN → 救济：每张折线图表格视图切换 + 工具提示）*/
 
 :root {
   color-scheme: light;
@@ -22,9 +22,10 @@
   --st-warning: #fbb315;
   --st-critical: #dc3c3d;
   --st-good: #0aac23;
-  /* 强调（按钮/选中态） */
+  /* 强调（选中态用 accent；承载白字的按钮用更深的 btn-bg，保 ≥4.5:1） */
   --accent: #257de0;
   --accent-weak: #cce3fd;
+  --btn-bg: #1b64be;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,7 +48,31 @@
     --st-good: #0aac23;
     --accent: #338ced;
     --accent-weak: #0e3d7e;
+    --btn-bg: #1b64be;
   }
+}
+
+/* 手动主题戳（与媒体查询等价的一套暗值；viewer 切换优先于系统） */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface-1: #191919;
+  --ink-1: #efefef;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.1);
+  --s1-blue: #338ced;
+  --s2-orange: #e76624;
+  --s3-aqua: #00a888;
+  --s4-yellow: #d28e05;
+  --s5-magenta: #e24d8b;
+  --st-warning: #fbb315;
+  --st-critical: #dc3c3d;
+  --st-good: #0aac23;
+  --accent: #338ced;
+  --accent-weak: #0e3d7e;
+  --btn-bg: #1b64be;
 }
 
 * { box-sizing: border-box; }
@@ -82,7 +107,7 @@ body {
 }
 .seg button:first-child { border-left: 0; }
 .seg button:hover { background: color-mix(in srgb, var(--ink-1) 5%, transparent); }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--btn-bg); color: #fff; font-weight: 600; }
 .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -100,13 +125,13 @@ body {
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
   padding: 14px 16px; margin-bottom: 14px;
 }
-.card-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.card-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; flex-wrap: wrap; }
 .card-head h2 { font-size: 14px; font-weight: 600; margin: 0; }
 .card-head .sub { color: var(--ink-2); font-size: 12px; }
 .card-head .spacer { flex: 1; }
 
-/* ── 统计瓦片 ── */
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+/* ── 统计瓦片（响应式列数） ── */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 14px; }
 .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
 .tile .label { color: var(--ink-2); font-size: 12px; }
 .tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
@@ -123,7 +148,7 @@ body {
 .chartwrap .tt {
   position: absolute; pointer-events: none; display: none;
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink-1) 14%, transparent);
   padding: 8px 10px; font-size: 12px; min-width: 140px; z-index: 9;
 }
 .chartwrap .tt .t { color: var(--ink-2); margin-bottom: 4px; }
@@ -153,7 +178,7 @@ table.data td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
 .empty .icon { font-size: 22px; margin-bottom: 6px; }
 .empty .why { font-size: 12px; margin-top: 4px; }
 
-/* ── 状态条（图标+文字成对，不用裸色） ── */
+/* ── 状态条（形状图标+文字成对，不用裸色；demo-strip=演示数据标识） ── */
 .statusbar {
   display: flex; align-items: center; gap: 8px;
   border: 1px solid color-mix(in srgb, var(--st-warning) 45%, var(--border));
@@ -161,6 +186,13 @@ table.data td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
   border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px;
 }
 .statusbar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--st-warning); flex: none; }
+.statusbar.demo-strip {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
+  color: var(--ink-2); font-size: 12px;
+}
+.statusbar.demo-strip .dot { background: var(--accent); } /* 中性信息点，不占用告警色 */
+.statusbar .sicon { display: inline-flex; flex: none; color: var(--ink-1); }
 
 /* ── 口径说明（折叠） ── */
 details.glossary summary { cursor: pointer; font-size: 14px; font-weight: 600; }
@@ -181,7 +213,7 @@ details.glossary .decl { margin-top: 10px; color: var(--ink-2); font-size: 12px;
   border-radius: 8px; padding: 5px 14px; font-size: 13px; cursor: pointer;
 }
 .btn:hover { background: color-mix(in srgb, var(--ink-1) 5%, transparent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary { background: var(--btn-bg); border-color: var(--btn-bg); color: #fff; font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.06); }
 
 /* ── 登录页 ── */
@@ -199,6 +231,13 @@ details.glossary .decl { margin-top: 10px; color: var(--ink-2); font-size: 12px;
   padding: 8px 10px; font-size: 14px; background: var(--page); color: var(--ink-1);
 }
 .login-hint { margin-top: 14px; font-size: 12px; color: var(--ink-2); border-top: 1px solid var(--grid); padding-top: 10px; }
-.login-err { color: var(--st-critical); font-size: 12px; margin-top: 8px; display: none; }
+.login-err {
+  color: var(--ink-1); font-size: 12px; margin-top: 8px; display: none;
+  align-items: flex-start; gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--st-critical) 45%, var(--border));
+  background: color-mix(in srgb, var(--st-critical) 10%, var(--surface-1));
+  border-radius: 8px; padding: 7px 10px;
+}
+.login-err .err-icon { color: var(--st-critical); font-weight: 700; flex: none; }
 
 .hidden { display: none !important; }
