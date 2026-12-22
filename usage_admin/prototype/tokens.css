@@ -215,9 +215,7 @@ details.glossary .dir {
 }
 .subj-kind { margin: 8px 0 4px; }
 .subj-kind .badge { font-size: 12px; }
-.dir.down { color: var(--ink-1); background: color-mix(in srgb, var(--s1-blue) 12%, transparent); }
-.dir.up { color: var(--ink-1); background: color-mix(in srgb, var(--st-warning) 22%, transparent); }
-.dir.note { color: var(--ink-2); background: transparent; }
+/* R8：方向只承载「少记/多记/说明」，统一中性底（不用系列蓝/告警黄，弱化项并入同款） */
 details.glossary .decl { margin-top: 10px; color: var(--ink-2); font-size: 12px; border-top: 1px solid var(--grid); padding-top: 8px; }
 
 /* ── 按钮 ── */

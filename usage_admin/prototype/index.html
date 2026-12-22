@@ -88,7 +88,7 @@
     <div class="tiles data-card">
       <div class="tile"><div class="label">事件总数</div><div class="value" id="t-total">—</div><div class="delta" id="t-total-d"></div></div>
       <div class="tile"><div class="label">已捕获错误率</div><div class="value" id="t-err">—</div><div class="delta">口径含 deadline 与 render 非法输入；不含被 kill/OOM</div></div>
-      <div class="tile"><div class="label">活跃主体</div><div class="value" id="t-subj">—</div><div class="delta">假名哈希粒度（第二层 tk 上报）</div></div>
+      <div class="tile"><div class="label">活跃主体</div><div class="value" id="t-subj">—</div><div class="delta" id="t-subj-d">假名哈希粒度（第二层 tk 上报）</div></div>
       <div class="tile"><div class="label">今日写入</div><div class="value" id="t-today">—</div><div class="delta" id="t-today-d">按线日上限收敛存储</div></div>
     </div>
 
@@ -141,7 +141,7 @@
         <h2>活跃主体</h2>
         <span class="sub">假名哈希 = SHA-256(pepper+tenantKey) 前 16 位小写 hex · 非匿名：持有 pepper 者可对已知 tenantKey 比对识别，pepper 随捷径包公开</span>
         <span class="spacer"></span>
-        <button class="btn" id="subj-csv-btn">导出 CSV</button>
+        <button class="btn hidden" id="subj-csv-btn">导出 CSV</button>
       </div>
       <div id="subj-body"></div>
     </div>

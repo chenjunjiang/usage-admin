@@ -92,36 +92,34 @@ function genDaily() {
 }
 const DAILY = genDaily();
 
-/* 演示场景对当日数据的作用（仅改当天，历史不动；触顶=已落库数恰为上限，符合「超限不落库」） */
-function todayRow(line) {
-  if (state.demo === 'pre-layer2' && line === 'scan') return { total: 0, errors: 0 }; // 第二层前无事件
-  const row = { ...DAILY[line][89] };
-  if (state.demo === 'limit' && line === 'qr') {
-    row.total = QR_DAILY_LIMIT; // 已落库 10000；超限请求被拒，不进任何计数
-    row.errors = Math.round(row.total * ERR_RATE.qr);
-  }
-  return row;
+/* 当前上海小时（0–23；formatToParts 取值 + h23 + 兜底正午——R8：部分 ICU 的 hour12:false 按 h24 会在午夜返 24） */
+function currentHour() {
+  const parts = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const h = Number(parts.find((x) => x.type === 'hour')?.value);
+  return Number.isFinite(h) ? h % 24 : 12;
 }
 
-/* 1 天视图：当日总量钟形分布到 24 小时；错误数用独立微扰权重守恒分配、钳制余量回补
-   （种子取整名哈希——R6：charCodeAt(1) 在 qr/print_dock、wm/cmp 间碰撞致曲线同形）；
-   qr 触顶场景：当日落库量截至 18 时（其后小时为 0），直观呈现小时级触顶断崖 */
-function genHourly(line) {
-  const today = todayRow(line);
+/* 当日全天语义量（limit+qr=已落库上限 10000；其余为演示日量） */
+function todayFull(line) {
+  if (state.demo === 'limit' && line === 'qr') {
+    return { total: QR_DAILY_LIMIT, errors: Math.round(QR_DAILY_LIMIT * ERR_RATE.qr) };
+  }
+  return { ...DAILY[line][89] };
+}
+
+/* 当日 24 小时分布（错误独立微扰守恒+钳制回补；limit+qr 权重截至 min(17, 当前小时)——
+   当日全部落库发生在已发生时段，触顶断崖在白天的「近 1 天」视图同样可见） */
+function dayDistribution(line) {
+  const full = todayFull(line);
+  const capH = state.demo === 'limit' && line === 'qr' ? Math.min(17, currentHour()) : 23;
   const nameSeed = [...line].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
   const rnd = mulberry32(nameSeed);
   const rndE = mulberry32(nameSeed ^ 0x9e3779b9);
-  let w = Array.from({ length: 24 }, (_, h) => Math.exp(-(((h - 14) ** 2) / 40)) + rnd() * 0.12);
-  let we = w.map((x) => x * (0.75 + rndE() * 0.5)); // 错误分布独立微扰（不与总量完全同形）
-  if (state.demo === 'limit' && line === 'qr') {
-    const CAP_HOUR = 17; // 00–17 时承载全部落库量，18 时起为 0（断崖）
-    w = w.map((x, h) => (h <= CAP_HOUR ? x : 0));
-    we = we.map((x, h) => (h <= CAP_HOUR ? x : 0));
-  }
-  const totals = conserve(today.total, w);
-  const errors = conserve(today.errors, we).map((e, h) => Math.min(e, totals[h]));
-  // 钳制丢弃的余量回补到尚有余量的小时（严格守恒当日错误总数）
-  let diff = today.errors - errors.reduce((a, b) => a + b, 0);
+  const w = Array.from({ length: 24 }, (_, h) => (h <= capH ? Math.exp(-(((h - Math.min(14, capH)) ** 2) / 40)) + rnd() * 0.12 : 0));
+  const we = w.map((x) => x * (0.75 + rndE() * 0.5));
+  const totals = conserve(full.total, w);
+  const errors = conserve(full.errors, we).map((e, h) => Math.min(e, totals[h]));
+  let diff = full.errors - errors.reduce((a, b) => a + b, 0);
   for (let k = 0; diff > 0 && k < 96; k++) {
     const h = k % 24;
     if (errors[h] < totals[h]) {
@@ -129,6 +127,26 @@ function genHourly(line) {
       diff -= 1;
     }
   }
+  return { totals, errors };
+}
+
+/* 今日截至当前小时的已落库量——瓦片/主体/多日当日桶与 1 天切片同源（sum(0..nowH)===todayRow 恒成立） */
+function todayRow(line) {
+  if (state.demo === 'pre-layer2' && line === 'scan') return { total: 0, errors: 0 }; // 第二层前无事件
+  const { totals, errors } = dayDistribution(line);
+  const cut = currentHour();
+  let t = 0;
+  let e = 0;
+  for (let h = 0; h <= cut; h++) {
+    t += totals[h];
+    e += errors[h];
+  }
+  return { total: t, errors: e };
+}
+
+/* 1 天视图小时序列（全 24 桶；slicePoints 负责截断至当前小时） */
+function genHourly(line) {
+  const { totals, errors } = dayDistribution(line);
   return totals.map((t, h) => ({ total: t, errors: errors[h] }));
 }
 
@@ -182,16 +200,17 @@ const SUBJECTS_BASE = {
   },
 };
 
-/* 主体「最近活跃」时刻：今日活跃主体按当前上海时刻向下钳制并互相错开（凌晨打开不得落入未来） */
-function lastStamp(back, seq) {
+/* 主体「最近活跃」时刻：今日活跃主体按当前上海时刻向下钳制并互相错开
+   （capHour：触顶线今日主体不得晚于停写时刻——R8） */
+function lastStamp(back, seq, capHour = null) {
   if (back > 0) {
     return `${dayLabel(back, true)} 0${1 + (back % 8)}:${String((back * 17 + seq * 7) % 60).padStart(2, '0')}`;
   }
-  const fmtHm = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
-  const parts = fmtHm.formatToParts(new Date());
-  const part = (type) => Number(parts.find((x) => x.type === type)?.value);
-  const hh = Number.isFinite(part('hour')) ? part('hour') : 12;
-  const mm = Number.isFinite(part('minute')) ? part('minute') : 0;
+  const parts = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const num = (type) => Number(parts.find((x) => x.type === type)?.value);
+  let hh = Number.isFinite(num('hour')) ? num('hour') % 24 : 12;
+  const mm = Number.isFinite(num('minute')) ? num('minute') : 0;
+  if (capHour !== null && hh > capHour) hh = capHour;
   const total = hh * 60 + mm - (seq * 17 + 9); // 向下钳制 + 主体间错开
   const h = Math.floor(Math.max(0, total) / 60);
   const m = Math.max(0, total) % 60;
@@ -205,6 +224,7 @@ function subjectsForRange() {
   if (state.demo === 'pre-layer2') return {};
   const out = {};
   for (const [line, spec] of Object.entries(SUBJECTS_BASE)) {
+    const cap = state.demo === 'limit' && line === 'qr' ? Math.min(17, currentHour()) : null;
     const acc = new Map(); // hash -> {kind, hash, n, lastBack}
     for (let daysAgo = state.range - 1; daysAgo >= 0; daysAgo--) {
       const daily = daysAgo === 0 ? todayRow(line) : DAILY[line][89 - daysAgo];
@@ -220,7 +240,7 @@ function subjectsForRange() {
       });
     }
     const rows = [...acc.values()]
-      .map((r) => ({ kind: r.kind, hash: r.hash, n: r.n, last: lastStamp(r.lastBack, r.hash.charCodeAt(0) % 5) }))
+      .map((r) => ({ kind: r.kind, hash: r.hash, n: r.n, last: lastStamp(r.lastBack, r.hash.charCodeAt(0) % 5, cap) }))
       .filter((r) => r.n > 0);
     if (rows.length) out[line] = rows;
   }
@@ -333,6 +353,8 @@ $('logout-btn').addEventListener('click', () => {
   for (const id of ['vol-sub', 'err-sub', 'limit-text', 'vol-legend', 'err-legend']) $(id).textContent = '';
   $('limit-strip').classList.add('hidden');
   distCard.lastRows = [];
+  subjCard.lastRows = [];
+  $('subj-csv-btn').classList.add('hidden');
 });
 
 /* ═══ 演示场景开关 ═══ */
@@ -396,11 +418,9 @@ function slicePoints() {
     const lines = activeLines();
     const hourly = {};
     for (const line of lines) hourly[line] = genHourly(line);
-    // 截断至当前上海小时（真实 ingest 只会有已发生时段；00 时起步最少 1 桶）
-    // 注意：format() 会带字面后缀（如「13时」），必须 formatToParts 取 hour 数值
-    const hourParts = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', hour12: false }).formatToParts(new Date());
-    const nowH = Number(hourParts.find((x) => x.type === 'hour')?.value);
-    const hours = Number.isFinite(nowH) ? Math.max(1, nowH + 1) : 24; // 解析异常兜底为全天
+    // 截断至当前上海小时（真实 ingest 只会有已发生时段；00 时起步最少 1 桶，上限 24）
+    const nowH = currentHour();
+    const hours = Math.min(24, Math.max(1, nowH + 1));
     for (let h = 0; h < hours; h++) {
       const cell = { label: `${String(h).padStart(2, '0')}:00`, full: `${dayLabel(0, true)} ${String(h).padStart(2, '0')}:00`, lines: {} };
       for (const line of lines) cell.lines[line] = hourly[line][h];
@@ -481,7 +501,7 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
   for (const i of tickIdx) {
     const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     tx.setAttribute('x', x(i)); tx.setAttribute('y', H - 8);
-    tx.setAttribute('text-anchor', i === n - 1 ? 'end' : 'middle');
+    tx.setAttribute('text-anchor', n > 1 && i === n - 1 ? 'end' : 'middle'); // 单桶时中锚（end 会左偏）
     tx.setAttribute('fill', 'var(--ink-2)'); tx.setAttribute('font-size', '11');
     tx.setAttribute('style', 'font-variant-numeric:tabular-nums');
     tx.textContent = seriesArr[0].labels[i];
@@ -725,14 +745,20 @@ function distCard() {
 function subjectsCard() {
   const body = $('subj-body');
   const line = state.line;
-  if (line === 'scan') {
+  const subjBtn = $('subj-csv-btn');
+  const empty = (title, why) => {
+    // 空态统一清导出数据源并隐藏按钮（R8：防导出上一视图主体数据）
+    subjCard.lastRows = [];
+    subjBtn.classList.add('hidden');
     body.textContent = '';
-    body.appendChild(emptyState('◌', '该线无主体维度', '识别捷径上报匿名（beacon 不携带 subject_hash）——任何阶段均无主体'));
+    body.appendChild(emptyState('◌', title, why));
+  };
+  if (line === 'scan') {
+    empty('该线无主体维度', '识别捷径上报匿名（beacon 不携带 subject_hash）——任何阶段均无主体');
     return;
   }
   if (line === 'print_dock') {
-    body.textContent = '';
-    body.appendChild(emptyState('◌', '该线无主体标识', '浏览器 Origin 通道 beacon 按规范不携带 subject_hash（出现即拒）'));
+    empty('该线无主体标识', '浏览器 Origin 通道 beacon 按规范不携带 subject_hash（出现即拒）');
     return;
   }
   const data = subjectsForRange();
@@ -754,12 +780,12 @@ function subjectsCard() {
   const list = [...merged.values()].filter((r) => r.n > 0).sort((a, b) => b.n - a.n); // 零事件主体不入表
 
   if (!list.length) {
-    body.textContent = '';
-    body.appendChild(emptyState('◌', '暂无活跃主体', state.demo === 'pre-layer2'
+    empty('暂无活跃主体', state.demo === 'pre-layer2'
       ? '第二层（tk）提审上线前无主体上报——此即上线初期默认视图'
-      : '当前时间范围内无活跃主体'));
+      : '当前时间范围内无活跃主体');
     return;
   }
+  subjBtn.classList.remove('hidden');
   subjCard.lastRows = list.map((r) => ({
     kind: r.kind, hash: r.hash,
     lines: r.lines.map((ln) => LINE_NAME[ln]).join('、'),
@@ -830,6 +856,8 @@ function tiles(points) {
     subjN = keys.size;
   }
   $('t-subj').textContent = subjN === null ? '—' : fmt(subjN);
+  // 无主体线的瓦片副文案动态切换（静态「第二层 tk 上报」会误导 print_dock/scan）
+  $('t-subj-d').textContent = subjN === null ? '该线无主体维度（上报不含 subject_hash）' : '假名哈希粒度（第二层 tk 上报）';
   $('t-today').textContent = fmt(todayTotal);
   $('t-today-d').textContent = '按线日上限收敛存储';
 
@@ -846,7 +874,7 @@ function tiles(points) {
 function glossary() {
   const wrap = $('glossary-items');
   wrap.textContent = '';
-  const labels = { down: '计数少记', up: '计数/错误率偏高', note: '口径说明' };
+  const labels = { down: '计数/错误率偏低', up: '计数/错误率偏高', note: '口径说明' };
   for (const [dir, text] of GLOSSARY) {
     const it = el('div', 'item');
     const d = el('span', `dir ${dir}`, dir === 'down' ? '↓' : dir === 'up' ? '↑' : '—');
@@ -899,7 +927,8 @@ $('dist-csv-btn').addEventListener('click', () => {
 
 $('subj-csv-btn').addEventListener('click', () => {
   // spec：任一视图可导出——主体视图按当前过滤导出（subject_kind 分节口径）
-  if (!subjCard.lastRows.length) return;
+  // 守卫：无主体线/空数据不产出文件（R8：防空态视图导出上一视图数据）；「全部」视图合并数据可导出
+  if (state.line === 'scan' || state.line === 'print_dock' || !subjCard.lastRows.length) return;
   const rows = ['主体类型,假名哈希,产品线,事件数,最近活跃'];
   for (const r of subjCard.lastRows) {
     rows.push([csvCell(r.kind), csvCell(r.hash), csvCell(r.lines), r.n, csvCell(r.last)].join(','));
@@ -952,7 +981,8 @@ function renderAll() {
   const lineWord = state.line ? ` · ${LINE_NAME[state.line]}` : '';
   $('vol-sub').textContent = `近 ${state.range} 天 · ${bucketWord}${lineWord}`;
   $('err-sub').textContent = `已捕获错误 = ok=false（含 deadline、render 非法输入；不含被 kill/OOM）${lineWord}`;
-  const volHasData = volSeries.some((s) => s.points.some((v) => v > 0));
+  // 请求量把全 0 视为有效数据（「当日 0 请求」是真实读数）——以 null 与错误率口径统一
+  const volHasData = volSeries.some((s) => s.points.some((v) => v !== null));
   const errHasData = errSeries.some((s) => s.points.some((v) => v !== null));
   const legendFor = (id, arr, mode, hasData) => {
     const box = $(id);
