@@ -42,8 +42,13 @@ const fmtDayFull = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, year: 'numer
 const fmtWeekday = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' });
 
 function dayLabel(daysAgo, full) {
+  // formatToParts 显式拼接定长字段（不依赖 zh-CN 分隔符输出——跨 locale/精简 ICU 安全）
   const d = new Date(Date.now() - daysAgo * DAY_MS);
-  return full ? fmtDayFull.format(d).replaceAll('/', '-') : fmtDay.format(d);
+  const fmt = full ? fmtDayFull : fmtDay;
+  const part = (type) => fmt.formatToParts(d).find((x) => x.type === type)?.value ?? '';
+  return full
+    ? `${part('year')}-${part('month')}-${part('day')}`
+    : `${part('month')}-${part('day')}`;
 }
 function isWeekendSh(daysAgo) {
   const wd = fmtWeekday.format(new Date(Date.now() - daysAgo * DAY_MS));
@@ -98,18 +103,33 @@ function todayRow(line) {
   return row;
 }
 
-/* 1 天视图：当日总量钟形分布到 24 小时；错误数用独立微扰权重守恒分配并逐时钳制 ≤ 当时总量
-   （种子取整名哈希——R6：charCodeAt(1) 在 qr/print_dock、wm/cmp 间碰撞致曲线同形） */
+/* 1 天视图：当日总量钟形分布到 24 小时；错误数用独立微扰权重守恒分配、钳制余量回补
+   （种子取整名哈希——R6：charCodeAt(1) 在 qr/print_dock、wm/cmp 间碰撞致曲线同形）；
+   qr 触顶场景：当日落库量截至 18 时（其后小时为 0），直观呈现小时级触顶断崖 */
 function genHourly(line) {
   const today = todayRow(line);
   const nameSeed = [...line].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
   const rnd = mulberry32(nameSeed);
   const rndE = mulberry32(nameSeed ^ 0x9e3779b9);
-  const w = Array.from({ length: 24 }, (_, h) => Math.exp(-(((h - 14) ** 2) / 40)) + rnd() * 0.12);
-  const we = w.map((x) => x * (0.75 + rndE() * 0.5)); // 错误分布独立微扰（不与总量完全同形）
+  let w = Array.from({ length: 24 }, (_, h) => Math.exp(-(((h - 14) ** 2) / 40)) + rnd() * 0.12);
+  let we = w.map((x) => x * (0.75 + rndE() * 0.5)); // 错误分布独立微扰（不与总量完全同形）
+  if (state.demo === 'limit' && line === 'qr') {
+    const CAP_HOUR = 17; // 00–17 时承载全部落库量，18 时起为 0（断崖）
+    w = w.map((x, h) => (h <= CAP_HOUR ? x : 0));
+    we = we.map((x, h) => (h <= CAP_HOUR ? x : 0));
+  }
   const totals = conserve(today.total, w);
-  const errors = conserve(today.errors, we);
-  return totals.map((t, h) => ({ total: t, errors: Math.min(errors[h], t) }));
+  const errors = conserve(today.errors, we).map((e, h) => Math.min(e, totals[h]));
+  // 钳制丢弃的余量回补到尚有余量的小时（严格守恒当日错误总数）
+  let diff = today.errors - errors.reduce((a, b) => a + b, 0);
+  for (let k = 0; diff > 0 && k < 96; k++) {
+    const h = k % 24;
+    if (errors[h] < totals[h]) {
+      errors[h] += 1;
+      diff -= 1;
+    }
+  }
+  return totals.map((t, h) => ({ total: t, errors: errors[h] }));
 }
 
 /* ── 档位分布形状（真实档位值；计数=切片该线总量×形状占比，最大余数守恒；
@@ -156,27 +176,52 @@ const SUBJECTS_BASE = {
   cmp: {
     coverage: 0.62,
     rows: [
-      { kind: 'tenant_key', hash: 'c07b93da41f65e12', w: 0.67, back: 2 },
+      { kind: 'tenant_key', hash: 'c07b93da41f65e12', w: 0.67, back: 0 },
       { kind: 'tenant_key', hash: '9b64e07f13d2ac58', w: 0.33, back: 12 },
     ],
   },
 };
 
-function subjectsForRange(lineTotals) {
-  // lineTotals: {line: 切片总事件数}；返回 {line: [{kind, hash, n, last}]}
-  // 上游统一剔除零事件主体：瓦片计数、主体表行数、合并产品线列三者同源一致
+/* 主体「最近活跃」时刻：今日活跃主体按当前上海时刻向下钳制并互相错开（凌晨打开不得落入未来） */
+function lastStamp(back, seq) {
+  if (back > 0) {
+    return `${dayLabel(back, true)} 0${1 + (back % 8)}:${String((back * 17 + seq * 7) % 60).padStart(2, '0')}`;
+  }
+  const fmtHm = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+  const parts = fmtHm.formatToParts(new Date());
+  const part = (type) => Number(parts.find((x) => x.type === type)?.value);
+  const hh = Number.isFinite(part('hour')) ? part('hour') : 12;
+  const mm = Number.isFinite(part('minute')) ? part('minute') : 0;
+  const total = hh * 60 + mm - (seq * 17 + 9); // 向下钳制 + 主体间错开
+  const h = Math.floor(Math.max(0, total) / 60);
+  const m = Math.max(0, total) % 60;
+  return `${dayLabel(0, true)} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function subjectsForRange() {
+  // 按日拆分再累加：每个主体只在「back ≤ daysAgo」的日子分摊当日带 tk 事件
+  // （窗口扩大只累加更多日子 → 任一主体 n 单调不减；停用主体不分摊启用前流量）
+  // 上游剔除零事件主体：瓦片计数、主体表行数、合并产品线列三者同源一致
   if (state.demo === 'pre-layer2') return {};
   const out = {};
   for (const [line, spec] of Object.entries(SUBJECTS_BASE)) {
-    const pool = Math.round((lineTotals[line] ?? 0) * spec.coverage);
-    const visible = spec.rows.filter((r) => r.back < state.range);
-    const ns = conserve(pool, visible.map((r) => r.w));
-    const rows = visible.map((r, i) => ({
-      kind: r.kind,
-      hash: r.hash,
-      n: ns[i],
-      last: `${dayLabel(r.back, true)} ${r.back === 0 ? '08:41' : '1' + (r.back % 9) + ':' + String((r.back * 13) % 60).padStart(2, '0')}`,
-    })).filter((r) => r.n > 0);
+    const acc = new Map(); // hash -> {kind, hash, n, lastBack}
+    for (let daysAgo = state.range - 1; daysAgo >= 0; daysAgo--) {
+      const daily = daysAgo === 0 ? todayRow(line) : DAILY[line][89 - daysAgo];
+      const visible = spec.rows.filter((r) => r.back <= daysAgo);
+      if (!visible.length || daily.total <= 0) continue;
+      const pool = Math.round(daily.total * spec.coverage);
+      const ns = conserve(pool, visible.map((r) => r.w));
+      visible.forEach((r, i) => {
+        const cur = acc.get(r.hash) ?? { kind: r.kind, hash: r.hash, n: 0, lastBack: Infinity };
+        cur.n += ns[i];
+        if (daysAgo < cur.lastBack) cur.lastBack = daysAgo;
+        acc.set(r.hash, cur);
+      });
+    }
+    const rows = [...acc.values()]
+      .map((r) => ({ kind: r.kind, hash: r.hash, n: r.n, last: lastStamp(r.lastBack, r.hash.charCodeAt(0) % 5) }))
+      .filter((r) => r.n > 0);
     if (rows.length) out[line] = rows;
   }
   return out;
@@ -201,6 +246,7 @@ const GLOSSARY = [
 /* ── 状态 ── */
 const state = { range: 7, line: null, demo: 'normal' };
 const chartMode = { vol: 'chart', err: 'chart' };
+const subjCard = { lastRows: [] };
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString('zh-CN');
 
@@ -264,6 +310,7 @@ $('logout-btn').addEventListener('click', () => {
   $('login-view').classList.remove('hidden');
   $('f-pass').value = '';
   loginFails = 0; // 退出清零连续失败计数（跨会话不残留）
+  distCard.key = null; // 档位键跨会话不残留
   $('who-name').textContent = '—';
   // 会话状态复位：从 pre-layer2+scan 登出再登录不得沿用上一会话过滤与盲区视图
   state.range = 7;
@@ -349,7 +396,12 @@ function slicePoints() {
     const lines = activeLines();
     const hourly = {};
     for (const line of lines) hourly[line] = genHourly(line);
-    for (let h = 0; h < 24; h++) {
+    // 截断至当前上海小时（真实 ingest 只会有已发生时段；00 时起步最少 1 桶）
+    // 注意：format() 会带字面后缀（如「13时」），必须 formatToParts 取 hour 数值
+    const hourParts = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', hour12: false }).formatToParts(new Date());
+    const nowH = Number(hourParts.find((x) => x.type === 'hour')?.value);
+    const hours = Number.isFinite(nowH) ? Math.max(1, nowH + 1) : 24; // 解析异常兜底为全天
+    for (let h = 0; h < hours; h++) {
       const cell = { label: `${String(h).padStart(2, '0')}:00`, full: `${dayLabel(0, true)} ${String(h).padStart(2, '0')}:00`, lines: {} };
       for (const line of lines) cell.lines[line] = hourly[line][h];
       points.push(cell);
@@ -683,12 +735,7 @@ function subjectsCard() {
     body.appendChild(emptyState('◌', '该线无主体标识', '浏览器 Origin 通道 beacon 按规范不携带 subject_hash（出现即拒）'));
     return;
   }
-  const points = slicePoints();
-  const lineTotals = {};
-  for (const ln of Object.keys(SUBJECTS_BASE)) {
-    lineTotals[ln] = points.reduce((s, p) => s + (p.lines[ln]?.total ?? 0), 0);
-  }
-  const data = subjectsForRange(lineTotals);
+  const data = subjectsForRange();
   const rows = line
     ? (data[line] ?? [])
     : Object.entries(data).flatMap(([ln, rs]) => rs.map((r) => ({ ...r, line: ln })));
@@ -710,9 +757,14 @@ function subjectsCard() {
     body.textContent = '';
     body.appendChild(emptyState('◌', '暂无活跃主体', state.demo === 'pre-layer2'
       ? '第二层（tk）提审上线前无主体上报——此即上线初期默认视图'
-      : '第二层（tk）随下一轮捷径提审启用后开始积累'));
+      : '当前时间范围内无活跃主体'));
     return;
   }
+  subjCard.lastRows = list.map((r) => ({
+    kind: r.kind, hash: r.hash,
+    lines: r.lines.map((ln) => LINE_NAME[ln]).join('、'),
+    n: r.n, last: r.last,
+  }));
   body.textContent = '';
   // spec：按 subject_kind 分列、不混列——每种主体类型独立小节
   const byKind = new Map();
@@ -767,11 +819,7 @@ function tiles(points) {
   $('t-total-d').textContent = `近 ${state.range} 天 · ${state.line ? LINE_NAME[state.line] : '全部产品线'}`;
   const rate = total ? ((errs / total) * 100).toFixed(1) : '0.0';
   $('t-err').textContent = total ? `${rate}%` : '—'; // 零流量切片与曲线/表格的「—」口径一致
-  const lineTotals = {};
-  for (const ln of Object.keys(SUBJECTS_BASE)) {
-    lineTotals[ln] = points.reduce((s, p) => s + (p.lines[ln]?.total ?? 0), 0);
-  }
-  const data = subjectsForRange(lineTotals);
+  const data = subjectsForRange();
   let subjN;
   if (state.line === 'scan' || state.line === 'print_dock') subjN = null;
   else {
@@ -798,9 +846,13 @@ function tiles(points) {
 function glossary() {
   const wrap = $('glossary-items');
   wrap.textContent = '';
+  const labels = { down: '计数少记', up: '计数/错误率偏高', note: '口径说明' };
   for (const [dir, text] of GLOSSARY) {
     const it = el('div', 'item');
-    it.appendChild(el('span', `dir ${dir}`, dir === 'down' ? '↓' : dir === 'up' ? '↑' : '—'));
+    const d = el('span', `dir ${dir}`, dir === 'down' ? '↓' : dir === 'up' ? '↑' : '—');
+    d.setAttribute('aria-label', labels[dir]);
+    d.title = labels[dir];
+    it.appendChild(d);
     it.appendChild(el('span', '', text));
     wrap.appendChild(it);
   }
@@ -845,6 +897,16 @@ $('dist-csv-btn').addEventListener('click', () => {
   download(`usage_demo_dist_${state.line}_${distCard.key}_${state.range}d.csv`, rows);
 });
 
+$('subj-csv-btn').addEventListener('click', () => {
+  // spec：任一视图可导出——主体视图按当前过滤导出（subject_kind 分节口径）
+  if (!subjCard.lastRows.length) return;
+  const rows = ['主体类型,假名哈希,产品线,事件数,最近活跃'];
+  for (const r of subjCard.lastRows) {
+    rows.push([csvCell(r.kind), csvCell(r.hash), csvCell(r.lines), r.n, csvCell(r.last)].join(','));
+  }
+  download(`usage_demo_subjects_${state.line ?? 'all'}_${state.range}d.csv`, rows);
+});
+
 /* 卡内视图切换（图表 ⇄ 表格，救济通道；就地更新保焦点） */
 document.querySelectorAll('[data-viewtoggle]').forEach((btnGroup) => {
   btnGroup.addEventListener('click', (ev) => {
@@ -865,7 +927,11 @@ function renderAll() {
   // pre-layer2 场景：scan 无事件 → 整页盲区；其余线正常（无主体）
   const blind = state.demo === 'pre-layer2' && state.line === 'scan';
   document.querySelectorAll('.data-card').forEach((c) => c.classList.toggle('hidden', blind));
-  $('limit-strip').classList.toggle('hidden', blind); // 显隐单点在 tiles()（按演示场景命中判定）
+  if (blind) {
+    // 盲区分支独占处理触顶条（非盲区由 tiles() 单点控制显隐）
+    $('limit-strip').classList.add('hidden');
+    $('limit-text').textContent = '';
+  }
   const blindStrip = $('blind-strip');
   blindStrip.classList.toggle('hidden', !blind);
   if (blind) return;
@@ -886,10 +952,13 @@ function renderAll() {
   const lineWord = state.line ? ` · ${LINE_NAME[state.line]}` : '';
   $('vol-sub').textContent = `近 ${state.range} 天 · ${bucketWord}${lineWord}`;
   $('err-sub').textContent = `已捕获错误 = ok=false（含 deadline、render 非法输入；不含被 kill/OOM）${lineWord}`;
-  const legendFor = (id, arr, mode) => {
+  const volHasData = volSeries.some((s) => s.points.some((v) => v > 0));
+  const errHasData = errSeries.some((s) => s.points.some((v) => v !== null));
+  const legendFor = (id, arr, mode, hasData) => {
     const box = $(id);
     box.textContent = '';
-    const needHidden = chartMode[mode] !== 'chart' || arr.length < 2; // 单系列不配图例盒（标题已说明）
+    // 空态切片：图例盒隐藏；单系列不配图例盒（标题已说明）
+    const needHidden = !hasData || chartMode[mode] !== 'chart' || arr.length < 2;
     box.classList.toggle('hidden', needHidden);
     if (needHidden) return;
     for (const s of arr) {
@@ -901,8 +970,11 @@ function renderAll() {
       box.appendChild(it);
     }
   };
-  legendFor('vol-legend', volSeries, 'vol');
-  legendFor('err-legend', errSeries, 'err');
+  legendFor('vol-legend', volSeries, 'vol', volHasData);
+  legendFor('err-legend', errSeries, 'err', errHasData);
+  // 视图切换控件在全 null/零流量切片下同步隐藏（点了没差异的控件不该出现）
+  document.querySelector('[data-viewtoggle="vol"]').classList.toggle('hidden', !volHasData);
+  document.querySelector('[data-viewtoggle="err"]').classList.toggle('hidden', !errHasData);
 
   renderSeriesCard('vol-chart', volSeries, {
     title: '请求量', mode: 'vol', percent: false, fmtVal: (v) => fmt(v),

@@ -209,6 +209,9 @@ details.glossary .item { display: flex; gap: 10px; font-size: 13px; align-items:
 details.glossary .dir {
   flex: none; min-width: 22px; padding: 0; text-align: center; font-weight: 700; font-size: 12px;
   border-radius: 5px; border: 1px solid var(--border); line-height: 1.6;
+  /* 中性底色（不用系列蓝/告警黄——偏差方向不是状态等级，也不是某条产品线） */
+  background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+  color: var(--ink-1);
 }
 .subj-kind { margin: 8px 0 4px; }
 .subj-kind .badge { font-size: 12px; }
@@ -224,10 +227,10 @@ details.glossary .decl { margin-top: 10px; color: var(--ink-2); font-size: 12px;
 }
 .btn:hover { background: color-mix(in srgb, var(--ink-1) 5%, transparent); }
 .btn.primary { background: var(--btn-bg); border-color: var(--btn-bg); color: #fff; font-weight: 600; }
-.btn.primary:hover { filter: brightness(1.06); }
+.btn.primary:not(:disabled):hover { filter: brightness(1.06); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
 .btn:disabled:hover { background: var(--surface-1); }
-.btn.primary:disabled:hover { background: var(--btn-bg); }
+.btn.primary:disabled:hover { background: var(--btn-bg); filter: none; }
 
 /* 键盘焦点可见（.seg 用内阴影避免被 overflow:hidden 裁切；白内阴影只给深蓝选中态） */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
