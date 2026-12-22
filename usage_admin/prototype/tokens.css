@@ -200,6 +200,7 @@ table.data td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
 .statusbar.demo-strip .spacer { flex: 1; }
 .statusbar.demo-strip .seg button { padding: 3px 10px; font-size: 12px; }
 .statusbar.demo-strip .dot { background: var(--accent); } /* 中性信息点，不占用告警色 */
+#demo-hint { color: var(--ink-1); font-weight: 600; } /* 操作引导用墨色（R11：裸告警红对比度双模式 <4.5 且违反墨色规范） */
 .statusbar .sicon { display: inline-flex; flex: none; color: var(--ink-1); }
 
 /* ── 口径说明（折叠） ── */

@@ -366,6 +366,8 @@ $('logout-btn').addEventListener('click', () => {
   distCard.lastRows = [];
   subjCard.lastRows = [];
   $('subj-csv-btn').classList.add('hidden');
+  $('demo-hint').textContent = '';
+  $('demo-hint').classList.add('hidden');
 });
 
 /* ═══ 演示场景开关 ═══ */
@@ -373,17 +375,8 @@ $('demo-seg').addEventListener('click', (ev) => {
   const btn = ev.target.closest('button[data-demo]');
   if (!btn || btn.dataset.demo === state.demo) return;
   state.demo = btn.dataset.demo;
-  // 触顶场景只改 qr 数据：当前过滤不含 qr 时给出行内提示（避免「死按钮」观感，不惊扰用户过滤选择）
-  const demoHint = $('demo-hint');
-  if (state.demo === 'limit' && state.line && state.line !== 'qr') {
-    demoHint.textContent = '当前过滤不含二维码捷径——切回「全部」或「二维码捷径」可见触顶态。';
-    demoHint.classList.remove('hidden');
-  } else {
-    demoHint.textContent = '';
-    demoHint.classList.add('hidden');
-  }
   for (const b of $('demo-seg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn));
-  renderAll();
+  renderAll(); // demo-hint 显隐由 renderAll 单点派生（R11：点击监听内直写会与过滤切换/登出失步）
 });
 
 /* ═══ 过滤行（按钮一次性构建，切换只更新 aria-pressed——保持键盘焦点） ═══ */
@@ -677,7 +670,19 @@ function distCard() {
     body.appendChild(empty);
     return;
   }
+  const points0 = slicePoints();
+  const lineTotal0 = points0.reduce((s, p) => s + (p.lines[line]?.total ?? 0), 0);
+  if (lineTotal0 <= 0) {
+    // 零流量切片：键切换器与空态一起隐藏（点了无差异的控件不该出现，R11）
+    seg.classList.add('hidden');
+    exportBtn.classList.add('hidden');
+    distCard.lastRows = [];
+    body.textContent = '';
+    body.appendChild(emptyState('◌', '当前切片无事件', ''));
+    return;
+  }
   seg.classList.remove('hidden');
+  exportBtn.classList.remove('hidden');
   const keys = Object.keys(spec);
   if (!distCard.key || !keys.includes(distCard.key)) distCard.key = keys[0];
   // 键集（含顺序）不变就不重建（就地更新 aria-pressed，保住键盘焦点）
@@ -699,13 +704,7 @@ function distCard() {
   const lineTotal = points.reduce((s, p) => s + (p.lines[line]?.total ?? 0), 0);
   body.textContent = '';
   body.style.position = 'relative';
-  if (lineTotal <= 0) {
-    exportBtn.classList.add('hidden'); // 空态不提供导出（无可导数据）
-    body.appendChild(emptyState('◌', '当前切片无事件', ''));
-    distCard.lastRows = [];
-    return;
-  }
-  exportBtn.classList.remove('hidden');
+  // 零流量空态已由前置守卫处理（lineTotal0 ≤ 0 时本函数早已返回）
   const shares = spec[distCard.key];
   const counts = conserve(lineTotal, shares.map(([, s]) => s));
   const rows = shares
@@ -885,7 +884,7 @@ function tiles(points) {
   const hit = state.demo === 'limit' && lines.includes('qr');
   $('limit-strip').classList.toggle('hidden', !hit);
   if (hit) {
-    $('limit-text').textContent = '二维码捷径线今日写入已触顶（10000 / 10000）：超限请求被拒、不落库，曲线与计数仅含已落库事件。【原型演示态——非真实故障】';
+    $('limit-text').textContent = '二维码捷径线今日埋点写入已触顶（10000 / 10000）：超限埋点事件被拒、不落库（不影响业务渲染），曲线与计数仅含已落库事件。【原型演示态——非真实故障】';
   } else {
     $('limit-text').textContent = '';
   }
@@ -972,6 +971,10 @@ document.querySelectorAll('[data-viewtoggle]').forEach((btnGroup) => {
 /* ═══ 总渲染 ═══ */
 function renderAll() {
   syncLineChips();
+  // demo-hint 单点派生：触顶场景 × 非 qr 过滤时提示（随过滤/场景/登出全路径同步）
+  const showHint = state.demo === 'limit' && state.line && state.line !== 'qr';
+  $('demo-hint').textContent = showHint ? '当前过滤不含二维码捷径——切回「全部」或「二维码捷径」可见触顶态。' : '';
+  $('demo-hint').classList.toggle('hidden', !showHint);
 
   // pre-layer2 场景：scan 无事件 → 整页盲区；其余线正常（无主体）
   const blind = state.demo === 'pre-layer2' && state.line === 'scan';
