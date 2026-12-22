@@ -260,8 +260,13 @@ $('logout-btn').addEventListener('click', () => {
   $('f-pass').value = '';
   loginFails = 0; // 退出清零连续失败计数（跨会话不残留）
   $('who-name').textContent = '—';
-  // 清空上一会话渲染残留（哈希/主体/曲线不留在隐藏 DOM 里）
+  // 清空上一会话渲染残留：容器 + 瓦片/文案/图例全部复位（未登录态不含任何聚合数值）
   for (const id of ['vol-chart', 'err-chart', 'dist-body', 'subj-body']) $(id).textContent = '';
+  for (const id of ['t-total', 't-err', 't-subj', 't-today']) $(id).textContent = '—';
+  for (const id of ['t-total-d', 't-today-d']) $(id).textContent = '';
+  for (const id of ['vol-sub', 'err-sub', 'limit-text', 'vol-legend', 'err-legend']) $(id).textContent = '';
+  $('limit-strip').classList.add('hidden');
+  distCard.lastRows = [];
 });
 
 /* ═══ 演示场景开关 ═══ */
@@ -431,13 +436,24 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
       p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
       svg.appendChild(p);
     }
+    // 孤立单点段（前后皆 null）：裸 M 不渲染像素，须显式圆点标记
+    for (const seg of segs) {
+      if (seg.length === 1) {
+        const [i, v] = seg[0];
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', x(i)); c.setAttribute('cy', y(v));
+        c.setAttribute('r', '5'); c.setAttribute('fill', s.color);
+        c.setAttribute('stroke', 'var(--surface-1)'); c.setAttribute('stroke-width', '2');
+        svg.appendChild(c);
+      }
+    }
     // 端点标记落在最后一个非 null 点
     let lastIdx = -1;
     for (let i = n - 1; i >= 0; i--) if (s.points[i] !== null) { lastIdx = i; break; }
     if (lastIdx >= 0) {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('cx', x(lastIdx)); c.setAttribute('cy', y(s.points[lastIdx]));
-      c.setAttribute('r', '4'); c.setAttribute('fill', s.color);
+      c.setAttribute('r', '5'); c.setAttribute('fill', s.color);
       c.setAttribute('stroke', 'var(--surface-1)'); c.setAttribute('stroke-width', '2');
       svg.appendChild(c);
     }
@@ -494,15 +510,22 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
 function seriesTable(seriesArr, opts) {
   const tb = el('table', 'data');
   const thead = el('thead');
+  thead.style.position = 'sticky';
+  thead.style.top = '0';
+  thead.style.background = 'var(--surface-1)';
   const head = el('tr');
-  head.appendChild(el('th', '', '时间桶'));
+  const th0 = el('th', '', '时间桶');
+  th0.style.fontVariantNumeric = 'tabular-nums';
+  head.appendChild(th0);
   for (const s of seriesArr) head.appendChild(el('th', 'num', s.name));
   thead.appendChild(head);
   tb.appendChild(thead);
   const body = el('tbody');
   for (let i = 0; i < seriesArr[0].points.length; i++) {
     const tr = el('tr');
-    tr.appendChild(el('td', '', seriesArr[0].fulls[i]));
+    const td0 = el('td', '', seriesArr[0].fulls[i]);
+    td0.style.fontVariantNumeric = 'tabular-nums';
+    tr.appendChild(td0);
     for (const s of seriesArr) tr.appendChild(el('td', 'num', s.points[i] === null ? '—' : opts.fmtVal(s.points[i])));
     body.appendChild(tr);
   }
@@ -528,11 +551,11 @@ function distCard() {
   const spec = line ? DIST_SHAPE[line] : null;
   const exportBtn = $('dist-csv-btn');
   if (!spec) {
-    seg.textContent = ''; // 无档位线：清空键切换器
-  }
-  if (!spec) {
+    // 无档位线（全部/print_dock/scan）：清键切换器、藏导出、清导出数据源
+    seg.textContent = '';
     seg.classList.add('hidden');
     exportBtn.classList.add('hidden');
+    distCard.lastRows = [];
     const why = line === 'print_dock'
       ? '浏览器 Origin 通道 beacon 不携带 params（访问/预览/套打/写回均无档位维度）'
       : line === 'scan'
@@ -681,6 +704,8 @@ function subjectsCard() {
     const head0 = el('div', 'subj-kind');
     head0.appendChild(el('span', 'badge', kind));
     section.appendChild(head0);
+    const scroll = el('div', '');
+    scroll.style.overflowX = 'auto';
     const tb = el('table', 'data');
     const thead = el('thead');
     const head = el('tr');
@@ -700,7 +725,8 @@ function subjectsCard() {
       tbody.appendChild(tr);
     }
     tb.appendChild(tbody);
-    section.appendChild(tb);
+    scroll.appendChild(tb);
+    section.appendChild(scroll);
     body.appendChild(section);
   }
 }
@@ -719,7 +745,7 @@ function tiles(points) {
   $('t-total').textContent = fmt(total);
   $('t-total-d').textContent = `近 ${state.range} 天 · ${state.line ? LINE_NAME[state.line] : '全部产品线'}`;
   const rate = total ? ((errs / total) * 100).toFixed(1) : '0.0';
-  $('t-err').textContent = `${rate}%`;
+  $('t-err').textContent = total ? `${rate}%` : '—'; // 零流量切片与曲线/表格的「—」口径一致
   const lineTotals = {};
   for (const ln of Object.keys(SUBJECTS_BASE)) {
     lineTotals[ln] = points.reduce((s, p) => s + (p.lines[ln]?.total ?? 0), 0);
@@ -786,6 +812,8 @@ $('csv-btn').addEventListener('click', () => {
 });
 
 $('dist-csv-btn').addEventListener('click', () => {
+  // 守卫：无线/无档位/无数据时不产出文件（防残留引用导出上一线数据）
+  if (!state.line || !DIST_SHAPE[state.line] || !distCard.lastRows?.length) return;
   // 由数据数组生成（不经 DOM 反解析），值走 RFC 4180 转义
   const rows = ['档位键,档位值,次数'];
   for (const r of distCard.lastRows ?? []) {

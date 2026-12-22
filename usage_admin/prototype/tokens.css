@@ -27,6 +27,8 @@
   --accent: #257de0;
   --accent-weak: #cce3fd;
   --btn-bg: #1b64be;
+  /* 浮层投影：独立令牌（不随墨色反转，暗色下不再是亮灰光晕） */
+  --shadow: rgba(0, 0, 0, 0.14);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,6 +52,7 @@
     --accent: #338ced;
     --accent-weak: #0e3d7e;
     --btn-bg: #1b64be;
+    --shadow: rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -74,6 +77,7 @@
   --accent: #338ced;
   --accent-weak: #0e3d7e;
   --btn-bg: #1b64be;
+  --shadow: rgba(0, 0, 0, 0.45);
 }
 
 * { box-sizing: border-box; }
@@ -139,7 +143,7 @@ body {
 .tile .delta { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
 
 /* ── 图例 ── */
-.legend { display: inline-flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.legend { display: inline-flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
 .legend .item { display: inline-flex; align-items: center; gap: 6px; }
 .legend .key { width: 14px; height: 0; border-top: 3px solid; border-radius: 2px; }
 
@@ -149,7 +153,7 @@ body {
 .chartwrap .tt {
   position: absolute; pointer-events: none; display: none;
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink-1) 14%, transparent);
+  box-shadow: 0 4px 14px var(--shadow);
   padding: 8px 10px; font-size: 12px; min-width: 140px; z-index: 9;
 }
 .chartwrap .tt .t { color: var(--ink-2); margin-bottom: 4px; }
@@ -230,7 +234,7 @@ details.glossary .decl { margin-top: 10px; color: var(--ink-2); font-size: 12px;
 /* ── 登录页 ── */
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
 .login-card {
-  width: 360px; background: var(--surface-1); border: 1px solid var(--border);
+  width: 100%; max-width: 360px; background: var(--surface-1); border: 1px solid var(--border);
   border-radius: 12px; padding: 28px 26px;
 }
 .login-card h1 { font-size: 18px; margin: 0 0 4px; }
