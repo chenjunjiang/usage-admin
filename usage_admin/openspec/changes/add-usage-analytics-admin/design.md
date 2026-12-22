@@ -1,6 +1,6 @@
 # Design
 
-> v2.8（2026-12-21）：历经十轮跨模型独立评审（第十轮「清零确认：0 P0 / 0 P1」；P0 恒 0，P1 11→8→1→1→1→1→0→0→0→0）。处置表见 `docs/reviews/round{1..8}-dispositions-20261221.md`（第十轮清零报告随轮归档）。动机见 proposal.md Why。
+> v2.9（2026-12-22）：十轮跨模型评审清零（第十轮「清零确认：0 P0 / 0 P1」）；v2.9 按项目方拍板将存储改回「复用家族 Neon 实例」（D1 既定备选路径落地，不重开评审）。十轮处置见 `docs/reviews/round{1..9}-dispositions-20261221.md`。动机见 proposal.md Why。
 
 ## Context
 
@@ -22,12 +22,12 @@
 
 ## Decisions
 
-### D1 存储：独立 Neon Postgres 项目（经 Vercel Marketplace），连接用官方 HTTP 驱动
+### D1 存储：复用家族 Neon 实例 + 独立库与专用角色（项目方 2026-12-22 拍板），连接用官方 HTTP 驱动
 
-- **隔离优先（第二轮复核 P1-2）**：新建**独立 Neon 项目**（不与 split_merge 共实例）——共享实例意味着共享 compute、共享额度与爆炸半径：伪造流可批量唤醒 compute 消耗额度，极端情况影响 split_merge；同实例下 `DATABASE_URL` 泄露还会跨库访问。独立项目从根上消除，故为**首选**；「复用家族实例」降级为备选（若采用，必须专用角色 + `REVOKE CONNECT` + ingest 按线日写入上限 + Risks 写明影响范围）。区域 aws-ap-southeast-1（新加坡）。
+- **决策记录（v2.9，项目方拍板）**：不新建 Neon 项目，**复用 split_merge 既用实例**（aws-ap-southeast-1，M0 探针时创建，连接信息 `feishu_split_merge/secrets/storage.env`）内新建 usage_admin 独立 database。理由：Neon Free 计量层级为**账号级**（PRD M0-10：100 CU-hr/月、1 GB、10 项目/账号）——「独立项目消除额度传染」在 Free 档不成立（OQ ⑥ 据此关闭），独立项目只剩多占一个名额；复用零新增账号面。**强制隔离四件（缺一不可）**：① 独立 database；② 专用角色仅授本库并 `REVOKE` 对 split_merge 库 CONNECT（`DATABASE_URL` 泄露不得跨库，第七轮 P1-2③）；③ ingest 按线日写入上限；④ Risks 如实声明共享 compute 池传染范围。区域 aws-ap-southeast-1（新加坡）。
 - **选型理由**：单行 INSERT 原生（并发正确性零成本）；聚合=SQL GROUP BY（后台视图零自造聚合层）；split_merge 计量字段天然是数值列。
 - **对 Blob 的否决（证据链按原文校准）**：Vercel Blob 官方对「多进程并发更新同一 blob」给出 ETag 条件写机制（`put + ifMatch`，冲突抛 `BlobPreconditionFailedError`）——原文为建议用法；SDK 参数表（2026-12-21 抓取节选）未见原子 append 语义（**节选批注，以官方完整文档复核为准**）。根本否决理由：**聚合成本**——Blob 无 SQL，任何视图都要全量列举+读取+代码聚合；「每事件一个对象」虽无并发冲突，列举与聚合成本更高，一并否决。
-- **退出条件**：Marketplace 独立安装受阻 → 评估复用家族 Neon 实例（附上述强制隔离措施）→ 再受阻 → Upstash Redis（接受需自写聚合层的成本）。
+- **退出条件**：共享池实际冲突（split_merge 上线后计算时长吃紧）→ 迁独立 Neon 项目（schema/代码零改动，仅换连接串）→ 再受阻 → Upstash Redis（接受需自写聚合层的成本）。
 - **隔离前提待核（第三轮 P2-6）**：「独立项目消除传染」以 Marketplace Neon 的额度/项目数按**项目**计量为前提；若按组织计量则传染仍在——实施 1.2 前核实（OQ ⑥），组织级则 Risks 如实降级。独立 Neon 不消除 **Vercel 团队函数额度**的共享（伪造流仍消耗团队函数调用配额，Risks 已单列）。
 - **连接策略**：`@neondatabase/serverless` HTTP 驱动（每次查询走 HTTP，无 TCP 连接池管理）。
 - **写入上限（第三轮 P2-5，第四轮 P3-4 细化）**：ingest 按线每日写入上限（prod 初始 10000/线/日、test 初始 500/线/日，env 键 `INGEST_DAILY_LIMIT_PROD/TEST_*`，实施期按真实流量调），超限 429；`counters` 按 **env × 线 × 日**（Asia/Shanghai 切日）同事务 upsert 递增（**单条 CTE**：`WITH bump AS (INSERT … ON CONFLICT DO UPDATE SET n=n+1 RETURNING n) …`——HTTP 驱动仅支持非交互式事务，递增/判限/插入一条语句完成，第五轮 P3-6）——test 流量不占 prod 上限；重复 `event_id` 与超限请求同样递增（如实）。上限语义=**收敛存储与 INSERT**；超限请求仍会访问库并唤醒 Neon（独立项目下可接受，如实声明，不夸大为「不查库」）；触顶标记由后台读取 counters 呈现「当日触顶截断」。
@@ -81,7 +81,7 @@ Vite + React SPA + `/api`（`@vercel/node`）同项目单部署（与 print_dock
 - [函数超时/OOM 类错误部分不可观测] → 临近超时由看门狗覆盖（`err_kind=deadline`，含定时器取消防调用拖长）；**deadline 后越晚完成的渲染补发越可能被取消（未自愈即保留 deadline 记录，偏差=错误略多记）**——补发共享函数超时，如实标注；入口即 OOM/被 kill 仍不可观测，口径=「已捕获错误率含 deadline、不含被 kill/OOM」
 - [捷径包 token/pepper 可被逆向] → 运营口径下接受；边界（假名化非匿名）已如实标注并照抄进对外文案，合规文案两段式避免不实陈述
 - [admin 单账号密码] → 数据仅为聚合与假名（无 PII）；落库锁定+全局冷却（30 分钟+应急解锁）防爆破；密码高熵下限让冷却降为兜底；全局冷却被滥用锁死管理员的残余风险记录在案
-- [Hobby 单团队连带暂停] → 本服务流量极小；独立 Neon 消除数据库额度传染（以项目级计量为前提，OQ ⑥ 核实），函数额度共享由家族硬限额+告警+熔断覆盖
+- [Hobby 单团队连带暂停 / Neon 共享池传染（项目方知情拍板复用）] → 本服务流量极小且写入有日上限；数据库 compute 池与 split_merge 共享（Free 100 CU-hr/月，账号级）——伪造流唤醒 compute 的消耗由日写入上限收敛，split_merge 上线后月度对账纳入「Neon CU-hr 余量」观察项；函数额度共享由家族硬限额+告警+熔断覆盖
 - [env 变更需重新部署才生效] → 回滚与演练任务写明，4.3 演练前置于扩线并实证生效时延（不依赖转述）
 - [`/api/track` 可能被广告拦截] → print_dock beacon 少记为已知偏差，已进口径清单
 
@@ -93,4 +93,4 @@ Vite + React SPA + `/api`（`@vercel/node`）同项目单部署（与 print_dock
 
 ## Open Questions / 已知未验证（不阻塞方案，实施期核实）
 
-① 平台转存后渲染 URL 是否留存于用户表格；② tmp_url 生命周期与签名内容（现有证据：compress handler 注释「tmp_url 字节固定」）；③ 平台拉取是否重试/发 HEAD；④ tenantKey 熵与格式（核实前对外文案不写「不可反推」）；⑤ 字段捷径外联：SDK 实测含 `addDomainList` 与白名单包装（六-13 修正版）；**未调 addDomainList 时 fetch 全放行还是全拦截、生产 `context.fetch` 是否经白名单包装、现有识别注册代码是否已有声明**——7.2 前实测；⑥ **独立 Neon 经 Marketplace 安装后的额度/项目数计量层级（项目/组织/安装）**——1.2 前核实，组织级则 D1 隔离声明如实降级；⑦ `waitUntil` 在 `(req,res)` 风格 `@vercel/node` handler 的生效性与 Fluid 计费面（D6 实施首验，退化路径已备）；**`lib/render` 是否把上游 AbortError 包装成 `RenderError`**（包装则 `upstream_timeout` 映射如实调整）；maxDuration 是否含冷启动初始化时间（决定 −8s 余量）；⑧ 三个渲染项目 Fluid 是否已开启（显式导出 maxDuration 后此风险收窄）；⑨ Hobby 用量页的项目级粒度（D7 对账降级路径已备）；⑩ `@vercel/node` 请求体缓冲时机（2KB 前置检查的实际作用面）；⑪ Vercel request 类日志条目与 wm/cmp 线日志是否同样不含查询串（合规文案已按保守表述）；⑫ `x-forwarded-for` 作为锁定依据的可信度（Vercel 平台注入头，实施时核实）；⑬ Neon 分支是否支持 schema-only/空分支派生（1.2 测试分支选型）。
+① 平台转存后渲染 URL 是否留存于用户表格；② tmp_url 生命周期与签名内容（现有证据：compress handler 注释「tmp_url 字节固定」）；③ 平台拉取是否重试/发 HEAD；④ tenantKey 熵与格式（核实前对外文案不写「不可反推」）；⑤ 字段捷径外联：SDK 实测含 `addDomainList` 与白名单包装（六-13 修正版）；**未调 addDomainList 时 fetch 全放行还是全拦截、生产 `context.fetch` 是否经白名单包装、现有识别注册代码是否已有声明**——7.2 前实测；⑥（已关闭 2026-12-22）Neon Free 计量层级=**账号级**（PRD M0-10：100 CU-hr/月、1 GB、10 项目/账号）——复用路径按 D1 四件隔离落地；⑦ `waitUntil` 在 `(req,res)` 风格 `@vercel/node` handler 的生效性与 Fluid 计费面（D6 实施首验，退化路径已备）；**`lib/render` 是否把上游 AbortError 包装成 `RenderError`**（包装则 `upstream_timeout` 映射如实调整）；maxDuration 是否含冷启动初始化时间（决定 −8s 余量）；⑧ 三个渲染项目 Fluid 是否已开启（显式导出 maxDuration 后此风险收窄）；⑨ Hobby 用量页的项目级粒度（D7 对账降级路径已备）；⑩ `@vercel/node` 请求体缓冲时机（2KB 前置检查的实际作用面）；⑪ Vercel request 类日志条目与 wm/cmp 线日志是否同样不含查询串（合规文案已按保守表述）；⑫ `x-forwarded-for` 作为锁定依据的可信度（Vercel 平台注入头，实施时核实）；⑬ Neon 分支是否支持 schema-only/空分支派生（1.2 测试分支选型）。

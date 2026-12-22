@@ -21,11 +21,11 @@ snapdiff 全家共用的使用量埋点管道 + 管理后台：为已上架产�
 
 ## §5 关键约定
 
-- **隐私红线**：事件不落内容原文（qr 的 `data`、wm 的源图签名 `tmp_url` 一律不存），只记参数形状/档位 + 内容 SHA-256 前缀 + 时间戳 + product_line + 成败 + 租户哈希；口径与已上架 listing 必填的隐私协议/合规自检清单一致
+- **隐私红线**：事件不落内容原文（qr 的 `data`、wm 的源图签名 `tmp_url` 一律不存），只记参数形状/档位 + 时间戳 + product_line + 成败 + 受控枚举错误类别 + 主体假名哈希（无内容哈希字段，design D4 v2.9）；口径与已上架 listing 必填的隐私协议/合规自检清单一致
 - **两层落地**：第一层零审核（渲染服务插桩 + print_dock beacon + ingest + 存储 + admin，Vercel 部署即生效）；第二层随下一轮捷径提审（渲染 URL 带 `tk=hash(tenantKey)`、识别捷径匿名 beacon）——提审动作需项目方授权，不自动执行
 - **多产品线共用**：事件 schema 含 `product_line`（qr/wm/cmp/print_dock/split_merge 预留）；split_merge 的 usage_metered 口径（读写行数/CPU 时间等）保留在其 PRD，本仓库只预留字段形状，不碰其实现
 - **已知偏差（验收口径）**：渲染 URL 24h immutable 边缘缓存吞掉同参数重复渲染 → 计数偏保守（趋势/有无使用有效，精确计数低估）；识别捷径第一层不可见；Vercel Hobby 平台 metrics/runtime 日志仅 30 分钟窗口（自建管道的动机）
-- **部署与可达性**：Vercel GUMU Hobby 团队新项目；域名 `admin.snapdiff.app`，绑定后照抄项目专属 CNAME（统一 `8b5fe152724480f1.vercel-dns-017.com`），发链接前断代理直连验证；Hobby 无部署保护，admin 必须自建鉴权，公开公网不得裸奔
+- **部署与可达性**：Vercel GUMU Hobby 团队新项目；**存储复用家族 Neon 实例（usage_admin 独立库+专用角色，项目方 2026-12-22 拍板；Neon Free 计量为账号级 100 CU-hr/月，共享池已入 Risks）**；域名 `admin.snapdiff.app`，绑定后照抄项目专属 CNAME（统一 `8b5fe152724480f1.vercel-dns-017.com`），发链接前断代理直连验证；Hobby 无部署保护，admin 必须自建鉴权，公开公网不得裸奔
 - **中文约定**：注释/commit/文档规范中文；测试零跳过零 Mock（原则 6/7）
 - **新界面**：admin 站点实现前先出可交互 HTML 原型确认（原则 10，B端视觉基线）
 

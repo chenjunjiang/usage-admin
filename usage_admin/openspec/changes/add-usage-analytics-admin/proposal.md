@@ -1,6 +1,6 @@
 # Proposal
 
-> v2.8（2026-12-21）：历经九轮跨模型独立评审（P0 恒 0；P1 11→8→1→1→1→1→0→0→0），处置表见 `docs/reviews/round{1..8}-dispositions-20261221.md`（第九轮随轮归档）。
+> v2.9（2026-12-22）：十轮跨模型评审清零（「清零确认：0 P0 / 0 P1」）+ 项目方拍板存储复用家族 Neon 实例（2026-12-22）。十轮处置表见 `docs/reviews/round{1..9}-dispositions-20261221.md`。
 
 ## Why
 
@@ -30,7 +30,7 @@
 
 ## Impact
 
-- **新系统**：usage_admin（Vercel GUMU Hobby 团队新项目，函数区域 sin1；存储为**独立** Neon Postgres 项目（区域 aws-ap-southeast-1，与家族既有实例隔离，防伪造流与故障传染 split_merge），HTTP 驱动无长连接）
+- **新系统**：usage_admin（Vercel GUMU Hobby 团队新项目，函数区域 sin1；存储**复用家族 Neon 实例**（aws-ap-southeast-1）内 usage_admin 独立库 + 专用角色隔离——项目方 2026-12-22 拍板；HTTP 驱动无长连接）
 - **qr-render-api / wm-render-api / compress-render-api**：各新增 1 个 telemetry 模块（含看门狗、`tk` 透传、幂等键、params 归一化）+ handler 数行（`waitUntil` 响应后上报，失败不影响出图；env 开关一键停报）
 - **feishu_print_dock**：前端 beacon 模块 + 组件内行级接线（无后端改动）
 - **四个捷径仓库**（feishu_qr_shortcut / feishu_qr_scan_shortcut / feishu_img_watermark_shortcut / feishu_img_compress_shortcut）：第二层 URL 参数/beacon 小改，随下一轮「编辑已有 listing」通道提审
