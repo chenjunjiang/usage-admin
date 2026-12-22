@@ -48,13 +48,17 @@ async function raise(res: Response): Promise<never> {
 }
 
 export async function fetchStats(days: number, bucket: Bucket, line: string): Promise<StatsResponse> {
-  const res = await fetch(`/api/admin/stats?days=${days}&bucket=${bucket}&line=${encodeURIComponent(line)}`);
+  // 30s 超时：链路抖动/函数挂起时不得卡死 loading 态（真机验收抓出的「登录中…」永久卡死同源）
+  const res = await fetch(`/api/admin/stats?days=${days}&bucket=${bucket}&line=${encodeURIComponent(line)}`, {
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!res.ok) await raise(res);
   return (await res.json()) as StatsResponse;
 }
 
 export async function login(username: string, password: string): Promise<void> {
   const res = await fetch('/api/admin/login', {
+    signal: AbortSignal.timeout(30_000),
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
@@ -63,6 +67,6 @@ export async function login(username: string, password: string): Promise<void> {
 }
 
 export async function logout(): Promise<void> {
-  const res = await fetch('/api/admin/logout', { method: 'POST' });
+  const res = await fetch('/api/admin/logout', { method: 'POST', signal: AbortSignal.timeout(30_000) });
   if (!res.ok) await raise(res);
 }
