@@ -1,0 +1,91 @@
+// admin 登录端点 /api/admin/login（design D5，tasks 3.2）
+// 固定管理员用户名 + 高熵密码（启动校验 ≥20 位）→ __Host- Cookie（HttpOnly+Secure+SameSite=Strict+7 天）
+// 失败锁定落库（lib/login-guard）；状态变更接口校验 Origin（同源白名单）
+// 工厂模式：集成测试以 createLoginHandler(测试库连接) 注入真实 Neon 测试分支（与 stats/cleanup 同构）
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { timingSafeStringEqual, firstOf } from '../../lib/util';
+import { signSession, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '../../lib/session';
+import { ipHashOf, checkLoginAllowed, recordLoginFailure } from '../../lib/login-guard';
+import { getProdSql, type Sql } from '../../lib/db';
+
+const PROD_ORIGIN = 'https://admin.snapdiff.app';
+
+/** 启动校验：密码 ≥20 位（不合规拒绝服务并只记录变量名，不记录值） */
+function credentialsReady(): { ok: boolean; problem?: string } {
+  const user = process.env.USAGE_ADMIN_USER ?? '';
+  const pass = process.env.USAGE_ADMIN_PASSWORD ?? '';
+  if (!user || !pass) return { ok: false, problem: 'missing_env:USAGE_ADMIN_USER/USAGE_ADMIN_PASSWORD' };
+  if (pass.length < 20) return { ok: false, problem: 'weak_password:USAGE_ADMIN_PASSWORD(<20)' };
+  return { ok: true };
+}
+
+/** 状态变更接口 Origin 校验：生产同源；本地开发经 ALLOW_LOCALHOST_ORIGIN 放行 localhost */
+function originAllowed(req: VercelRequest): boolean {
+  const origin = firstOf(req.headers.origin);
+  if (origin === undefined) return true; // 同源表单提交可能不带 Origin（curl/同源表单）
+  if (origin === PROD_ORIGIN) return true;
+  if (process.env.ALLOW_LOCALHOST_ORIGIN === '1' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  return false;
+}
+
+function fail(res: VercelResponse, status: number, code: string): VercelResponse {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(status).json({ error: code });
+}
+
+export function createLoginHandler(sql: Sql) {
+  return async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+    if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed');
+    if (!originAllowed(req)) return fail(res, 403, 'origin_forbidden');
+    const cred = credentialsReady();
+    if (!cred.ok) {
+      console.error(`login_unavailable:${cred.problem}`); // 只含变量名，不含值
+      return fail(res, 503, 'login_unavailable');
+    }
+
+    const body = (req.body ?? {}) as { username?: unknown; password?: unknown };
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!username || !password) return fail(res, 400, 'missing_credentials');
+
+    const ipHash = ipHashOf(firstOf(req.headers['x-forwarded-for']));
+    let lock: Awaited<ReturnType<typeof checkLoginAllowed>>;
+    try {
+      lock = await checkLoginAllowed(sql, ipHash, username);
+    } catch {
+      return fail(res, 503, 'store_unavailable');
+    }
+    if (!lock.allowed) {
+      if (lock.retryAfterSec) res.setHeader('Retry-After', String(lock.retryAfterSec));
+      return fail(res, 423, 'locked');
+    }
+
+    const expectedUser = process.env.USAGE_ADMIN_USER ?? '';
+    const expectedPass = process.env.USAGE_ADMIN_PASSWORD ?? '';
+    const userOk = timingSafeStringEqual(username, expectedUser);
+    const passOk = timingSafeStringEqual(password, expectedPass);
+
+    if (!(userOk && passOk)) {
+      try {
+        await recordLoginFailure(sql, ipHash, username); // 失败锁定为尽力而为，落库失败不阻断响应
+      } catch {
+        // 密码高熵是主防线
+      }
+      // 统一文案：不透露用户名与密码哪个错
+      return fail(res, 401, 'invalid_credentials');
+    }
+
+    const token = signSession(process.env.SESSION_SECRET ?? '', { u: username, exp: Date.now() + SESSION_TTL_MS });
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+    );
+    return res.status(200).json({ ok: true });
+  };
+}
+
+/** 惰性绑定生产库（模块加载期不读连接串） */
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+  return createLoginHandler(getProdSql())(req, res);
+}

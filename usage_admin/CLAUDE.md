@@ -12,7 +12,7 @@ snapdiff 全家共用的使用量埋点管道 + 管理后台：为已上架产�
 ```bash
 cd usage_admin
 npm install                # 装依赖
-npm test                   # vitest 全量（单元 + 集成连真实 Neon 测试分支，77 例零跳过）
+npm test                   # vitest 全量（单元 + 集成连真实 Neon 测试分支，85 例零跳过）
 npm run test:contract      # 契约套件：权威 schema-constants 快照 + 兄弟仓拷贝校验和（须在家族 monorepo 检出下跑）
 npm run typecheck          # tsc --noEmit
 npm run provision:db -- <storage.env 路径>   # 复用家族 Neon：建 usage_admin(/_test) 库 + 专用角色 + 全实例 REVOKE PUBLIC CONNECT，写 .env.local（值绝不打印）
@@ -25,6 +25,7 @@ npm run init:testdb        # 测试库 schema + contract_marker 契约标记表�
 
 - `api/track.ts` — ingest 端点：双通道判定（`lib/channel.ts`：有 Authorization 即令牌通道/令牌即线身份）→ 封闭 schema 校验（`lib/ingest.ts`）→ 单 CTE 落库（`lib/store.ts`：递增/判限/插入一条语句，deadline 自愈 DO UPDATE 谓词与 spec 逐字一致）
 - `api/admin/stats.ts` — 聚合查询（会话守门 `lib/session.ts` HMAC cookie；工厂模式可注入测试库连接）
+- `api/admin/login.ts` + `api/admin/logout.ts` — 登录会话（tasks 3.2）：`__Host-` Cookie（HttpOnly+Secure+SameSite=Strict+7 天）；`lib/login-guard.ts` 失败锁定落库（IP 哈希×账号 5 次/10 分钟 + 全局 20 次/小时→冷却 30 分钟；应急解锁=清理窗口内失败行）；启动校验密码 ≥20 位；Origin 同源白名单（localhost 需 `ALLOW_LOCALHOST_ORIGIN=1`）
 - `api/cron/cleanup.ts` — 保留期清理（CRON_SECRET Bearer 常量时间比对；92 天/24h 上海日对齐）
 - `lib/` — db（Neon HTTP 驱动，连接串仅存 env）/ channel / ingest / store / session / config（按线日上限）/ schema-constants（**权威 JSON** + TS 包装，兄弟仓字节一致全量拷贝）
 - `schema.sql` — events / counters / login_failures；测试库 contract_marker **不**在此文件（scripts/init-test-db.mjs 专管）
@@ -49,7 +50,7 @@ npm run init:testdb        # 测试库 schema + contract_marker 契约标记表�
 
 ## §7 质量检查
 
-- `npm test` 全量 77 例（单元 52 + 集成 25）零跳过零 Mock；集成连真实 Neon 测试分支（`contract_marker` 肯定式守卫），测试前后 `cleanTestDb` 清残留（原则 7）
+- `npm test` 全量 85 例（单元 52 + 集成 33）零跳过零 Mock；集成连真实 Neon 测试分支（`contract_marker` 肯定式守卫），测试前后 `cleanTestDb` 清残留（原则 7）
 - 隐私哨兵测试：`data`/`src`/`text` 哨兵断言库内全字段与错误响应均无该串；`information_schema` 断言 events 表结构封闭、无任何请求头类列
 - deadline 自愈三场景点名测试：重试不自翻 / 跨线不改写 / 跨环境不改写（+ 自愈正例）
 - 集成文件间串行（`fileParallelism: false`——共享有状态测试分支，防清库互踩）
