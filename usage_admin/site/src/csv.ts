@@ -66,6 +66,8 @@ export function download(name: string, rows: string[]): void {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
+  document.body.appendChild(a); // 新版 Chromium 对 detached anchor + blob URL 不触发下载（真机验收抓出）
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
