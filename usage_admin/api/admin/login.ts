@@ -54,7 +54,7 @@ export function createLoginHandler(sql: Sql) {
 
     // 锁定维度 = IP 假名 × 固定管理员账号（spec：绝不以客户端输入计数/落库——P0-5）
     const account = process.env.USAGE_ADMIN_USER ?? '';
-    const ipHash = ipHashOf(firstOf(req.headers['x-forwarded-for']));
+    const ipHash = ipHashOf(req.headers['x-forwarded-for']); // 直传（多值头合并语义在 ipHashOf 内——复核新 P2-1）
     let lock: Awaited<ReturnType<typeof checkLoginAllowed>>;
     try {
       lock = await checkLoginAllowed(sql, ipHash, account);

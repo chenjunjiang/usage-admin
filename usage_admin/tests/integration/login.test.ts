@@ -222,8 +222,6 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
     const halfBody = await callLoginWithEnv({ body: { username: ADMIN_USER } });
     expect(halfBody.statusCode).toBe(400);
   });
-});
-
   it('启动校验扩展（评审 P0-6）：SESSION_SECRET 缺失或短于 32 位 → 503 login_unavailable', async () => {
     const missing = await callLoginWithEnv({ body: goodBody, env: { SESSION_SECRET: undefined } });
     expect(missing.statusCode).toBe(503);
@@ -246,6 +244,7 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
     });
     expect(longPass.statusCode).toBe(400);
   });
+});
 
 describe('登出 /api/admin/logout', () => {
   it('Origin 校验（评审 P1-1）：陌生源 403；生产同源放行', async () => {

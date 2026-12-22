@@ -79,10 +79,8 @@ export async function queryCurves(sql: Sql, days: number, bucket: 'hour' | 'day'
   const lineParam = bucket === 'hour' ? '$1' : '$2';
   const lineCond = line !== null ? ` AND product_line = ${lineParam}` : '';
   const params: unknown[] = bucket === 'hour' ? (line !== null ? [line] : []) : line !== null ? [days, line] : [days];
-  const startExpr =
-    bucket === 'hour'
-      ? "((date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') - INTERVAL '23 hours') AT TIME ZONE 'Asia/Shanghai')"
-      : "(((now() AT TIME ZONE 'Asia/Shanghai')::date - ($1::int - 1)) AT TIME ZONE 'Asia/Shanghai')";
+  // 日界零点统一走 windowStartExpr（清零复核新 P0-1：内联 AT TIME ZONE 版本在该 PG 产出上海 08:00 日界，静默丢首日 16h）
+  const startExpr = windowStartExpr(bucket, '$1');
   const rows = (await sql.query(
     `SELECT ${bucketExpr} AS bucket, count(*)::int AS total, count(*) FILTER (WHERE ok = false)::int AS errors
      FROM events WHERE env = 'prod' AND ts >= ${startExpr}${lineCond}

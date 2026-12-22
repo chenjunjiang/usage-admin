@@ -208,6 +208,88 @@ describe('ingest /api/track 集成（真实 Neon 测试分支）', () => {
     }
   });
 
+  it('HTTP 幂等重放（评审 P0-3）：同一 event_id 二次 POST → 200（不再误报 429）', async () => {
+    await withEnv(TOKENS, async () => {
+      const eid = randomHex16();
+      const mk = () => {
+        const res = fakeRes();
+        return trackHandler(
+          fakeReq({
+            headers: { authorization: 'Bearer local-qr-test-token' },
+            body: JSON.stringify({ event_id: eid, product_line: 'qr', action: 'render', ok: true, params: { type: 'qr' } }),
+          }) as never,
+          res as never,
+        ).then(() => res);
+      };
+      const first = await mk();
+      const second = await mk();
+      expect(first.statusCode).toBe(200);
+      expect(second.statusCode).toBe(200); // 幂等重试=200，不误报 429 daily_limit_reached
+      const rows = (await sql.query('SELECT count(*)::int AS n FROM events WHERE event_id = $1', [eid])) as Array<{ n: number }>;
+      expect(rows[0]?.n).toBe(1); // 库内仍一行
+    });
+  });
+
+  it('prod 令牌 HTTP 端到端（评审 P0-4）：prod 令牌 → env=prod 桶（同库分桶，注入测试库执行）', async () => {
+    await withEnv({ ...TOKENS, INGEST_TOKEN_QR: 'local-qr-prod-token' }, async () => {
+      const eid = randomHex16();
+      const res = fakeRes();
+      await trackHandler(
+        fakeReq({
+          headers: { authorization: 'Bearer local-qr-prod-token', origin: 'https://evil.example' }, // 令牌通道忽略 Origin
+          body: JSON.stringify({ event_id: eid, product_line: 'qr', action: 'render', ok: true, params: { type: 'qr', size: '300', ec: 'H' } }),
+        }) as never,
+        res as never,
+      );
+      expect(res.statusCode).toBe(200);
+      const row = await oneRow(eid);
+      expect(row?.env).toBe('prod'); // env 由令牌派生（同库 events.env 分桶）
+      // 桶隔离：test 计数不受 prod 写入影响（counters 按 env×线×日）
+      expect(await todayCounter('prod', 'qr')).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it('损坏 JSON（评审 P1-4）：字符串体解析失败 → 400 invalid_json（不再 500）', async () => {
+    await withEnv(TOKENS, async () => {
+      const res = fakeRes();
+      await trackHandler(
+        fakeReq({ headers: { authorization: 'Bearer local-qr-test-token' }, body: '{oops' }) as never,
+        res as never,
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.jsonBody).toEqual({ error: 'invalid_json' });
+    });
+  });
+
+  it('浏览器通道 subject_hash: null（复核 P1-3）：出现即拒（含 null 形态）', async () => {
+    await withEnv({ ALLOW_LOCALHOST_ORIGIN: '1' }, async () => {
+      const res = fakeRes();
+      await trackHandler(
+        fakeReq({
+          headers: { origin: 'http://localhost:5173' },
+          body: JSON.stringify({ event_id: randomHex16(), product_line: 'print_dock', action: 'visit', ok: true, subject_hash: null }),
+        }) as never,
+        res as never,
+      );
+      expect(res.statusCode).toBe(400);
+      expect(res.jsonBody).toEqual({ error: 'subject_forbidden' });
+    });
+  });
+
+  it('content-length 超限（评审 P1-4）：预检查 → 413（解析前置）', async () => {
+    await withEnv(TOKENS, async () => {
+      const res = fakeRes();
+      await trackHandler(
+        fakeReq({
+          headers: { authorization: 'Bearer local-qr-test-token', 'content-length': '9999' },
+          body: JSON.stringify({ event_id: randomHex16(), product_line: 'qr', action: 'render', ok: true }),
+        }) as never,
+        res as never,
+      );
+      expect(res.statusCode).toBe(413);
+    });
+  });
+
   it('scan 线非空 subject_hash → 400 subject_forbidden，不落库', async () => {
     await withEnv(TOKENS, async () => {
       const eid = randomHex16();

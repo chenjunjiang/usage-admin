@@ -71,7 +71,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   const current = ready ? perLine : null;
 
   /* 桶轴与各线补零切片（真实 API 只返回有事件的桶；零流量桶必须补 0） */
-  const axis = useMemo(() => (range === 1 ? expectedHourBuckets() : expectedDayBuckets(range)), [range, nonce]);
+  const axis = useMemo(() => (range === 1 ? expectedHourBuckets() : expectedDayBuckets(range)), [range, nonce, fetchedKey]); // 随拉取批次刷新（复核新 P2-2）
   const seriesByLine = useMemo(() => {
     const out: Record<string, ReturnType<typeof fillCurves>> = {};
     for (const l of shown) {
@@ -160,7 +160,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const granular: Record<string, ReturnType<typeof fillCurves>> = {};
     for (const l of shown) granular[l] = ptsOfLine(l);
     const suffix = weekly ? 'w' : 'd';
-    download(`usage_${line ?? 'all'}_${range}${suffix}.csv`, buildCurvesCsv(shown, granular));
+    download(`usage_${line ?? 'all'}_${range}${granularity === 'week' ? '_week' : ''}${suffix === 'w' ? 'd' : ''}.csv`, buildCurvesCsv(shown, granular));
   };
   const exportDist = () => {
     if (!sel) return;

@@ -104,6 +104,17 @@ describe('封闭 schema 校验（ingest）', () => {
     if (r.ok) expect(r.event.params).toEqual({ type: 'qr', ec: 'Q' });
   });
 
+  it('params 键 toString/constructor（评审 P1-5）：原型链键名按越界剥离，不穿透白名单', () => {
+    const r = validateEvent(
+      { event_id: 'a1b2c3d4e5f60718', product_line: 'qr', action: 'render', ok: true, params: { type: 'qr', toString: 'x', constructor: 'y' } },
+      { kind: 'token', line: 'qr', env: 'prod' },
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.event.params).toEqual({ type: 'qr' }); // 原型链键名剥离，仅白名单键入库
+    }
+  });
+
   it('wm params：text/src 哨兵键剥离，白名单键保留（输出不含哨兵）', () => {
     const r = validateEvent(
       {

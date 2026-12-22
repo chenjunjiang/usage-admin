@@ -81,7 +81,8 @@ export function validateEvent(raw: unknown, channel: Channel): IngestResult {
       return reject(400, 'invalid_params');
     } else {
       for (const [k, v] of Object.entries(rawParams as Record<string, unknown>)) {
-        const rule = spec.params[k];
+        // Object.hasOwn：k 来自客户端，in/index 访问可沿原型链命中 toString/constructor（评审 P1-5）
+        const rule = Object.hasOwn(spec.params, k) ? spec.params[k] : undefined;
         if (rule && validateParamValue(rule, v)) params[k] = v as string;
       }
     }

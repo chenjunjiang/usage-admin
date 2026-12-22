@@ -47,8 +47,8 @@ export function resolveChannel(
         const candidates =
           env === 'prod' ? parseTokenList(process.env[tokenEnvKey(line, env)]) : [process.env[tokenEnvKey(line, env)]?.trim() ?? ''];
         for (const candidate of candidates) {
-          if (candidate !== '' && timingSafeStringEqual(presented, candidate)) {
-            hit = { kind: 'token', line, env };
+          if (candidate !== '' && !hit && timingSafeStringEqual(presented, candidate)) {
+            hit = { kind: 'token', line, env }; // 首命中优先（重复令牌时 prod 不被 test 覆盖——复核新 P2-3）
           }
         }
       }

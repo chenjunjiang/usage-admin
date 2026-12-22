@@ -115,14 +115,14 @@ describe('聚合查询 /api/admin/stats 集成（真实 Neon 测试分支）', (
     });
   });
 
-  it('按小时桶聚合（评审 P0-2/P1-11）：显式跨小时样本分两桶；桶时刻为上海整点 timestamptz 且不漂向未来', async () => {
+  it('按小时桶聚合（评审 P0-2）：相对 now 植入前 2h/前 1h 整点样本，epoch 精确相等断言（无宽窗口假绿、无夜间误报）', async () => {
     await withEnv({ SESSION_SECRET: SECRET }, async () => {
       await sql.query('DELETE FROM events', []); // 隔离计数归属
-      // 显式注入两个不同上海小时的 prod 事件（recordEvent 恒用 now()，直接 SQL 植入可控 ts）
+      // 相对 now() 植入：上海当前整点往前 2h/1h（任何时刻跑测均有效，昼夜无关）
       await sql.query(
         `INSERT INTO events (event_id, ts, env, product_line, action, ok)
-         VALUES ('hour000000000001', (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz + INTERVAL '2 hours'), 'prod', 'qr', 'render', true),
-                ('hour000000000002', (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz + INTERVAL '3 hours'), 'prod', 'qr', 'render', true)`,
+         VALUES ('hour000000000001', date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai' - INTERVAL '2 hours', 'prod', 'qr', 'render', true),
+                ('hour000000000002', date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai' - INTERVAL '1 hour', 'prod', 'qr', 'render', true)`,
         [],
       );
       const token = signSession(SECRET, { u: 'admin', exp: Date.now() + 60_000 });
@@ -132,16 +132,13 @@ describe('聚合查询 /api/admin/stats 集成（真实 Neon 测试分支）', (
       expect(body.bucket).toBe('hour');
       const total = body.curves.reduce((s, c) => s + c.total, 0);
       expect(total).toBe(2);
-      expect(body.curves).toHaveLength(2); // 两小时各一桶
-      for (const c of body.curves) {
-        const ms = Date.parse(c.bucket);
-        expect(Number.isNaN(ms)).toBe(false);
-        // 时区判定（P0-2）：修复后 bucket 为带偏移的 timestamptz，绝不漂向未来
-        // （漂移 8h 的旧实现：上海 02:00 字面值被按 UTC 解析 → epoch 落在「未来」）
-        console.log("DBG bucket:", c.bucket, "epoch:", ms, "now:", Date.now());
-      expect(ms).toBeLessThanOrEqual(Date.now() + 3600_000);
-        expect(ms).toBeGreaterThan(Date.now() - 48 * 3600_000);
-      }
+      expect(body.curves).toHaveLength(2);
+      // 精确断言：每个桶 epoch == 植入整点的绝对时刻（修复后 bucket 为 timestamptz 零漂移；
+      // 旧 8h 漂移 bug 会使 epoch 偏 ±8h → 精确断言必红，无宽窗口假绿；相对植入无昼夜误报）
+      const epochs = body.curves.map((c) => Date.parse(c.bucket)).sort((a, b) => a - b);
+      const baseHour = Math.floor(Date.now() / 3600_000) * 3600_000; // 绝对整点基准（UTC epoch 毫秒）
+      expect(epochs[0]).toBe(baseHour - 2 * 3600_000);
+      expect(epochs[1]).toBe(baseHour - 1 * 3600_000);
     });
   });
 

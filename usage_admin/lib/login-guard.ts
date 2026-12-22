@@ -37,7 +37,7 @@ export async function checkLoginAllowed(sql: Sql, ipHash: string, account: strin
   // max(ts) 判定使「旧锚点 + 快速失败」无法提前解除（P0-1）；retry 由 DB 时钟计算（P1-10 双时钟）
   const globalRows = (await sql.query(
     `SELECT count(*)::int AS n,
-            EXTRACT(EPOCH FROM (max(ts) + ($2::int * INTERVAL '1 minute') - now()))::int AS retry_sec
+            CEIL(EXTRACT(EPOCH FROM (max(ts) + ($2::int * INTERVAL '1 minute') - now())))::int AS retry_sec
      FROM login_failures WHERE ts > now() - ($1::int * INTERVAL '1 minute')`,
     [GLOBAL_WINDOW_MIN, COOLDOWN_MIN],
   )) as Array<{ n: number; retry_sec: number | null }>;
@@ -48,7 +48,7 @@ export async function checkLoginAllowed(sql: Sql, ipHash: string, account: strin
   // IP×账号 窗口锁定：最早失败 +10min 自动解除（spec Scenario「锁定于 10 分钟后自动解除」）
   const ipRows = (await sql.query(
     `SELECT count(*)::int AS n,
-            EXTRACT(EPOCH FROM (min(ts) + ($3::int * INTERVAL '1 minute') - now()))::int AS retry_sec
+            CEIL(EXTRACT(EPOCH FROM (min(ts) + ($3::int * INTERVAL '1 minute') - now())))::int AS retry_sec
      FROM login_failures WHERE ip_hash = $1 AND account = $2 AND ts > now() - ($3::int * INTERVAL '1 minute')`,
     [ipHash, account, IP_WINDOW_MIN],
   )) as Array<{ n: number; retry_sec: number | null }>;

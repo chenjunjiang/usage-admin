@@ -23,7 +23,13 @@ function fail(res: VercelResponse, status: number, code: string): VercelResponse
  * （@vercel/node JSON bodyParser 已消费流；content-length 预检查补足原始字节口径——评审 P1-4）
  */
 function extractRawBody(req: VercelRequest): Buffer | null {
-  const body: unknown = req.body;
+  // 损坏 JSON：Vercel 内置解析器读取 req.body 时可同步抛错（清零复核新 P1-2①）
+  let body: unknown;
+  try {
+    body = req.body;
+  } catch {
+    return null;
+  }
   if (body === undefined || body === null) return Buffer.alloc(0);
   if (Buffer.isBuffer(body)) return body;
   if (typeof body === 'string') return Buffer.from(body, 'utf8');

@@ -63,8 +63,8 @@ describe('保留期清理 /api/cron/cleanup 集成（真实 Neon 测试分支）
       // boundary = (上海今天::date - 92) 00:00+08；卡界样本在粗粒度样本无法区分 UTC 滚动与上海日对齐处取值
       await sql.query(
         `INSERT INTO events (event_id, ts, env, product_line, action, ok)
-         VALUES ($1, (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days' - INTERVAL '1 hour'), 'prod', 'qr', 'render', true),
-                ($2, (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days' + INTERVAL '1 hour'), 'prod', 'qr', 'render', true)`,
+         VALUES ($1, (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days' - INTERVAL '1 minute'), 'prod', 'qr', 'render', true),
+                ($2, (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days' + INTERVAL '1 minute'), 'prod', 'qr', 'render', true)`,
         [beforeEid, afterEid],
       );
       const handler = createCleanupHandler(sql);

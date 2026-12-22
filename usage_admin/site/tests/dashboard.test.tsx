@@ -155,6 +155,27 @@ describe('Dashboard 过滤与空态', () => {
   });
 });
 
+describe('评审修复回归（P1-6/P1-8/P2-5）', () => {
+  it('groupByWeek：上海自然周（周一始）聚合，跨周分段', async () => {
+    const { groupByWeek, shanghaiDayStart } = await import('../src/fill');
+    // 2026-12-21（周一）~12-27（周日）为同一自然周；12-28 起下一周
+    const mk = (d: string, total: number) => ({ total, errors: 0, label: d.slice(5), full: d });
+    const pts = [mk('2026-12-21', 1), mk('2026-12-25', 2), mk('2026-12-27', 3), mk('2026-12-28', 4)];
+    void shanghaiDayStart;
+    const weeks = groupByWeek(pts);
+    expect(weeks).toHaveLength(2);
+    expect(weeks[0]?.total).toBe(6); // 12-21~12-27 同周合计
+    expect(weeks[1]?.total).toBe(4);
+  });
+
+  it('csvCell 对 CR/LF/引号/逗号统一加引号', async () => {
+    const { csvCell } = await import('../src/csv');
+    expect(csvCell('a\rb')).toBe('"a\rb"');
+    expect(csvCell('a\nb')).toBe('"a\nb"');
+    expect(csvCell('plain')).toBe('plain');
+  });
+});
+
 describe('CSV 导出与过滤一致（纯构建器）', () => {
   it('时序 CSV：列随线集，各线各自取值，空线列留空', () => {
     const qr = fillCurves(QR_CURVES, expectedDayBuckets(3, Date.parse('2026-12-22T04:00:00Z')));
