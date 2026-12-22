@@ -6,6 +6,7 @@ tests/
 coverage/
 node_modules/
 scripts/
+prototype/
 openspec/
 docs/
 .claude/

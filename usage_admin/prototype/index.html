@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>用量管理台 · snapdiff（原型）</title>
+<link rel="stylesheet" href="tokens.css" />
+</head>
+<body>
+
+<!-- ═══ 登录视图 ═══ -->
+<div id="login-view" class="login-wrap">
+  <div class="login-card">
+    <h1>用量管理台</h1>
+    <div class="sub">snapdiff 全家用量埋点 · admin.snapdiff.app（原型演示）</div>
+    <form id="login-form">
+      <div class="field">
+        <label for="f-user">管理员用户名</label>
+        <input id="f-user" autocomplete="username" value="admin" />
+      </div>
+      <div class="field">
+        <label for="f-pass">密码</label>
+        <input id="f-pass" type="password" autocomplete="current-password" placeholder="••••••••••••" />
+      </div>
+      <button class="btn primary" type="submit" style="width:100%;padding:9px">登录</button>
+      <div id="login-err" class="login-err"></div>
+    </form>
+    <div class="login-hint">
+      会话为 <b>__Host-</b> Cookie（HttpOnly·Secure·SameSite=Strict，HMAC 签名，7 天）。<br />
+      失败锁定：同 IP×账号 5 次 / 10 分钟；全局 20 次 / 小时 → 冷却 30 分钟（应急解锁=清理窗口内失败行）。
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 应用视图 ═══ -->
+<div id="app-view" class="hidden">
+  <div class="topbar">
+    <div class="brand">用量管理台 <small>admin.snapdiff.app · 原型</small></div>
+    <div class="spacer"></div>
+    <span class="who">管理员：<b>admin</b></span>
+    <button class="btn" id="logout-btn">退出</button>
+  </div>
+
+  <!-- 过滤行：时间范围在前，其后产品线；限定其下一切 -->
+  <div class="filterbar">
+    <span class="flabel">时间范围</span>
+    <div class="seg" id="range-seg" role="group" aria-label="时间范围">
+      <button data-range="1" aria-pressed="false">近 1 天</button>
+      <button data-range="7" aria-pressed="true">近 7 天</button>
+      <button data-range="30" aria-pressed="false">近 30 天</button>
+      <button data-range="90" aria-pressed="false">近 90 天</button>
+    </div>
+    <span class="flabel">产品线</span>
+    <div class="chips" id="line-chips" role="group" aria-label="产品线过滤"></div>
+  </div>
+
+  <div class="content">
+
+    <!-- 触顶提示（图标+文字成对出现） -->
+    <div id="limit-strip" class="statusbar hidden">
+      <span class="dot"></span>
+      <span id="limit-text"></span>
+    </div>
+
+    <!-- 统计瓦片 -->
+    <div class="tiles">
+      <div class="tile"><div class="label">事件总数</div><div class="value" id="t-total">—</div><div class="delta" id="t-total-d"></div></div>
+      <div class="tile"><div class="label">已捕获错误率</div><div class="value" id="t-err">—</div><div class="delta">口径含 deadline 与 render 非法输入；不含被 kill/OOM</div></div>
+      <div class="tile"><div class="label">活跃主体</div><div class="value" id="t-subj">—</div><div class="delta">假名哈希粒度（第二层 tk 上报）</div></div>
+      <div class="tile"><div class="label">今日写入</div><div class="value" id="t-today">—</div><div class="delta" id="t-today-d">按线日上限收敛存储</div></div>
+    </div>
+
+    <!-- 请求量曲线 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>请求量</h2>
+        <span class="sub" id="vol-sub"></span>
+        <span class="spacer"></span>
+        <div class="legend" id="vol-legend"></div>
+        <button class="btn" id="csv-btn">导出 CSV</button>
+      </div>
+      <div class="chartwrap" id="vol-chart"></div>
+    </div>
+
+    <!-- 错误率曲线（与请求量同 x 轴，独立 y 轴——不做双轴图） -->
+    <div class="card">
+      <div class="card-head">
+        <h2>已捕获错误率</h2>
+        <span class="sub" id="err-sub"></span>
+        <span class="spacer"></span>
+        <div class="legend" id="err-legend"></div>
+      </div>
+      <div class="chartwrap" id="err-chart"></div>
+    </div>
+
+    <!-- 档位分布 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>档位分布</h2>
+        <span class="sub">按线 params 白名单键，Top 值直接标注</span>
+        <span class="spacer"></span>
+        <div class="seg" id="dist-key-seg"></div>
+      </div>
+      <div id="dist-body"></div>
+    </div>
+
+    <!-- 活跃主体 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>活跃主体</h2>
+        <span class="sub">SHA-256(pepper+租户标识) 前 16 位假名哈希 · 非匿名（包内 pepper 公开）</span>
+      </div>
+      <div id="subj-body"></div>
+    </div>
+
+    <!-- 双向偏差口径 -->
+    <div class="card">
+      <details class="glossary" open>
+        <summary>双向偏差口径（读数前必读）</summary>
+        <div class="items" id="glossary-items"></div>
+        <div class="decl">本数据为<b>运营统计口径</b>：趋势与有无使用有效，精确计数有上述偏差；不作为计费或限额依据（split_merge 的 usage_metered 以其自有库为准）。</div>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
