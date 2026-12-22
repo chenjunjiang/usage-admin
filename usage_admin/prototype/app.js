@@ -89,6 +89,7 @@ const DAILY = genDaily();
 
 /* 演示场景对当日数据的作用（仅改当天，历史不动；触顶=已落库数恰为上限，符合「超限不落库」） */
 function todayRow(line) {
+  if (state.demo === 'pre-layer2' && line === 'scan') return { total: 0, errors: 0 }; // 第二层前无事件
   const row = { ...DAILY[line][89] };
   if (state.demo === 'limit' && line === 'qr') {
     row.total = QR_DAILY_LIMIT; // 已落库 10000；超限请求被拒，不进任何计数
@@ -157,36 +158,38 @@ const SUBJECTS_BASE = {
 
 function subjectsForRange(lineTotals) {
   // lineTotals: {line: 切片总事件数}；返回 {line: [{kind, hash, n, last}]}
+  // 上游统一剔除零事件主体：瓦片计数、主体表行数、合并产品线列三者同源一致
   if (state.demo === 'pre-layer2') return {};
   const out = {};
   for (const [line, spec] of Object.entries(SUBJECTS_BASE)) {
     const pool = Math.round((lineTotals[line] ?? 0) * spec.coverage);
     const ns = conserve(pool, spec.rows.map((r) => r.w));
-    out[line] = spec.rows.map((r, i) => {
+    const rows = spec.rows.map((r, i) => {
       const h1 = parseInt(r.hash.slice(8, 10), 16);
       const h2 = parseInt(r.hash.slice(12, 16), 16);
       const back = h1 % Math.max(1, state.range); // 窗口内确定一天
       const hh = String(8 + (h2 % 10)).padStart(2, '0');
       const mm = String((h2 * 7) % 60).padStart(2, '0');
       return { kind: r.kind, hash: r.hash, n: ns[i], last: `${dayLabel(back, true)} ${hh}:${mm}` };
-    });
+    }).filter((r) => r.n > 0);
+    if (rows.length) out[line] = rows;
   }
   return out;
 }
 
-/* 偏差口径（与 tasks 3.3 清单一致；方向经 R1 评审校正） */
+/* 偏差口径（与 tasks 3.3 清单一致；方向经 R1 评审校正；R4：徽章区分计数/错误率两类指标） */
 const GLOSSARY = [
-  ['down', '24h 边缘缓存吞掉同参数重复渲染——计数偏保守（缓存↓）'],
+  ['down', '计数：24h 边缘缓存吞掉同参数重复渲染——偏保守'],
   ['note', 'tk 台阶：第二层上线时主体（tk）覆盖出现台阶——旧包无 tk、新包有 tk'],
-  ['up', '重试残余重复：5s 预算内重试成功可能重复计数'],
+  ['up', '计数：重试残余重复——5s 预算内重试成功可能重复计数'],
   ['note', 'schema 漂移剥离：越界键值剥离后入库，分布不含非法档位'],
-  ['down', '广告拦截可能拦掉打印台 beacon（少记）'],
-  ['up', 'deadline 误记的未自愈残余：补发共享函数超时，越晚完成越可能保留为错误记录'],
-  ['up', 'render 类含用户输入非法，错误占比天然偏高'],
-  ['down', '被 kill 与 OOM 不可观测（口径不含）'],
-  ['down', '冷启动丢失：Neon 5 分钟挂起，低峰丢失率更高'],
-  ['up', '伪造与平台重试：公开端点可被灌入（按线日上限收敛）'],
-  ['down', '按线日上限触顶截断：超限事件不落库（少记）'],
+  ['down', '计数：广告拦截可能拦掉打印台 beacon（少记）'],
+  ['up', '错误率：deadline 误记经补发自愈（残余窗口：补发共享函数超时，越晚完成越可能未自愈）'],
+  ['up', '错误率：render 类含用户输入非法，错误占比天然偏高'],
+  ['down', '计数与错误率：被 kill 与 OOM 不可观测（口径不含）'],
+  ['down', '计数：冷启动丢失——Neon 5 分钟挂起，低峰丢失率更高'],
+  ['up', '计数：伪造与平台重试——公开端点可被灌入（按线日上限收敛）'],
+  ['down', '计数：按线日上限触顶截断——超限事件不落库（少记）'],
   ['note', '识别线（条码识别）第二层提审前为盲区'],
 ];
 
@@ -256,6 +259,9 @@ $('logout-btn').addEventListener('click', () => {
   $('login-view').classList.remove('hidden');
   $('f-pass').value = '';
   loginFails = 0; // 退出清零连续失败计数（跨会话不残留）
+  $('who-name').textContent = '—';
+  // 清空上一会话渲染残留（哈希/主体/曲线不留在隐藏 DOM 里）
+  for (const id of ['vol-chart', 'err-chart', 'dist-body', 'subj-body']) $(id).textContent = '';
 });
 
 /* ═══ 演示场景开关 ═══ */
@@ -352,7 +358,7 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
   const W = 1000, H = 240, L = 60, R = 18, T = 12, B = 26;
   const iw = W - L - R, ih = H - T - B;
   const n = seriesArr[0].points.length;
-  const maxV = Math.max(1, ...seriesArr.flatMap((s) => s.points));
+  const maxV = Math.max(1, ...seriesArr.flatMap((s) => s.points).filter((v) => v !== null));
   const yMax = niceMax(maxV);
   // 等距刻度：lead∈{1,2,5}（niceMax 后 lead===10 数学上不可达）。
   // 百分比轴：lead 1/5 → 5 等分（步长整数或 0.2），lead 2 → 4 等分（0.5）；
@@ -407,17 +413,34 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
   }
 
   for (const s of seriesArr) {
-    const d = s.points.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i)},${y(v)}`).join('');
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', d); p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', s.color); p.setAttribute('stroke-width', '2');
-    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
-    svg.appendChild(p);
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('cx', x(n - 1)); c.setAttribute('cy', y(s.points[n - 1]));
-    c.setAttribute('r', '4'); c.setAttribute('fill', s.color);
-    c.setAttribute('stroke', 'var(--surface-1)'); c.setAttribute('stroke-width', '2');
-    svg.appendChild(c);
+    // null（零流量桶）处断线：连续非 null 段各自成 path
+    const segs = [];
+    let cur = [];
+    s.points.forEach((v, i) => {
+      if (v === null) {
+        if (cur.length) segs.push(cur);
+        cur = [];
+      } else cur.push([i, v]);
+    });
+    if (cur.length) segs.push(cur);
+    for (const seg of segs) {
+      const d = seg.map(([i, v], j) => `${j === 0 ? 'M' : 'L'}${x(i)},${y(v)}`).join('');
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', d); p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', s.color); p.setAttribute('stroke-width', '2');
+      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(p);
+    }
+    // 端点标记落在最后一个非 null 点
+    let lastIdx = -1;
+    for (let i = n - 1; i >= 0; i--) if (s.points[i] !== null) { lastIdx = i; break; }
+    if (lastIdx >= 0) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x(lastIdx)); c.setAttribute('cy', y(s.points[lastIdx]));
+      c.setAttribute('r', '4'); c.setAttribute('fill', s.color);
+      c.setAttribute('stroke', 'var(--surface-1)'); c.setAttribute('stroke-width', '2');
+      svg.appendChild(c);
+    }
   }
 
   const cross = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -447,7 +470,7 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
       const row = el('div', 'row');
       const k = el('span', 'key');
       k.style.borderTopColor = s.color;
-      const v = el('span', 'v', opts.fmtVal(s.points[i]));
+      const v = el('span', 'v', s.points[i] === null ? '—' : opts.fmtVal(s.points[i]));
       const nm = el('span', 'n', s.name);
       row.appendChild(k); row.appendChild(v); row.appendChild(nm);
       tt.appendChild(row);
@@ -480,7 +503,7 @@ function seriesTable(seriesArr, opts) {
   for (let i = 0; i < seriesArr[0].points.length; i++) {
     const tr = el('tr');
     tr.appendChild(el('td', '', seriesArr[0].fulls[i]));
-    for (const s of seriesArr) tr.appendChild(el('td', 'num', opts.fmtVal(s.points[i])));
+    for (const s of seriesArr) tr.appendChild(el('td', 'num', s.points[i] === null ? '—' : opts.fmtVal(s.points[i])));
     body.appendChild(tr);
   }
   tb.appendChild(body);
@@ -503,8 +526,10 @@ function distCard() {
   const body = $('dist-body');
   const line = state.line;
   const spec = line ? DIST_SHAPE[line] : null;
-  seg.textContent = '';
   const exportBtn = $('dist-csv-btn');
+  if (!spec) {
+    seg.textContent = ''; // 无档位线：清空键切换器
+  }
   if (!spec) {
     seg.classList.add('hidden');
     exportBtn.classList.add('hidden');
@@ -520,9 +545,9 @@ function distCard() {
   seg.classList.remove('hidden');
   const keys = Object.keys(spec);
   if (!distCard.key || !keys.includes(distCard.key)) distCard.key = keys[0];
-  // 键集不变就不重建（就地更新 aria-pressed，保住键盘焦点）
+  // 键集（含顺序）不变就不重建（就地更新 aria-pressed，保住键盘焦点）
   const existing = [...seg.querySelectorAll('button[data-key]')];
-  const sameKeys = existing.length === keys.length && keys.every((k) => existing.some((b) => b.dataset.key === k));
+  const sameKeys = existing.length === keys.length && keys.every((k, i) => existing[i].dataset.key === k);
   if (!sameKeys) {
     seg.textContent = '';
     for (const k of keys) {
@@ -559,7 +584,7 @@ function distCard() {
     const row = el('div', 'dist-row');
     row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:3px 0;font-size:12px';
     const lab = el('span', '', r.label);
-    lab.style.cssText = 'flex:none;width:76px;text-align:right;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis';
+    lab.style.cssText = 'flex:none;width:76px;text-align:right;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     row.appendChild(lab);
     const track = el('div', '');
     track.style.cssText = 'flex:1;position:relative;height:16px';
@@ -567,7 +592,7 @@ function distCard() {
     bar.style.cssText = `position:absolute;left:0;top:0;height:16px;width:${(r.value / maxV) * 92}%;background:var(--s1-blue);border-radius:0 4px 4px 0`;
     track.appendChild(bar);
     const val = el('span', '', `${fmt(r.value)} 次`);
-    val.style.cssText = 'flex:none;min-width:72px;font-variant-numeric:tabular-nums';
+    val.style.cssText = 'flex:none;min-width:72px;font-variant-numeric:tabular-nums;text-align:right';
     row.appendChild(track);
     row.appendChild(val);
     const share = ((r.value / lineTotal) * 100).toFixed(1);
@@ -682,7 +707,7 @@ function subjectsCard() {
 
 /* ═══ 瓦片 / 触顶 / 口径 / CSV ═══ */
 function tiles(points) {
-  const lines = state.line ? [state.line] : Object.keys(VOL);
+  const lines = state.line ? [state.line] : activeLines();
   let total = 0, errs = 0;
   for (const p of points) {
     for (const line of lines) {
@@ -746,7 +771,7 @@ const csvCell = (s) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : Stri
 
 $('csv-btn').addEventListener('click', () => {
   const points = slicePoints();
-  const lines = state.line ? [state.line] : Object.keys(VOL);
+  const lines = state.line ? [state.line] : activeLines();
   const head = ['时间桶', ...lines.flatMap((l) => [`${l}_total`, `${l}_errors`])].join(',');
   const rows = [head];
   for (const p of points) {
@@ -800,9 +825,10 @@ function renderAll() {
   const shown = state.line ? [state.line] : activeLines();
   const mk = (line, val) => ({ name: LINE_NAME[line], color: LINE_COLOR[line], points: points.map(val), labels, fulls });
   const volSeries = shown.map((line) => mk(line, (p) => p.lines[line]?.total ?? 0));
+  // 零流量桶 → null（图上断线、悬停/表格显示「—」），不与「零错误」混同
   const errSeries = shown.map((line) => mk(line, (p) => {
     const c = p.lines[line];
-    return c && c.total ? +((c.errors / c.total) * 100).toFixed(1) : 0;
+    return c && c.total ? +((c.errors / c.total) * 100).toFixed(1) : null;
   }));
 
   const bucketWord = state.range === 1 ? '按小时桶（Asia/Shanghai）' : '按日桶（Asia/Shanghai）';

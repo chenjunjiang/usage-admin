@@ -23,7 +23,7 @@
         <input id="f-pass" type="password" autocomplete="current-password" placeholder="••••••••••••" />
       </div>
       <button class="btn primary" id="login-btn" type="submit" style="width:100%;padding:9px">登录</button>
-      <div id="login-err" class="login-err"></div>
+      <div id="login-err" class="login-err" role="alert"></div>
     </form>
     <div class="login-hint">
       登录会话有效期 7 天；连续失败将触发临时锁定。<br />
@@ -98,7 +98,7 @@
         <span class="sub" id="vol-sub"></span>
         <span class="spacer"></span>
         <div class="legend" id="vol-legend"></div>
-        <div class="seg" data-viewtoggle="vol">
+        <div class="seg" data-viewtoggle="vol" role="group" aria-label="请求量视图切换">
           <button data-view="chart" aria-pressed="true">图表</button>
           <button data-view="table" aria-pressed="false">表格</button>
         </div>
@@ -114,7 +114,7 @@
         <span class="sub" id="err-sub"></span>
         <span class="spacer"></span>
         <div class="legend" id="err-legend"></div>
-        <div class="seg" data-viewtoggle="err">
+        <div class="seg" data-viewtoggle="err" role="group" aria-label="错误率视图切换">
           <button data-view="chart" aria-pressed="true">图表</button>
           <button data-view="table" aria-pressed="false">表格</button>
         </div>
@@ -128,7 +128,7 @@
         <h2>档位分布</h2>
         <span class="sub">按线 params 白名单键，全量档位值直接标注（连续域含「其余」归并）</span>
         <span class="spacer"></span>
-        <div class="seg" id="dist-key-seg"></div>
+        <div class="seg" id="dist-key-seg" role="group" aria-label="档位键切换"></div>
         <button class="btn" id="dist-csv-btn">导出 CSV</button>
       </div>
       <div id="dist-body" class="chartwrap"></div>
