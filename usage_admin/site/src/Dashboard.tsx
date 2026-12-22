@@ -159,8 +159,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     if (!current) return;
     const granular: Record<string, ReturnType<typeof fillCurves>> = {};
     for (const l of shown) granular[l] = ptsOfLine(l);
-    const suffix = weekly ? 'w' : 'd';
-    download(`usage_${line ?? 'all'}_${range}${granularity === 'week' ? '_week' : ''}${suffix === 'w' ? 'd' : ''}.csv`, buildCurvesCsv(shown, granular));
+    download(`usage_${line ?? 'all'}_${range}d${weekly ? '_week' : ''}.csv`, buildCurvesCsv(shown, granular));
   };
   const exportDist = () => {
     if (!sel) return;

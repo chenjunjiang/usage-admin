@@ -155,13 +155,12 @@ describe('Dashboard 过滤与空态', () => {
   });
 });
 
-describe('评审修复回归（P1-6/P1-8/P2-5）', () => {
+describe('评审修复回归（P1-6 周聚合 / P2-5 csvCell CR）', () => {
   it('groupByWeek：上海自然周（周一始）聚合，跨周分段', async () => {
-    const { groupByWeek, shanghaiDayStart } = await import('../src/fill');
+    const { groupByWeek } = await import('../src/fill');
     // 2026-12-21（周一）~12-27（周日）为同一自然周；12-28 起下一周
     const mk = (d: string, total: number) => ({ total, errors: 0, label: d.slice(5), full: d });
     const pts = [mk('2026-12-21', 1), mk('2026-12-25', 2), mk('2026-12-27', 3), mk('2026-12-28', 4)];
-    void shanghaiDayStart;
     const weeks = groupByWeek(pts);
     expect(weeks).toHaveLength(2);
     expect(weeks[0]?.total).toBe(6); // 12-21~12-27 同周合计
