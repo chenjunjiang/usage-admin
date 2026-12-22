@@ -38,15 +38,23 @@ export function resolveChannel(
     const m = /^Bearer\s+(.+)$/.exec(auth.trim());
     const presented = m && m[1] ? m[1].trim() : '';
     if (presented === '') return { ok: false, status: 401, code: 'invalid_token' };
+    let hit: { kind: 'token'; line: string; env: 'prod' | 'test' } | null = null;
     for (const line of Object.keys(SCHEMA.lines)) {
+      // 令牌通道仅限 server 通道线（print_dock 为浏览器 Origin 线——评审 P1-2）
+      if (SCHEMA.lines[line]?.channel !== 'server') continue;
       for (const env of ['prod', 'test'] as const) {
-        for (const candidate of parseTokenList(process.env[tokenEnvKey(line, env)])) {
-          if (timingSafeStringEqual(presented, candidate)) {
-            return { ok: true, channel: { kind: 'token', line, env } };
+        // 测试令牌不参与逗号轮换：整值 trim 比较（评审 P1-2）
+        const candidates =
+          env === 'prod' ? parseTokenList(process.env[tokenEnvKey(line, env)]) : [process.env[tokenEnvKey(line, env)]?.trim() ?? ''];
+        for (const candidate of candidates) {
+          if (candidate !== '' && timingSafeStringEqual(presented, candidate)) {
+            hit = { kind: 'token', line, env };
           }
         }
       }
     }
+    // 遍历全部候选再统一返回（消除命中即 return 的分支时序差——评审 P2-4）
+    if (hit) return { ok: true, channel: hit };
     return { ok: false, status: 401, code: 'invalid_token' };
   }
 

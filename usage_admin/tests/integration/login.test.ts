@@ -83,7 +83,7 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
     expect(rows[0]?.n).toBe(0);
   });
 
-  it('错误密码 / 错误用户名 → 同一 401 文案（不透露哪个错）+ 失败行按 ip_hash×账号 落库', async () => {
+  it('错误密码 / 错误用户名 → 同一 401 文案 + 失败行一律按固定管理员账号落库（评审 P0-5：客户端输入不落库）', async () => {
     const wrongPass = await callLoginWithEnv({
       body: { username: ADMIN_USER, password: 'no-such-password-entirely-wrong!' },
       headers: { [XFF]: '203.0.113.2' },
@@ -103,8 +103,9 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
       [],
     )) as Array<{ ip_hash: string; account: string }>;
     expect(rows).toHaveLength(2);
+    // 两次失败（错密码/错用户名）都计入固定管理员账号名下——换用户名不得重置额度，原文绝不落库
     expect(rows[0]!).toEqual({ ip_hash: ipHashOf('203.0.113.2'), account: ADMIN_USER });
-    expect(rows[1]!).toEqual({ ip_hash: ipHashOf('203.0.113.2'), account: 'someone-else' });
+    expect(rows[1]!).toEqual({ ip_hash: ipHashOf('203.0.113.2'), account: ADMIN_USER });
   });
 
   it('同 IP×账号连续 5 次失败 → 第 6 次尝试 423 locked + Retry-After（锁定先于凭据判定）', async () => {
@@ -139,7 +140,7 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
     expect(res.jsonBody).toEqual({ ok: true });
   });
 
-  it('全局冷却：窗口内 20 次失败 → 一律 423（含正确凭据）；最早失败回拨 31 分钟 → 解除', async () => {
+  it('全局冷却（评审 P0-1 新语义）：20 条中仅 1 条回拨 31 分钟仍 423（旧锚点无法提前解除）；全部回拨才解除；应急解锁=清行立即放行', async () => {
     for (let i = 0; i < 20; i++) {
       await recordLoginFailure(sql, `deadbeef${String(i).padStart(8, '0')}`, `attacker-${i}`);
     }
@@ -149,15 +150,29 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
     const retryAfter = Number(res.headers['Retry-After']);
     expect(Number.isInteger(retryAfter)).toBe(true);
     expect(retryAfter).toBeGreaterThanOrEqual(1);
-    expect(retryAfter).toBeLessThanOrEqual(1800); // 冷却 30 分钟
+    expect(retryAfter).toBeLessThanOrEqual(1800); // 冷却 30 分钟（自最近一次失败起算）
 
-    // 最早失败行移出冷却窗口 → 全局计数仍 ≥20 但 earliest+30min ≤ now → 放行
+    // 攻击场景回归（旧 min(ts) 算法的漏洞）：把最早一条回拨 31 分钟——max(ts) 未变 → 仍必须 423
     await sql.query(
       `UPDATE login_failures SET ts = now() - INTERVAL '31 minutes' WHERE account = 'attacker-0'`,
       [],
     );
+    const still = await callLoginWithEnv({ body: goodBody, headers: { [XFF]: '203.0.113.31' } });
+    expect(still.statusCode).toBe(423);
+
+    // 全部 20 条移出冷却半径（最近失败+30min ≤ now）→ 自然解除
+    await sql.query(`UPDATE login_failures SET ts = now() - INTERVAL '31 minutes'`, []);
     const ok = await callLoginWithEnv({ body: goodBody, headers: { [XFF]: '203.0.113.30' } });
     expect(ok.statusCode).toBe(200);
+
+    // 应急解锁：清窗口内全部失败行 → 立即恢复（造满 20 条再清）
+    for (let i = 0; i < 20; i++) {
+      await recordLoginFailure(sql, `cafe0000${String(i).padStart(8, '0')}`, `attacker-b-${i}`);
+    }
+    expect((await callLoginWithEnv({ body: goodBody, headers: { [XFF]: '203.0.113.32' } })).statusCode).toBe(423);
+    await sql.query('DELETE FROM login_failures', []);
+    const unlocked = await callLoginWithEnv({ body: goodBody, headers: { [XFF]: '203.0.113.32' } });
+    expect(unlocked.statusCode).toBe(200);
   });
 
   it('Origin 校验：陌生源 403；生产同源放行；localhost 需 ALLOW_LOCALHOST_ORIGIN=1；无 Origin 放行', async () => {
@@ -209,7 +224,41 @@ describe('登录 /api/admin/login 集成（真实 Neon 测试分支）', () => {
   });
 });
 
+  it('启动校验扩展（评审 P0-6）：SESSION_SECRET 缺失或短于 32 位 → 503 login_unavailable', async () => {
+    const missing = await callLoginWithEnv({ body: goodBody, env: { SESSION_SECRET: undefined } });
+    expect(missing.statusCode).toBe(503);
+    expect(missing.jsonBody).toEqual({ error: 'login_unavailable' });
+
+    const short = await callLoginWithEnv({ body: goodBody, env: { SESSION_SECRET: 'short-secret' } });
+    expect(short.statusCode).toBe(503);
+    expect(short.jsonBody).toEqual({ error: 'login_unavailable' });
+  });
+
+  it('请求体长度上限（评审 P0-5）：超长 username/password → 400 invalid_request', async () => {
+    const longUser = await callLoginWithEnv({
+      body: { username: 'x'.repeat(201), password: ADMIN_PASS },
+      headers: { [XFF]: '203.0.113.40' },
+    });
+    expect(longUser.statusCode).toBe(400);
+    const longPass = await callLoginWithEnv({
+      body: { username: ADMIN_USER, password: 'y'.repeat(501) },
+      headers: { [XFF]: '203.0.113.40' },
+    });
+    expect(longPass.statusCode).toBe(400);
+  });
+
 describe('登出 /api/admin/logout', () => {
+  it('Origin 校验（评审 P1-1）：陌生源 403；生产同源放行', async () => {
+    const evil = fakeRes();
+    await logoutHandler(fakeReq({ method: 'POST', headers: { origin: 'https://evil.example' } }) as never, evil as never);
+    expect(evil.statusCode).toBe(403);
+    expect(evil.jsonBody).toEqual({ error: 'origin_forbidden' });
+
+    const ok = fakeRes();
+    await logoutHandler(fakeReq({ method: 'POST', headers: { origin: 'https://admin.snapdiff.app' } }) as never, ok as never);
+    expect(ok.statusCode).toBe(200);
+  });
+
   it('POST → 200 + 同名 Cookie Max-Age=0 过期覆盖；GET → 405', async () => {
     const res = fakeRes();
     await logoutHandler(fakeReq({ method: 'POST' }) as never, res as never);

@@ -2,7 +2,7 @@
 // 环境守卫：DATABASE_URL_TEST 未设置/指向非测试库即失败；测试前后清空测试库（原则 7）
 // 生产测试令牌不参与本套件（design D2：集成测试一律连测试分支）
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import trackHandler from '../../api/track';
+import { createTrackHandler } from '../../api/track';
 import { recordEvent } from '../../lib/store';
 import type { StoredEvent } from '../../lib/ingest';
 import {
@@ -18,18 +18,22 @@ import {
   type Sql,
 } from '../helpers';
 
-let sql: Sql;
+let sql!: Sql; // beforeAll 内赋值（确定赋值断言）
 
 beforeAll(async () => {
   loadTestEnv();
   sql = getTestSqlGuarded();
   await assertTestMarker(sql);
   await cleanTestDb(sql);
+  trackHandler = createTrackHandler(sql); // sql 就绪后绑定
 });
 
 afterAll(async () => {
   await cleanTestDb(sql);
 });
+
+// P0-4：工厂注入测试库——default 已绑生产库，集成测试绝不走生产连接
+let trackHandler: ReturnType<typeof createTrackHandler>;
 
 const TOKENS = {
   INGEST_TOKEN_QR_TEST: 'local-qr-test-token',
@@ -263,7 +267,7 @@ describe('ingest /api/track 集成（真实 Neon 测试分支）', () => {
     const e = ev({ ok: false, err_kind: 'deadline' });
     await recordEvent(sql, e, 100000);
     const healed = await recordEvent(sql, { ...e, ok: true, err_kind: null }, 100000);
-    expect(healed.accepted).toBe(true);
+    expect(healed.rateLimited).toBe(false); // 未超限；自愈写入以库行断言为准
     const row = await oneRow(e.event_id);
     expect(row?.ok).toBe(true);
     expect(row?.err_kind).toBeNull();
@@ -273,7 +277,7 @@ describe('ingest /api/track 集成（真实 Neon 测试分支）', () => {
     const e = ev({ ok: false, err_kind: 'deadline' });
     await recordEvent(sql, e, 100000);
     const again = await recordEvent(sql, { ...e, ok: false, err_kind: 'deadline' }, 100000);
-    expect(again.accepted).toBe(false);
+    expect(again.rateLimited).toBe(false); // 幂等重试非超限；不改变既有记录由库行断言承载
     const row = await oneRow(e.event_id);
     expect(row?.ok).toBe(false);
     expect(row?.err_kind).toBe('deadline');
@@ -287,7 +291,7 @@ describe('ingest /api/track 集成（真实 Neon 测试分支）', () => {
       { ...e, product_line: 'wm', ok: true, err_kind: null },
       100000,
     );
-    expect(cross.accepted).toBe(false);
+    expect(cross.rateLimited).toBe(false);
     const rows = (await sql.query('SELECT * FROM events WHERE event_id = $1', [e.event_id])) as Array<
       Record<string, unknown>
     >;
@@ -305,7 +309,7 @@ describe('ingest /api/track 集成（真实 Neon 测试分支）', () => {
       { ...e, env: 'prod', ok: true, err_kind: null },
       100000,
     );
-    expect(crossEnv.accepted).toBe(false);
+    expect(crossEnv.rateLimited).toBe(false);
     const rows = (await sql.query('SELECT * FROM events WHERE event_id = $1', [e.event_id])) as Array<
       Record<string, unknown>
     >;

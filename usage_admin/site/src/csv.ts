@@ -1,10 +1,10 @@
 // CSV 导出构建器（纯函数，供组件测试断言「导出内容与过滤条件一致」）
 // 显式 UTF-8 BOM（Excel 中文表头）+ RFC 4180 最小转义；真实数据文件名不带演示标识
 
-/** RFC 4180 最小转义（值含逗号/引号/换行时加引号） */
+/** RFC 4180 最小转义（值含逗号/引号/CR/LF 时加引号——评审 P2-5 补 \r） */
 export function csvCell(s: string | number): string {
   const str = String(s);
-  return /[",\n]/.test(str) ? `"${str.replaceAll('"', '""')}"` : str;
+  return /[",\r\n]/.test(str) ? `"${str.replaceAll('"', '""')}"` : str;
 }
 
 export interface CsvPoint {

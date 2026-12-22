@@ -39,9 +39,9 @@ export function verifySession(secret: string, token: string | undefined | null):
   }
 }
 
-/** 解析 Cookie 头为键值表（取首值；不做解码复杂度处理，会话 cookie 值为 base64url 安全字符集） */
+/** 解析 Cookie 头为键值表（同名取首值不覆盖——评审 P2-3；HTTP/2 多值头合并后解析；值为 base64url 安全字符集） */
 export function parseCookieHeader(header: string | string[] | undefined): Record<string, string> {
-  const raw = Array.isArray(header) ? header[0] : header;
+  const raw = Array.isArray(header) ? header.join('; ') : header;
   const out: Record<string, string> = {};
   if (!raw) return out;
   for (const part of raw.split(';')) {
@@ -49,7 +49,7 @@ export function parseCookieHeader(header: string | string[] | undefined): Record
     if (eq <= 0) continue;
     const k = part.slice(0, eq).trim();
     const v = part.slice(eq + 1).trim();
-    if (k) out[k] = v;
+    if (k && !Object.hasOwn(out, k)) out[k] = v;
   }
   return out;
 }

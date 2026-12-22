@@ -192,6 +192,7 @@ function renderChart(wrap: HTMLElement, seriesArr: Series[], opts: ChartOpts): v
 
   hit.addEventListener('pointermove', (ev) => {
     const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height || n <= 0) return; // 容器隐藏时除零防护（评审 P2-5）
     const px = ((ev.clientX - rect.left) / rect.width) * W;
     const i = Math.max(0, Math.min(n - 1, Math.round(((px - L) / iw) * (n - 1))));
     cross.setAttribute('x1', String(x(i))); cross.setAttribute('x2', String(x(i)));

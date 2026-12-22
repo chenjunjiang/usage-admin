@@ -31,16 +31,17 @@ export function createStatsHandler(sql: Sql) {
     const bucket = bucketRaw === 'hour' ? 'hour' : 'day';
 
     const lineRaw = typeof req.query.line === 'string' && req.query.line !== '' ? req.query.line : null;
-    if (lineRaw !== null && !(lineRaw in SCHEMA.lines)) return fail(res, 400, 'invalid_line');
+    // Object.hasOwn：in 操作符会沿原型链命中 toString/constructor 等（评审 P1-5）
+    if (lineRaw !== null && !Object.hasOwn(SCHEMA.lines, lineRaw)) return fail(res, 400, 'invalid_line');
 
     try {
       const [curves, subjects, limitHits] = await Promise.all([
         queryCurves(sql, days, bucket, lineRaw),
-        querySubjects(sql, days, lineRaw),
+        querySubjects(sql, days, lineRaw, bucket),
         queryLimitHits(sql),
       ]);
-      // 档位分布需按线查询（各线 params 键不同）
-      const distribution = lineRaw !== null ? await queryDistribution(sql, days, lineRaw) : {};
+      // 档位分布需按线查询（各线 params 键不同）；窗口与曲线同起点（P1-7）
+      const distribution = lineRaw !== null ? await queryDistribution(sql, days, lineRaw, bucket) : {};
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         days,

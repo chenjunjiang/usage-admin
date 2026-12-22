@@ -87,20 +87,19 @@ export function validateEvent(raw: unknown, channel: Channel): IngestResult {
     }
   }
 
-  // 8) subject_hash：空串=缺失（入库为空）；浏览器通道出现即拒（含空串）；scan 线非空即拒（匿名上报）；
+  // 8) subject_hash：空串=缺失（入库为空）；浏览器通道出现即拒（含空串与 null——评审 P1-3）；scan 线非空即拒（匿名上报）；
   //    非字符串有值提交在令牌通道同样 4xx（伪造通道只可能命中这里）
+  if (channel.kind === 'origin' && Object.hasOwn(input, 'subject_hash')) {
+    return reject(400, 'subject_forbidden'); // 出现即拒：任何形态（值/空串/null）都算出现
+  }
   const rawSubject = input.subject_hash;
   let subjectHash: string | null = null;
   if (rawSubject !== undefined && rawSubject !== null && rawSubject !== '') {
-    if (channel.kind === 'origin') return reject(400, 'subject_forbidden');
     if (typeof rawSubject !== 'string' || !SCHEMA.hex16.test(rawSubject)) {
       return reject(400, 'invalid_subject_hash');
     }
     if (channel.line === 'scan') return reject(400, 'subject_forbidden');
     subjectHash = rawSubject;
-  } else if (rawSubject === '' && channel.kind === 'origin') {
-    // 空串在浏览器通道同样出现即拒
-    return reject(400, 'subject_forbidden');
   }
 
   // 9) subject_kind 由 ingest 派生：非空 subject_hash 且线在 tenantKeyLines → tenant_key；其余为空

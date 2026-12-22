@@ -56,6 +56,26 @@ describe('保留期清理 /api/cron/cleanup 集成（真实 Neon 测试分支）
     });
   });
 
+  it('92 天边界精确卡界（评审 P1-11）：上海 92 天前日界两侧各 1 小时——界前删、界后留', async () => {
+    await withEnv({ CRON_SECRET: SECRET }, async () => {
+      const beforeEid = randomHex16();
+      const afterEid = randomHex16();
+      // boundary = (上海今天::date - 92) 00:00+08；卡界样本在粗粒度样本无法区分 UTC 滚动与上海日对齐处取值
+      await sql.query(
+        `INSERT INTO events (event_id, ts, env, product_line, action, ok)
+         VALUES ($1, (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days' - INTERVAL '1 hour'), 'prod', 'qr', 'render', true),
+                ($2, (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days' + INTERVAL '1 hour'), 'prod', 'qr', 'render', true)`,
+        [beforeEid, afterEid],
+      );
+      const handler = createCleanupHandler(sql);
+      const res = fakeRes();
+      await handler(fakeReq({ headers: { authorization: `Bearer ${SECRET}` } }) as never, res as never);
+      expect(res.statusCode).toBe(200);
+      const rows = (await sql.query('SELECT event_id FROM events WHERE event_id IN ($1, $2)', [beforeEid, afterEid])) as Array<{ event_id: string }>;
+      expect(rows.map((r) => r.event_id)).toEqual([afterEid]); // 界前删、界后留
+    });
+  });
+
   it('92 天边界：93 天前事件被删、91 天前事件保留（上海日对齐滚动）', async () => {
     await withEnv({ CRON_SECRET: SECRET }, async () => {
       const oldEid = randomHex16();

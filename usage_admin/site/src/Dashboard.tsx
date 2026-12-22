@@ -3,7 +3,7 @@
 // 图例显隐规则（原型）：空态切片隐藏、表格视图隐藏、单系列不配图例盒（标题已说明）
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, fetchStats, logout, type Bucket, type StatsResponse } from './api';
-import { expectedDayBuckets, expectedHourBuckets, fillCurves, fmt, formatLastTs, shanghaiDate } from './fill';
+import { expectedDayBuckets, expectedHourBuckets, fillCurves, fmt, formatLastTs, groupByWeek, shanghaiDate } from './fill';
 import { LineChart, type Series } from './charts';
 import { DistCard, SubjectsCard, selectDist, type SubjectRowView } from './cards';
 import { buildCurvesCsv, buildDistCsv, buildSubjectsCsv, download } from './csv';
@@ -26,6 +26,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [modeVol, setModeVol] = useState<'chart' | 'table'>('chart');
   const [modeErr, setModeErr] = useState<'chart' | 'table'>('chart');
   const [distKey, setDistKey] = useState<string | null>(null);
+  const [granularity, setGranularity] = useState<'day' | 'week'>('day'); // 周=日桶前端聚合（spec；评审 P1-6）
   const [nonce, setNonce] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -54,6 +55,10 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
       })
       .catch((e) => {
         if (!alive) return;
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+          onLogout(); // 会话过期：回登录视图，不困在失效仪表盘（评审 P1-9）
+          return;
+        }
         setLoadErr(e instanceof ApiError ? `查询失败（HTTP ${e.status}）` : '网络异常，查询失败');
         setLoading(false);
       });
@@ -66,17 +71,24 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   const current = ready ? perLine : null;
 
   /* 桶轴与各线补零切片（真实 API 只返回有事件的桶；零流量桶必须补 0） */
-  const axis = useMemo(() => (range === 1 ? expectedHourBuckets() : expectedDayBuckets(range)), [range]);
+  const axis = useMemo(() => (range === 1 ? expectedHourBuckets() : expectedDayBuckets(range)), [range, nonce]);
   const seriesByLine = useMemo(() => {
     const out: Record<string, ReturnType<typeof fillCurves>> = {};
-    for (const l of shown) out[l] = fillCurves(current?.[l]?.curves ?? [], axis);
+    for (const l of shown) {
+      // 加载/故障态给空序列（LineChart 呈空态）——不把「未拉到」伪装成真实零流量（评审 P1-8）
+      out[l] = current ? fillCurves(current[l]?.curves ?? [], axis) : [];
+    }
     return out;
-  }, [current, axis, line]); // eslint 不在——shown 随 line 变化已入依赖
+  }, [current, axis, line]);
 
-  /* 曲线序列（vol 全 0 为有效读数；err 零流量桶=null 断线显「—」） */
+  /* 曲线序列（vol 全 0 为有效读数；err 零流量桶=null 断线显「—」）
+     周粒度（30/90 天）：日桶按上海自然周聚合后再成序列（spec「周视图由日桶在前端聚合」——评审 P1-6） */
+  const weekly = range >= 30 && granularity === 'week';
+  const ptsOfLine = (l: string): ReturnType<typeof fillCurves> =>
+    weekly ? groupByWeek(seriesByLine[l] ?? []) : (seriesByLine[l] ?? []);
   const mkSeries = (pick: (p: { total: number; errors: number }) => number | null): Series[] =>
     shown.map((l) => {
-      const pts = seriesByLine[l] ?? [];
+      const pts = ptsOfLine(l);
       return {
         name: LINE_NAME[l] ?? l,
         color: LINE_COLOR[l] ?? 'var(--s1-blue)',
@@ -111,7 +123,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         if (prev) {
           prev.n += s.n;
           if (!prev.linesArr.includes(name)) prev.linesArr.push(name);
-          if (last > prev.last) prev.last = last;
+          if (last !== '—' && (prev.last === '—' || last > prev.last)) prev.last = last;
         } else {
           acc.set(k, { kind: s.subject_kind, hash: s.subject_hash, linesArr: [name], n: s.n, last });
         }
@@ -134,7 +146,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
       ).values()]
     : [];
   const limitText = limitHits
-    .map((h) => `${LINE_NAME[h.product_line] ?? h.product_line}线今日埋点写入已触顶（今日已落库 ${fmt(h.n)} 条）：超限埋点事件被拒、不落库（不影响业务渲染），曲线与计数仅含已落库事件。`)
+    .map((h) => `${LINE_NAME[h.product_line] ?? h.product_line}线今日写入计数 ${fmt(h.n)} 次（含超限与重复尝试），已达日上限：超限埋点事件被拒、不落库（不影响业务渲染），曲线与计数仅含已落库事件。`)
     .join(' ');
 
   /* 档位（单线才有关） */
@@ -145,7 +157,10 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   /* 导出（守卫：无数据/无线不产出文件——导出内容与当前过滤一致） */
   const exportCurves = () => {
     if (!current) return;
-    download(`usage_${line ?? 'all'}_${range}d.csv`, buildCurvesCsv(shown, seriesByLine));
+    const granular: Record<string, ReturnType<typeof fillCurves>> = {};
+    for (const l of shown) granular[l] = ptsOfLine(l);
+    const suffix = weekly ? 'w' : 'd';
+    download(`usage_${line ?? 'all'}_${range}${suffix}.csv`, buildCurvesCsv(shown, granular));
   };
   const exportDist = () => {
     if (!sel) return;
@@ -187,7 +202,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
       <div className="topbar">
         <div className="brand">用量管理台 <small>admin.snapdiff.app</small></div>
         <div className="spacer" />
-        <span className="who">管理员：<b>admin</b></span>
+        <span className="who">管理员</span>
         <button className="btn" onClick={doLogout}>退出</button>
       </div>
 
@@ -200,10 +215,16 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             </button>
           ))}
         </div>
+        {range >= 30 ? (
+          <div className="seg" role="group" aria-label="时间粒度">
+            <button aria-pressed={granularity === 'day'} onClick={() => setGranularity('day')}>按日</button>
+            <button aria-pressed={granularity === 'week'} onClick={() => setGranularity('week')}>按周</button>
+          </div>
+        ) : null}
         <span className="flabel">产品线</span>
         <div className="chips" role="group" aria-label="产品线过滤">
           <button className="chip" aria-pressed={line === null}
-            onClick={() => setLine(line === null ? null : null)}>全部</button>
+            onClick={() => setLine(null)}>全部</button>
           {ALL_LINES.map((key) => (
             <button className="chip" key={key} aria-pressed={line === key}
               onClick={() => setLine(line === key ? null : key)}>
@@ -236,7 +257,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         ) : null}
 
         <div className="tiles data-card">
-          <div className="tile"><div className="label">事件总数</div><div className="value">{current ? fmt(totals) : '—'}</div><div className="delta">近 {range} 天 · {line ? LINE_NAME[line] : '全部产品线'}</div></div>
+          <div className="tile"><div className="label">事件总数</div><div className="value">{current ? fmt(totals) : '—'}</div><div className="delta">近 {range} 天{weekly ? ' · 按周桶聚合' : ''} · {line ? LINE_NAME[line] : '全部产品线'}</div></div>
           <div className="tile"><div className="label">已捕获错误率</div><div className="value">{current && totals ? `${((errs / totals) * 100).toFixed(1)}%` : '—'}</div><div className="delta">口径含 deadline 与 render 非法输入；不含被 kill/OOM</div></div>
           <div className="tile"><div className="label">活跃主体</div><div className="value">{current && !noSubjectLine ? fmt(subjCount) : '—'}</div><div className="delta">{noSubjectLine ? '该线无主体维度（上报不含 subject_hash）' : '假名哈希粒度（第二层 tk 上报）'}</div></div>
           <div className="tile"><div className="label">今日写入</div><div className="value">{current ? fmt(today) : '—'}</div><div className="delta">按线日上限收敛存储</div></div>
@@ -245,7 +266,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="card data-card">
           <div className="card-head">
             <h2>请求量</h2>
-            <span className="sub">近 {range} 天 · {bucketWord}{lineWord}</span>
+            <span className="sub">近 {range} 天{weekly ? ' · 按周桶（日桶聚合）' : ` · ${bucketWord}`}{lineWord}</span>
             <span className="spacer" />
             {legend(volSeries, volHasData, modeVol)}
             <div className="seg" role="group" aria-label="请求量视图切换" style={{ visibility: volHasData ? 'visible' : 'hidden' }}>
@@ -290,7 +311,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="card data-card">
           <div className="card-head">
             <h2>活跃主体</h2>
-            <span className="sub">假名哈希 = SHA-256(pepper+tenantKey) 前 16 位小写 hex · 非匿名：持有 pepper 者可对已知 tenantKey 比对识别，pepper 随捷径包公开</span>
+            <span className="sub">假名哈希 = SHA-256(pepper+tenantKey) 前 16 位小写 hex · 非匿名：持有 pepper 者可对已知 tenantKey 比对识别，pepper 随捷径包公开{subjectRows.length >= 100 ? ' · 各线按事件数 Top 100 聚合' : ''}</span>
             <span className="spacer" />
             <button className="btn" onClick={exportSubjects} style={{ visibility: !noSubjectLine && subjectRows.length ? 'visible' : 'hidden' }}>导出 CSV</button>
           </div>

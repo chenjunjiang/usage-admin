@@ -75,6 +75,31 @@ export interface FilledPoint {
   full: string;
 }
 
+/** 上海自然周（周一为始）聚合日桶——spec「周视图由日桶在前端聚合」（评审 P1-6） */
+export function groupByWeek(points: FilledPoint[]): FilledPoint[] {
+  const out: FilledPoint[] = [];
+  let cur: { total: number; errors: number; start: string; end: string } | null = null;
+  // 该上海日期是本周第几天（周一=0）：以 +08:00 午间时刻取星期，避免 UTC 日界歧义
+  const daysFromMonday = (dateStr: string): number => {
+    const dow = new Date(`${dateStr}T12:00:00+08:00`).getUTCDay(); // 0=Sun..6=Sat
+    return (dow + 6) % 7;
+  };
+  const weekKeyOf = (p: FilledPoint): number => shanghaiDayStart(p.full) - daysFromMonday(p.full) * DAY_MS;
+  for (const p of points) {
+    const wk = weekKeyOf(p);
+    if (cur && shanghaiDayStart(cur.start) - daysFromMonday(cur.start) * DAY_MS === wk) {
+      cur.total += p.total;
+      cur.errors += p.errors;
+      cur.end = p.full;
+    } else {
+      if (cur) out.push({ total: cur.total, errors: cur.errors, label: `${cur.start.slice(5)}~${cur.end.slice(5)}`, full: `${cur.start}~${cur.end}` });
+      cur = { total: p.total, errors: p.errors, start: p.full, end: p.full };
+    }
+  }
+  if (cur) out.push({ total: cur.total, errors: cur.errors, label: `${cur.start.slice(5)}~${cur.end.slice(5)}`, full: `${cur.start}~${cur.end}` });
+  return out;
+}
+
 /** API 曲线行补零对齐到桶轴（API bucket=ISO 时刻串；日桶按上海日期映射，时桶按对齐时刻映射） */
 export function fillCurves(rows: Array<{ bucket: string; total: number; errors: number }>, axis: BucketAxis[]): FilledPoint[] {
   const byKey = new Map<string | number, { total: number; errors: number }>();

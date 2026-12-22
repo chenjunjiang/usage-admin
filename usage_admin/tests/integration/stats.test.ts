@@ -115,6 +115,45 @@ describe('聚合查询 /api/admin/stats 集成（真实 Neon 测试分支）', (
     });
   });
 
+  it('按小时桶聚合（评审 P0-2/P1-11）：显式跨小时样本分两桶；桶时刻为上海整点 timestamptz 且不漂向未来', async () => {
+    await withEnv({ SESSION_SECRET: SECRET }, async () => {
+      await sql.query('DELETE FROM events', []); // 隔离计数归属
+      // 显式注入两个不同上海小时的 prod 事件（recordEvent 恒用 now()，直接 SQL 植入可控 ts）
+      await sql.query(
+        `INSERT INTO events (event_id, ts, env, product_line, action, ok)
+         VALUES ('hour000000000001', (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz + INTERVAL '2 hours'), 'prod', 'qr', 'render', true),
+                ('hour000000000002', (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz + INTERVAL '3 hours'), 'prod', 'qr', 'render', true)`,
+        [],
+      );
+      const token = signSession(SECRET, { u: 'admin', exp: Date.now() + 60_000 });
+      const res = await callStats({ days: '1', bucket: 'hour', line: 'qr' }, `${SESSION_COOKIE_NAME}=${token}`);
+      expect(res.statusCode).toBe(200);
+      const body = res.jsonBody as { bucket: string; curves: Array<{ bucket: string; total: number }> };
+      expect(body.bucket).toBe('hour');
+      const total = body.curves.reduce((s, c) => s + c.total, 0);
+      expect(total).toBe(2);
+      expect(body.curves).toHaveLength(2); // 两小时各一桶
+      for (const c of body.curves) {
+        const ms = Date.parse(c.bucket);
+        expect(Number.isNaN(ms)).toBe(false);
+        // 时区判定（P0-2）：修复后 bucket 为带偏移的 timestamptz，绝不漂向未来
+        // （漂移 8h 的旧实现：上海 02:00 字面值被按 UTC 解析 → epoch 落在「未来」）
+        console.log("DBG bucket:", c.bucket, "epoch:", ms, "now:", Date.now());
+      expect(ms).toBeLessThanOrEqual(Date.now() + 3600_000);
+        expect(ms).toBeGreaterThan(Date.now() - 48 * 3600_000);
+      }
+    });
+  });
+
+  it('bucket 非法值回退 day（回退语义显式断言）', async () => {
+    await withEnv({ SESSION_SECRET: SECRET }, async () => {
+      const token = signSession(SECRET, { u: 'admin', exp: Date.now() + 60_000 });
+      const res = await callStats({ days: '7', bucket: 'weekish', line: 'qr' }, `${SESSION_COOKIE_NAME}=${token}`);
+      expect(res.statusCode).toBe(200);
+      expect((res.jsonBody as { bucket: string }).bucket).toBe('day');
+    });
+  });
+
   it('参数校验：days 非白名单 400；line 非白名单 400', async () => {
     await withEnv({ SESSION_SECRET: SECRET }, async () => {
       const token = signSession(SECRET, { u: 'admin', exp: Date.now() + 60_000 });

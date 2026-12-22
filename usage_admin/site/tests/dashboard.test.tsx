@@ -150,7 +150,7 @@ describe('Dashboard 过滤与空态', () => {
       Promise.resolve(respFor(line, { limit_hits: line === 'qr' ? [{ env: 'prod', product_line: 'qr', n: 10000 }] : [{ env: 'test', product_line: 'qr', n: 999 }] })),
     );
     render(<Dashboard onLogout={() => undefined} />);
-    expect(await screen.findByText(/二维码捷径线今日埋点写入已触顶/)).toBeTruthy();
+    expect(await screen.findByText(/二维码捷径线今日写入计数 .*已达日上限/)).toBeTruthy();
     expect(screen.queryByText(/999/)).toBeNull(); // test 环境触顶不入运营视图
   });
 });

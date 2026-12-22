@@ -6,8 +6,8 @@ import type { StoredEvent } from './ingest';
 import { ingestDailyLimit } from './config';
 
 export interface RecordOutcome {
-  /** false=超日上限被拒（429） */
-  accepted: boolean;
+  /** true=超日上限（429）；幂等重试（touched=0）不算超限——评审 P0-3 */
+  rateLimited: boolean;
   /** 该 env×线×日计数器落库后的值（含重复 event_id 与超限请求的递增，如实） */
   n: number;
 }
@@ -46,7 +46,7 @@ export async function recordEvent(sql: Sql, event: StoredEvent, dailyLimit: numb
     ],
   )) as Array<{ n: string | number; touched: number }>;
   const n = Number(rows[0]?.n ?? 0);
-  return { accepted: rows[0]?.touched === 1, n };
+  return { rateLimited: n > dailyLimit, n };
 }
 
 export interface CurvePoint {
@@ -55,37 +55,63 @@ export interface CurvePoint {
   errors: number;
 }
 
-/** product_line × 时/日桶聚合（Asia/Shanghai），env='prod' 过滤；已捕获错误率口径=含 deadline（不含被 kill/OOM） */
+/**
+ * 聚合窗口起点（Asia/Shanghai 日界对齐——评审 P1-7）：day 分支使用 $n 占位；hour 分支为固定 24 整点（无占位）
+ */
+function windowStartExpr(bucket: 'hour' | 'day', daysParam: string): string {
+  if (bucket === 'hour') {
+    return `((date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') - INTERVAL '23 hours') AT TIME ZONE 'Asia/Shanghai')`;
+  }
+  // 实测本 PG：`(date) AT TIME ZONE zone` 产出 UTC 午夜+8h（上海 08:00）——日界错位 8h。
+  // 故用显式 +08 偏移字符串构造上海日界零点，行为与 PG 版本解耦
+  return `(((now() AT TIME ZONE 'Asia/Shanghai')::date - (${daysParam}::int - 1))::text || ' 00:00:00+08')::timestamptz`;
+}
+
+/** product_line × 时/日桶聚合（Asia/Shanghai），env='prod' 过滤；已捕获错误率口径=含 deadline（不含被 kill/OOM）
+ *  时区修正（评审 P0-2）：date_trunc 产出无时区 timestamp，必须第二次 AT TIME ZONE 转回 timestamptz，
+ *  否则驱动按运行时区（Vercel TZ=UTC）解析致小时桶漂移 8 小时 */
 export async function queryCurves(sql: Sql, days: number, bucket: 'hour' | 'day', line: string | null): Promise<CurvePoint[]> {
   const bucketExpr =
     bucket === 'hour'
-      ? "date_trunc('hour', ts AT TIME ZONE 'Asia/Shanghai')"
-      : "date_trunc('day', ts AT TIME ZONE 'Asia/Shanghai')";
-  const lineCond = line !== null ? ' AND product_line = $2' : '';
+      ? "date_trunc('hour', ts AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'"
+      : "date_trunc('day', ts AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'";
+  // PG 占位符必须 $1..$N 连续提供：hour 分支无 days，line 占位用 $1；day 分支 line 占位 $2（评审修复补）
+  const lineParam = bucket === 'hour' ? '$1' : '$2';
+  const lineCond = line !== null ? ` AND product_line = ${lineParam}` : '';
+  const params: unknown[] = bucket === 'hour' ? (line !== null ? [line] : []) : line !== null ? [days, line] : [days];
+  const startExpr =
+    bucket === 'hour'
+      ? "((date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') - INTERVAL '23 hours') AT TIME ZONE 'Asia/Shanghai')"
+      : "(((now() AT TIME ZONE 'Asia/Shanghai')::date - ($1::int - 1)) AT TIME ZONE 'Asia/Shanghai')";
   const rows = (await sql.query(
     `SELECT ${bucketExpr} AS bucket, count(*)::int AS total, count(*) FILTER (WHERE ok = false)::int AS errors
-     FROM events WHERE env = 'prod' AND ts >= now() - ($1::int * INTERVAL '1 day')${lineCond}
+     FROM events WHERE env = 'prod' AND ts >= ${startExpr}${lineCond}
      GROUP BY bucket ORDER BY bucket`,
-    line !== null ? [days, line] : [days],
+    params,
   )) as Array<{ bucket: string; total: number; errors: number }>;
   return rows;
 }
 
-/** params 档位分布（按线的每个白名单键各查 Top20；无 params 线返回空表） */
+/** params 档位分布（按线的每个白名单键各查 Top20；无 params 线返回空表；窗口与曲线同起点——P1-7 口径自洽） */
 export async function queryDistribution(
   sql: Sql,
   days: number,
   line: string,
+  bucket: 'hour' | 'day' = 'day',
 ): Promise<Record<string, Record<string, number>>> {
   const spec = SCHEMA.lines[line];
   const keys = spec && spec.params ? Object.keys(spec.params) : [];
+  // 占位符按分支精确匹配：day 用 $1(起点)/$2(线)/$3(键)；hour 无 $1，键占位顺移
+  const lineParam = bucket === 'hour' ? '$1' : '$2'; // PG 占位符必须 $1..$N 连续提供（hour 无 days 占位）
+  const keyParam = bucket === 'hour' ? '$2' : '$3';
+  const startExpr = windowStartExpr(bucket, '$1');
   const entries = await Promise.all(
     keys.map(async (key) => {
       const rows = (await sql.query(
-        `SELECT params ->> $3 AS v, count(*)::int AS n FROM events
-         WHERE env = 'prod' AND product_line = $2 AND params ? $3 AND ts >= now() - ($1::int * INTERVAL '1 day')
+        `SELECT params ->> ${keyParam} AS v, count(*)::int AS n FROM events
+         WHERE env = 'prod' AND product_line = ${lineParam} AND params ? ${keyParam} AND ts >= ${startExpr}
          GROUP BY v ORDER BY n DESC LIMIT 20`,
-        [days, line, key],
+        bucket === 'hour' ? [line, key] : [days, line, key],
       )) as Array<{ v: string | null; n: number }>;
       const dist: Record<string, number> = {};
       for (const r of rows) {
@@ -104,14 +130,22 @@ export interface SubjectRow {
   last_ts: string;
 }
 
-/** 活跃主体（假名粒度，按 subject_kind 分列），env='prod' 过滤 */
-export async function querySubjects(sql: Sql, days: number, line: string | null): Promise<SubjectRow[]> {
-  const lineCond = line !== null ? ' AND product_line = $2' : '';
+/** 活跃主体（假名粒度，按 subject_kind 分列；窗口与曲线同起点——P1-7） */
+export async function querySubjects(
+  sql: Sql,
+  days: number,
+  line: string | null,
+  bucket: 'hour' | 'day' = 'day',
+): Promise<SubjectRow[]> {
+  const lineParam = bucket === 'hour' ? '$1' : '$2';
+  const lineCond = line !== null ? ` AND product_line = ${lineParam}` : '';
+  const params: unknown[] = bucket === 'hour' ? (line !== null ? [line] : []) : line !== null ? [days, line] : [days];
+  const startExpr = windowStartExpr(bucket, '$1');
   const rows = (await sql.query(
     `SELECT subject_kind, subject_hash, count(*)::int AS n, max(ts)::text AS last_ts
-     FROM events WHERE env = 'prod' AND subject_hash IS NOT NULL AND ts >= now() - ($1::int * INTERVAL '1 day')${lineCond}
+     FROM events WHERE env = 'prod' AND subject_hash IS NOT NULL AND ts >= ${startExpr}${lineCond}
      GROUP BY subject_kind, subject_hash ORDER BY n DESC LIMIT 100`,
-    line !== null ? [days, line] : [days],
+    params,
   )) as Array<{ subject_kind: string | null; subject_hash: string; n: number; last_ts: string }>;
   return rows;
 }
@@ -146,7 +180,7 @@ export async function runCleanup(sql: Sql): Promise<CleanupOutcome> {
   const evRows = (await sql.query(
     `WITH del AS (
        DELETE FROM events
-       WHERE ts < ((now() AT TIME ZONE 'Asia/Shanghai')::date - INTERVAL '92 days') AT TIME ZONE 'Asia/Shanghai'
+       WHERE ts < (((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:00:00+08')::timestamptz - INTERVAL '92 days')
        RETURNING 1
      ) SELECT count(*)::int AS n FROM del`,
     [],
