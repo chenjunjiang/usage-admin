@@ -18,6 +18,7 @@
 - [ ] 2.3 已上架 listing 合规自检清单补**两段式**口径（「匿名统计」第一层 /「假名化主体标识」第二层——**第二段照抄 D3 边界句，OQ ④ 核实前不写「不可反推」**；含渲染 URL 进边缘缓存键既有事实、第二层 tk、runtime 日志不含查询串〔**qr 线 2026-12-21 实测样本，wm/cmp 未复测按保守表述**〕；**覆盖对象含 print_dock 的边栏插件 listing**〔M0-12 口径适用对象〕）——文案备好后【需项目方授权，不自动执行】按「编辑已有 listing」提交
   - 进度（2026-12-22）：**文案备稿完成** docs/listing-compliance-copy-20261222.md（段落 A～E 按线取用：qr/wm/cmp 两段全用、print_dock 段 C+E、scan 段 D；边界句照抄 D3、无「不可反推」表述；提交清单齐）
   - **门禁调整（项目方 2026-12-22 拍板「选项 A：并行走」）**：原「审核通过且线上可见为组 4/5 开工门禁」放宽为——**组 4/5 插桩代码先行，部署上线（开始收集）当日 listing 提交同步发出（提交在先即可，不等审核通过）**。理由：线上未收集前 listing 现状准确；开始收集当日履行告知提交即合规窗口风险可忽略（匿名统计不含任何身份与内容）。**listing 提交最迟不得晚于组 4 首次生产部署**
+  - **二次调整（项目方 2026-12-22 最终拍板，覆盖前条）**：**listing 不单独提审——推迟到第二层捷径提审（7.4，平台审核制绕不开，申报材料须如实更新）时一并处理；第一层匿名统计上线与 listing 更新之间的条目不符窗口由项目方知情接受**（飞书商店提交时审、不主动扫描已上架应用后端行为；匿名统计用户无感知，投诉/复查概率可忽略；下架风险仅在提审申报不实时才实际存在）
 
 ## 3. admin 站点 [P]（与组 4、组 5 并行；依赖组 1、2.1、2.2，**不依赖 2.3 审核**）
 
@@ -31,8 +32,10 @@
 
 - [ ] 4.1 qr-render-api：**显式导出 `maxDuration`（qr=60、wm/cmp=30；模块加载断言 `maxDuration−8 > 5`）** + `lib/telemetry.ts`（`waitUntil` 响应后上报 + **看门狗**〔method 检查后安装、上限 −8s 先到记 `deadline`；once 只约束正常上报路径 + **finally 渲染退出路径（成功/RenderError/异常；405 在安装前无定时器可清）clearTimeout + settle**〕+ **deadline 补发自愈**（同 event_id 补发 ok=true）+ `event_id` 幂等键 + params 归一化 + err_kind 调用侧判定（`RenderError`→`render`、AbortError→`upstream_timeout`〔**首验 `lib/render` 是否包装上游中止**，包装则映射如实调整〕）+ `tk` 透传三态 + `X-Event-Id` 响应头 + `USAGE_TELEMETRY` 开关）+ **全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单）** + handler 行级接线 + 新增 `@vercel/functions` 依赖 + 单测（**实施首验 waitUntil 在 `@vercel/node` 下生效**，退化路径 `res.on('finish')` 备用；响应先于上报写出【ingest 延迟 3s 断言】；**fake timers 断言渲染退出路径均无挂起定时器（405 在安装前，无定时器可清）、waitUntil 收到的 promise 全部 settle**；哨兵值不出现在事件任何字段 / params 归一化 / deadline 补发 / fetch stub 注入断言吞错——单元边界）
   - 进度（2026-12-22）：**代码+单测完成**——`lib/telemetry.ts`（常量锚定 maxDuration=60+模块加载断言/看门狗 promise settle 机制/once 正常路径/deadline 补发自愈/err_kind duck 类型判定〔qr 线 renderCode 无上游 fetch，AbortError 映射保留供 wm/cmp 用〕/tk 三态/档位归一化丢键/reportWithRetry 2.5s×2 仅 5xx 与网络错重试、429 不重试）+ code.ts 接线（405 在安装前/maxDuration 显式导出/X-Event-Id 头/吞错不影响出图）+ @vercel/functions 依赖 + 权威拷贝入 contractScope + 单测 17 例全绿（28/28，typecheck 干净）。**剩余=waitUntil 在真实 @vercel/node 下的生效性首验（OQ ⑦，随 4.2 部署真表验证；退化路径 res.on('finish') 备用未实现——首验通过则无需）**；勘误：本轮自建单测抓出 reportOnce 返回 void 致恒重试的实现缺陷（tests 先行红→修绿）
-- [ ] 4.2 渲染项目 Vercel 生产 env 配置（`TELEMETRY_URL`/`TELEMETRY_TOKEN`/`USAGE_TELEMETRY=on`，仅 production 环境；Preview 不配置默认停报）+ qr 部署 + **部署前采函数时长基线** + 真表端到端（**打 prod 桶：低峰 + `X-Event-Id` 响应头+ts 窗口定位测试行〔`X-Event-Id` 会被边缘缓存连带缓存：测试 URL 用唯一 data 哨兵，删行前核对 ts 与档位组合〕，验证后删除该行【生产删行需项目方授权】**）
-- [ ] 4.3 **停报演练**（回滚手段实证，前置于试运行与扩线）：qr 上演练 `USAGE_TELEMETRY=off` + 重新部署 → 断言无新事件 → 恢复（实证 env 重新部署生效时延，回滚依据）
+- [x] 4.2 渲染项目 Vercel 生产 env 配置（`TELEMETRY_URL`/`TELEMETRY_TOKEN`/`USAGE_TELEMETRY=on`，仅 production 环境；Preview 不配置默认停报）+ qr 部署 + **部署前采函数时长基线** + 真表端到端（**打 prod 桶：低峰 + `X-Event-Id` 响应头+ts 窗口定位测试行〔`X-Event-Id` 会被边缘缓存连带缓存：测试 URL 用唯一 data 哨兵，删行前核对 ts 与档位组合〕，验证后删除该行【生产删行需项目方授权】**）
+  - 完成（2026-12-22 20:00）：env 三键 production 配置（值经 stdin 未打印）+ CLI 部署 READY（dpl_3eVK…，alias qr.snapdiff.app）+ 基线全团队 30m 调用 5 次/CPU avg 67ms（OQ ⑨ 降级口径）+ 真表首验 7/7（**OQ ⑦ waitUntil 真实生效实锤**，退化路径无需实现）——evidence/qr-telemetry-deploy-20261222.md；验证行 f5cb3dd1b93e6a0b 形态与正常业务事件无异，删行待授权（默认可留）
+- [x] 4.3 **停报演练**（回滚手段实证，前置于试运行与扩线）：qr 上演练 `USAGE_TELEMETRY=off` + 重新部署 → 断言无新事件 → 恢复（实证 env 重新部署生效时延，回滚依据）
+  - 完成（2026-12-22 20:15）：off 态出图 200 正常/无头/库侧断流窗口 0 事件；恢复 on 头回归+事件落库；**env 重新部署生效时延实测 ~60s**（回滚依据）——同 evidence 文档
 - [ ] 4.4 **qr 24h 试运行**（独立门）：判定=库侧 `ok=false`/`err_kind` 分布无异常（含 `deadline` 占比与补发修正生效）、哨兵复查无原文、**函数时长增量 ≤ 上报耗时（对部署前基线）**；试运行结束时在 CLI 30 分钟窗口内对照平台调用数与库行数（Hobby 窗口限制）；不通过则停报回滚排查后再放行
 - [ ] 4.5 [P] wm-render-api / compress-render-api 同构（重点：`text`/`src` 哨兵断言、看门狗 `deadline`）+ 各自真表端到端（同 4.2 低峰窗口法；**cmp 无自由文本参数：用新 tmp_url 或加 nonce 查询参数〔归一化剥离〕破 24h 缓存**）
 
@@ -40,6 +43,7 @@
 
 - [x] 5.1 beacon 模块（visit + 打印预览/Word 套打执行/写回三事件；`sendBeacon` text/plain；**不含 subject_hash/env/ts/subject_kind/URL/referrer/内容**；组件内行级接线不计模块数；**全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单——print_dock 仅消费枚举与格式，第八轮 P2-2/第九轮 P2-1）**）+ 组件测试（字段白名单、触发）
   - 完成（2026-12-22）：`src/usage-beacon.ts`（四字段封闭体/sendBeacon text/plain/枚举越界忽略/2KB 体积前置/吞错）+ 四接线点（main.tsx visit、ReceiptPrint loadRecords 终态、WordMerge doPreview=word_merge、doWriteBack=word_writeback——用户取消覆盖确认不上报）+ 权威拷贝入 contractScope（现 6 仓）+ 单测 7 例（白名单/触发/吞错/无 sendBeacon 环境/格式）——print_dock 253/253 + typecheck 干净 + build 成功
+  - **部署时机（项目方 2026-12-22 确认）**：print_dock 是上架边栏插件，代码改动=插件版本更新=须走飞书提审——**beacon 改动不单独部署，随 7.4 第二层提审批次一并上线**（与三捷径 tk 同批）；5.2 浏览器实测相应顺延至提审上线后
 - [ ] 5.2 部署后浏览器实测：访问页面 → `events` 表 visit 事件落库（beacon 的 event_id 可从 DevTools 请求体读取，**按 event_id 精确定位**删除该行【生产删行需项目方授权】）；无代理直连复核
 
 ## 6. 月度对账与观测
