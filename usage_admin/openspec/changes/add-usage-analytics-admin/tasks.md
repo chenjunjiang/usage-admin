@@ -15,8 +15,9 @@
 - [x] 2.1 Vercel 项目 `usage-admin` 创建（函数区 `sin1`）+ `admin.snapdiff.app` 绑定 + 项目专属 CNAME + 断代理直连 200（家族流程）+ env 配置核对〔**显式核对 Preview：无生产 `DATABASE_URL`、无 ingest 令牌、`ALLOW_LOCALHOST_ORIGIN` 未设**（Neon 集成若自动注入则覆盖为空，第七轮 P3-4）〕
 - [x] 2.2 **ingest 生产部署冒烟**：生产链路 curl 测试令牌哨兵事件 → `events` 表 env=test 落行 → 哨兵全字段复查 → 删除该测试行【生产删行需项目方授权】；**测试令牌在生产 env 保留（发布后冒烟自检专用，受 test 日上限约束，第七轮 P3-7/P2-2）**
   - 终态（2026-12-22）：冒烟事件已落 test 桶（5 行，批次 B/C 线上验收写入）；哨兵全字段复查**干净**（全字段无 PRIVACY-SENTINEL、表结构封闭无请求头类列，生产库只读复查）；删行项经项目方确认无需处理（运营视图只读 prod 不可见 + 92 天 cleanup 自动清，当日查实 `523a7adbb09292fc` 不在库）
-- [ ] 2.3 已上架 listing 合规自检清单补**两段式**口径（「匿名统计」第一层 /「假名化主体标识」第二层——**第二段照抄 D3 边界句，OQ ④ 核实前不写「不可反推」**；含渲染 URL 进边缘缓存键既有事实、第二层 tk、runtime 日志不含查询串〔**qr 线 2026-12-21 实测样本，wm/cmp 未复测按保守表述**〕；**覆盖对象含 print_dock 的边栏插件 listing**〔M0-12 口径适用对象〕）——文案备好后【需项目方授权，不自动执行】按「编辑已有 listing」提交，**审核通过且线上可见**为组 4、组 5 的开工门禁
-  - 进度（2026-12-22）：**文案备稿完成** docs/listing-compliance-copy-20261222.md（段落 A～E 按线取用：qr/wm/cmp 两段全用、print_dock 段 C+E、scan 段 D；边界句照抄 D3、无「不可反推」表述；提交清单与门禁说明齐）——**剩余=「编辑已有 listing」提交（待项目方授权）+ 审核通过且线上可见**
+- [ ] 2.3 已上架 listing 合规自检清单补**两段式**口径（「匿名统计」第一层 /「假名化主体标识」第二层——**第二段照抄 D3 边界句，OQ ④ 核实前不写「不可反推」**；含渲染 URL 进边缘缓存键既有事实、第二层 tk、runtime 日志不含查询串〔**qr 线 2026-12-21 实测样本，wm/cmp 未复测按保守表述**〕；**覆盖对象含 print_dock 的边栏插件 listing**〔M0-12 口径适用对象〕）——文案备好后【需项目方授权，不自动执行】按「编辑已有 listing」提交
+  - 进度（2026-12-22）：**文案备稿完成** docs/listing-compliance-copy-20261222.md（段落 A～E 按线取用：qr/wm/cmp 两段全用、print_dock 段 C+E、scan 段 D；边界句照抄 D3、无「不可反推」表述；提交清单齐）
+  - **门禁调整（项目方 2026-12-22 拍板「选项 A：并行走」）**：原「审核通过且线上可见为组 4/5 开工门禁」放宽为——**组 4/5 插桩代码先行，部署上线（开始收集）当日 listing 提交同步发出（提交在先即可，不等审核通过）**。理由：线上未收集前 listing 现状准确；开始收集当日履行告知提交即合规窗口风险可忽略（匿名统计不含任何身份与内容）。**listing 提交最迟不得晚于组 4 首次生产部署**
 
 ## 3. admin 站点 [P]（与组 4、组 5 并行；依赖组 1、2.1、2.2，**不依赖 2.3 审核**）
 
@@ -29,6 +30,7 @@
 ## 4. 渲染服务插桩（合规门禁通过后；先 qr 单线试运行，通过后 wm/cmp [P]）
 
 - [ ] 4.1 qr-render-api：**显式导出 `maxDuration`（qr=60、wm/cmp=30；模块加载断言 `maxDuration−8 > 5`）** + `lib/telemetry.ts`（`waitUntil` 响应后上报 + **看门狗**〔method 检查后安装、上限 −8s 先到记 `deadline`；once 只约束正常上报路径 + **finally 渲染退出路径（成功/RenderError/异常；405 在安装前无定时器可清）clearTimeout + settle**〕+ **deadline 补发自愈**（同 event_id 补发 ok=true）+ `event_id` 幂等键 + params 归一化 + err_kind 调用侧判定（`RenderError`→`render`、AbortError→`upstream_timeout`〔**首验 `lib/render` 是否包装上游中止**，包装则映射如实调整〕）+ `tk` 透传三态 + `X-Event-Id` 响应头 + `USAGE_TELEMETRY` 开关）+ **全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单）** + handler 行级接线 + 新增 `@vercel/functions` 依赖 + 单测（**实施首验 waitUntil 在 `@vercel/node` 下生效**，退化路径 `res.on('finish')` 备用；响应先于上报写出【ingest 延迟 3s 断言】；**fake timers 断言渲染退出路径均无挂起定时器（405 在安装前，无定时器可清）、waitUntil 收到的 promise 全部 settle**；哨兵值不出现在事件任何字段 / params 归一化 / deadline 补发 / fetch stub 注入断言吞错——单元边界）
+  - 进度（2026-12-22）：**代码+单测完成**——`lib/telemetry.ts`（常量锚定 maxDuration=60+模块加载断言/看门狗 promise settle 机制/once 正常路径/deadline 补发自愈/err_kind duck 类型判定〔qr 线 renderCode 无上游 fetch，AbortError 映射保留供 wm/cmp 用〕/tk 三态/档位归一化丢键/reportWithRetry 2.5s×2 仅 5xx 与网络错重试、429 不重试）+ code.ts 接线（405 在安装前/maxDuration 显式导出/X-Event-Id 头/吞错不影响出图）+ @vercel/functions 依赖 + 权威拷贝入 contractScope + 单测 17 例全绿（28/28，typecheck 干净）。**剩余=waitUntil 在真实 @vercel/node 下的生效性首验（OQ ⑦，随 4.2 部署真表验证；退化路径 res.on('finish') 备用未实现——首验通过则无需）**；勘误：本轮自建单测抓出 reportOnce 返回 void 致恒重试的实现缺陷（tests 先行红→修绿）
 - [ ] 4.2 渲染项目 Vercel 生产 env 配置（`TELEMETRY_URL`/`TELEMETRY_TOKEN`/`USAGE_TELEMETRY=on`，仅 production 环境；Preview 不配置默认停报）+ qr 部署 + **部署前采函数时长基线** + 真表端到端（**打 prod 桶：低峰 + `X-Event-Id` 响应头+ts 窗口定位测试行〔`X-Event-Id` 会被边缘缓存连带缓存：测试 URL 用唯一 data 哨兵，删行前核对 ts 与档位组合〕，验证后删除该行【生产删行需项目方授权】**）
 - [ ] 4.3 **停报演练**（回滚手段实证，前置于试运行与扩线）：qr 上演练 `USAGE_TELEMETRY=off` + 重新部署 → 断言无新事件 → 恢复（实证 env 重新部署生效时延，回滚依据）
 - [ ] 4.4 **qr 24h 试运行**（独立门）：判定=库侧 `ok=false`/`err_kind` 分布无异常（含 `deadline` 占比与补发修正生效）、哨兵复查无原文、**函数时长增量 ≤ 上报耗时（对部署前基线）**；试运行结束时在 CLI 30 分钟窗口内对照平台调用数与库行数（Hobby 窗口限制）；不通过则停报回滚排查后再放行

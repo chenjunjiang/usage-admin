@@ -16,6 +16,10 @@
     {
       "repo": "feishu_qr_scan_shortcut",
       "path": "src/schema-constants.json"
+    },
+    {
+      "repo": "qr-render-api",
+      "path": "lib/schema-constants.json"
     }
   ],
   "topLevelAllowed": [
