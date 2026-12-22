@@ -118,13 +118,15 @@ describe('聚合查询 /api/admin/stats 集成（真实 Neon 测试分支）', (
   it('按小时桶聚合（评审 P0-2）：相对 now 植入前 2h/前 1h 整点样本，epoch 精确相等断言（无宽窗口假绿、无夜间误报）', async () => {
     await withEnv({ SESSION_SECRET: SECRET }, async () => {
       await sql.query('DELETE FROM events', []); // 隔离计数归属
-      // 相对 now() 植入：上海当前整点往前 2h/1h（任何时刻跑测均有效，昼夜无关）
-      await sql.query(
+      // 相对 now() 植入：上海当前整点往前 2h/1h（任何时刻跑测均有效，昼夜无关）；
+      // RETURNING ts 取 DB 时钟植入值作期望基准（评审定点确认：消除客户端时钟跨秒极低 flake）
+      const ins = (await sql.query(
         `INSERT INTO events (event_id, ts, env, product_line, action, ok)
          VALUES ('hour000000000001', date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai' - INTERVAL '2 hours', 'prod', 'qr', 'render', true),
-                ('hour000000000002', date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai' - INTERVAL '1 hour', 'prod', 'qr', 'render', true)`,
+                ('hour000000000002', date_trunc('hour', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai' - INTERVAL '1 hour', 'prod', 'qr', 'render', true)
+         RETURNING ts`,
         [],
-      );
+      )) as Array<{ ts: string | Date }>;
       const token = signSession(SECRET, { u: 'admin', exp: Date.now() + 60_000 });
       const res = await callStats({ days: '1', bucket: 'hour', line: 'qr' }, `${SESSION_COOKIE_NAME}=${token}`);
       expect(res.statusCode).toBe(200);
@@ -133,12 +135,43 @@ describe('聚合查询 /api/admin/stats 集成（真实 Neon 测试分支）', (
       const total = body.curves.reduce((s, c) => s + c.total, 0);
       expect(total).toBe(2);
       expect(body.curves).toHaveLength(2);
-      // 精确断言：每个桶 epoch == 植入整点的绝对时刻（修复后 bucket 为 timestamptz 零漂移；
-      // 旧 8h 漂移 bug 会使 epoch 偏 ±8h → 精确断言必红，无宽窗口假绿；相对植入无昼夜误报）
+      // 精确断言：桶 epoch == 植入整点绝对时刻（基准取自 RETURNING，全 DB 时钟；旧 8h 漂移 bug 必红）
+      const epochOf = (v: string | Date): number => (v instanceof Date ? v.getTime() : Date.parse(v));
       const epochs = body.curves.map((c) => Date.parse(c.bucket)).sort((a, b) => a - b);
-      const baseHour = Math.floor(Date.now() / 3600_000) * 3600_000; // 绝对整点基准（UTC epoch 毫秒）
-      expect(epochs[0]).toBe(baseHour - 2 * 3600_000);
-      expect(epochs[1]).toBe(baseHour - 1 * 3600_000);
+      const expected = ins.map((r) => epochOf(r.ts)).sort((a, b) => a - b);
+      expect(epochs[0]).toBe(expected[0]);
+      expect(epochs[1]).toBe(expected[1]);
+    });
+  });
+
+  it('day 桶三查询口径对齐（定点确认保留意见）：窗口起始日 00:30+08 入选、前一日 23:30+08 被日界切齐排除', async () => {
+    await withEnv({ SESSION_SECRET: SECRET }, async () => {
+      await sql.query('DELETE FROM events', []);
+      const hash = randomHex16();
+      // 显式 +08 偏移字符串构造（本 PG 的 (date) AT TIME ZONE 语义实测为上海 08:00 日界——windowStartExpr 同款构造）
+      await sql.query(
+        `INSERT INTO events (event_id, ts, env, product_line, action, ok, subject_kind, subject_hash)
+         VALUES ('dayedge00000001', ((now() AT TIME ZONE 'Asia/Shanghai')::date::text || ' 00:30:00+08')::timestamptz, 'prod', 'qr', 'render', true, 'tenant_key', $1),
+                ('dayedge00000002', (((now() AT TIME ZONE 'Asia/Shanghai')::date - 1)::text || ' 23:30:00+08')::timestamptz, 'prod', 'qr', 'render', true, 'tenant_key', $1)`,
+        [hash],
+      );
+      const token = signSession(SECRET, { u: 'admin', exp: Date.now() + 60_000 });
+      const res = await callStats({ days: '1', bucket: 'day', line: 'qr' }, `${SESSION_COOKIE_NAME}=${token}`);
+      expect(res.statusCode).toBe(200);
+      const body = res.jsonBody as {
+        curves: Array<{ bucket: string; total: number; errors: number }>;
+        subjects: Array<{ subject_kind: string | null; subject_hash: string; n: number }>;
+      };
+      // 三查询口径一致：曲线与主体同值（1 件）；旧 bug 下 08:00 起点会漏掉 00:30 样本（total=0）或窗口漂移
+      const total = body.curves.reduce((s, c) => s + c.total, 0);
+      expect(total).toBe(1);
+      expect(body.subjects.find((s) => s.subject_hash === hash)?.n).toBe(1);
+      // 唯一桶即上海今天（基准用 DB 时钟取，消跨日瞬间 flake）
+      const dRows = (await sql.query(`SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date::text AS d`, [])) as Array<{ d: string }>;
+      const shToday = dRows[0]?.d;
+      const shBucket = new Date(Date.parse(body.curves[0]?.bucket ?? '') + 8 * 3600_000).toISOString().slice(0, 10);
+      expect(body.curves).toHaveLength(1);
+      expect(shBucket).toBe(shToday);
     });
   });
 

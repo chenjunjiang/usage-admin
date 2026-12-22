@@ -261,6 +261,22 @@ describe('ingest /api/track 集成（真实 Neon 测试分支）', () => {
     });
   });
 
+  it('损坏 JSON（评审定点确认）：req.body 读取本身抛错 → 400 invalid_payload（命中 extractRawBody catch 分支）', async () => {
+    await withEnv(TOKENS, async () => {
+      const req = fakeReq({ headers: { authorization: 'Bearer local-qr-test-token' } }) as unknown as Record<string, unknown>;
+      Object.defineProperty(req, 'body', {
+        get() {
+          throw new Error('simulated @vercel/node parser failure');
+        },
+        enumerable: true,
+      });
+      const res = fakeRes();
+      await trackHandler(req as never, res as never);
+      expect(res.statusCode).toBe(400);
+      expect(res.jsonBody).toEqual({ error: 'invalid_payload' });
+    });
+  });
+
   it('浏览器通道 subject_hash: null（复核 P1-3）：出现即拒（含 null 形态）', async () => {
     await withEnv({ ALLOW_LOCALHOST_ORIGIN: '1' }, async () => {
       const res = fakeRes();
