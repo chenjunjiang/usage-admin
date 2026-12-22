@@ -245,6 +245,7 @@ $('login-form').addEventListener('submit', (ev) => {
   }
   if (!pass) return show('请输入密码。');
   err.style.display = 'none';
+  loginFails = 0; // 登录成功清零连续失败计数
   $('login-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
   $('who-name').textContent = user; // 顶栏随登录输入，不硬编码
@@ -254,6 +255,7 @@ $('logout-btn').addEventListener('click', () => {
   $('app-view').classList.add('hidden');
   $('login-view').classList.remove('hidden');
   $('f-pass').value = '';
+  loginFails = 0; // 退出清零连续失败计数（跨会话不残留）
 });
 
 /* ═══ 演示场景开关 ═══ */
@@ -305,10 +307,16 @@ $('range-seg').addEventListener('click', (ev) => {
 });
 
 /* ═══ 数据切片 ═══ */
+/* pre-layer2 场景下 scan 无事件：数据层统一剔除（全部视图/瓦片/曲线/导出与单选盲区口径一致） */
+function activeLines() {
+  const all = Object.keys(VOL);
+  return state.demo === 'pre-layer2' ? all.filter((l) => l !== 'scan') : all;
+}
+
 function slicePoints() {
   const points = [];
   if (state.range === 1) {
-    const lines = Object.keys(VOL);
+    const lines = activeLines();
     const hourly = {};
     for (const line of lines) hourly[line] = genHourly(line);
     for (let h = 0; h < 24; h++) {
@@ -320,7 +328,7 @@ function slicePoints() {
   }
   for (let i = 90 - state.range; i < 90; i++) {
     const cell = { label: dayLabel(89 - i), full: dayLabel(89 - i, true), lines: {} };
-    for (const line of Object.keys(VOL)) {
+    for (const line of activeLines()) {
       cell.lines[line] = i === 89 ? todayRow(line) : DAILY[line][i];
     }
     points.push(cell);
@@ -332,12 +340,13 @@ function slicePoints() {
 function renderSeriesCard(wrapId, seriesArr, opts) {
   const wrap = $(wrapId);
   wrap.textContent = '';
-  if (chartMode[opts.mode] === 'table') {
-    wrap.appendChild(seriesTable(seriesArr, opts));
+  if (!seriesArr.length || !seriesArr[0].points.length) {
+    // 空数据守卫先于图表/表格两分支（表格模式下空切片同样呈现空态）
+    wrap.appendChild(emptyState('◌', '暂无数据', ''));
     return;
   }
-  if (!seriesArr.length || !seriesArr[0].points.length) {
-    wrap.appendChild(emptyState('◌', '暂无数据', ''));
+  if (chartMode[opts.mode] === 'table') {
+    wrap.appendChild(seriesTable(seriesArr, opts));
     return;
   }
   const W = 1000, H = 240, L = 60, R = 18, T = 12, B = 26;
@@ -345,9 +354,13 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
   const n = seriesArr[0].points.length;
   const maxV = Math.max(1, ...seriesArr.flatMap((s) => s.points));
   const yMax = niceMax(maxV);
-  // 等距刻度：首位 5/10 → 5 等分（步长整数），其余 → 4 等分；小数位由步长决定
+  // 等距刻度：lead∈{1,2,5}（niceMax 后 lead===10 数学上不可达）。
+  // 百分比轴：lead 1/5 → 5 等分（步长整数或 0.2），lead 2 → 4 等分（0.5）；
+  // 计数轴：yMax≤5 直接 1 次/格（整数步长），杜绝小数次数刻度。
   const lead = yMax / 10 ** Math.floor(Math.log10(yMax));
-  const divisions = lead === 5 || lead === 10 ? 5 : 4;
+  const divisions = opts.percent
+    ? (lead === 1 || lead === 5 ? 5 : 4)
+    : (yMax <= 5 ? yMax : lead === 1 || lead === 5 ? 5 : 4);
   const step = yMax / divisions;
   const dec = step < 0.25 ? 2 : step < 1 ? 1 : 0;
   const x = (i) => L + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
@@ -505,33 +518,42 @@ function distCard() {
     return;
   }
   seg.classList.remove('hidden');
-  exportBtn.classList.remove('hidden');
   const keys = Object.keys(spec);
   if (!distCard.key || !keys.includes(distCard.key)) distCard.key = keys[0];
-  for (const k of keys) {
-    const b = seg.querySelector(`button[data-key="${k}"]`) ?? el('button', '', k);
-    b.dataset.key = k;
-    b.setAttribute('aria-pressed', String(k === distCard.key));
-    if (!b.parentNode) {
+  // 键集不变就不重建（就地更新 aria-pressed，保住键盘焦点）
+  const existing = [...seg.querySelectorAll('button[data-key]')];
+  const sameKeys = existing.length === keys.length && keys.every((k) => existing.some((b) => b.dataset.key === k));
+  if (!sameKeys) {
+    seg.textContent = '';
+    for (const k of keys) {
+      const b = el('button', '', k);
+      b.dataset.key = k;
       b.addEventListener('click', () => { distCard.key = k; distCard(); });
       seg.appendChild(b);
     }
+  }
+  for (const b of seg.querySelectorAll('button[data-key]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.key === distCard.key));
   }
   const points = slicePoints();
   const lineTotal = points.reduce((s, p) => s + (p.lines[line]?.total ?? 0), 0);
   body.textContent = '';
   body.style.position = 'relative';
   if (lineTotal <= 0) {
+    exportBtn.classList.add('hidden'); // 空态不提供导出（无可导数据）
     body.appendChild(emptyState('◌', '当前切片无事件', ''));
+    distCard.lastRows = [];
     return;
   }
+  exportBtn.classList.remove('hidden');
   const shares = spec[distCard.key];
   const counts = conserve(lineTotal, shares.map(([, s]) => s));
   const rows = shares
     .map(([label], i) => ({ label, value: counts[i] }))
     .sort((a, b) => (a.label === '其余' ? 1 : b.label === '其余' ? -1 : b.value - a.value)); // 「其余」恒置底
+  distCard.lastRows = rows; // CSV 导出的数据源（不经 DOM 反解析）
 
-  const maxV = Math.max(1, rows[0].value);
+  const maxV = Math.max(1, ...rows.map((r) => r.value)); // 全行取最大：「其余」置底后 rows[0] 未必最大
   const tt = el('div', 'tt');
   for (const r of rows) {
     const row = el('div', 'dist-row');
@@ -613,7 +635,7 @@ function subjectsCard() {
       merged.set(key, { ...r, lines: [r.line ?? line] });
     }
   }
-  const list = [...merged.values()].sort((a, b) => b.n - a.n);
+  const list = [...merged.values()].filter((r) => r.n > 0).sort((a, b) => b.n - a.n); // 零事件主体不入表
 
   if (!list.length) {
     body.textContent = '';
@@ -623,30 +645,39 @@ function subjectsCard() {
     return;
   }
   body.textContent = '';
-  const tb = el('table', 'data');
-  const thead = el('thead');
-  const head = el('tr');
-  head.appendChild(el('th', '', '主体类型'));
-  head.appendChild(el('th', '', '假名哈希（前 16 位）'));
-  head.appendChild(el('th', '', '产品线'));
-  head.appendChild(el('th', 'num', `事件数（近 ${state.range} 天）`));
-  head.appendChild(el('th', 'num', '最近活跃'));
-  thead.appendChild(head);
-  tb.appendChild(thead);
-  const tbody = el('tbody');
+  // spec：按 subject_kind 分列、不混列——每种主体类型独立小节
+  const byKind = new Map();
   for (const r of list) {
-    const tr = el('tr');
-    const td1 = el('td');
-    td1.appendChild(el('span', 'badge', r.kind));
-    tr.appendChild(td1);
-    tr.appendChild(el('td', 'mono', r.hash));
-    tr.appendChild(el('td', '', r.lines.map((ln) => LINE_NAME[ln]).join('、')));
-    tr.appendChild(el('td', 'num', fmt(r.n)));
-    tr.appendChild(el('td', 'num', r.last));
-    tbody.appendChild(tr);
+    if (!byKind.has(r.kind)) byKind.set(r.kind, []);
+    byKind.get(r.kind).push(r);
   }
-  tb.appendChild(tbody);
-  body.appendChild(tb);
+  for (const [kind, rows] of byKind) {
+    const section = el('div', 'subj-section');
+    const head0 = el('div', 'subj-kind');
+    head0.appendChild(el('span', 'badge', kind));
+    section.appendChild(head0);
+    const tb = el('table', 'data');
+    const thead = el('thead');
+    const head = el('tr');
+    head.appendChild(el('th', '', '假名哈希（前 16 位）'));
+    head.appendChild(el('th', '', '产品线'));
+    head.appendChild(el('th', 'num', `事件数（近 ${state.range} 天）`));
+    head.appendChild(el('th', 'num', '最近活跃'));
+    thead.appendChild(head);
+    tb.appendChild(thead);
+    const tbody = el('tbody');
+    for (const r of rows) {
+      const tr = el('tr');
+      tr.appendChild(el('td', 'mono', r.hash));
+      tr.appendChild(el('td', '', r.lines.map((ln) => LINE_NAME[ln]).join('、')));
+      tr.appendChild(el('td', 'num', fmt(r.n)));
+      tr.appendChild(el('td', 'num', r.last));
+      tbody.appendChild(tr);
+    }
+    tb.appendChild(tbody);
+    section.appendChild(tb);
+    body.appendChild(section);
+  }
 }
 
 /* ═══ 瓦片 / 触顶 / 口径 / CSV ═══ */
@@ -702,13 +733,16 @@ function glossary() {
 }
 
 function download(name, rows) {
-  const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }); // 显式 UTF-8 BOM（Excel 中文表头）
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000); // Safari 下同步 revoke 会取消异步下载
 }
+
+/* RFC 4180 最小转义（值含逗号/引号/换行时加引号） */
+const csvCell = (s) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : String(s));
 
 $('csv-btn').addEventListener('click', () => {
   const points = slicePoints();
@@ -727,11 +761,10 @@ $('csv-btn').addEventListener('click', () => {
 });
 
 $('dist-csv-btn').addEventListener('click', () => {
+  // 由数据数组生成（不经 DOM 反解析），值走 RFC 4180 转义
   const rows = ['档位键,档位值,次数'];
-  for (const row of $('dist-body').querySelectorAll('.dist-row')) {
-    const label = row.querySelector('span').textContent;
-    const val = row.querySelector('span:last-child').textContent.replace(' 次', '').replaceAll(',', '');
-    rows.push(`${distCard.key},${label},${val}`);
+  for (const r of distCard.lastRows ?? []) {
+    rows.push([csvCell(distCard.key), csvCell(r.label), r.value].join(','));
   }
   download(`usage_demo_dist_${state.line}_${distCard.key}_${state.range}d.csv`, rows);
 });
@@ -764,7 +797,7 @@ function renderAll() {
   const points = slicePoints();
   const labels = points.map((p) => p.label);
   const fulls = points.map((p) => p.full);
-  const shown = state.line ? [state.line] : Object.keys(VOL);
+  const shown = state.line ? [state.line] : activeLines();
   const mk = (line, val) => ({ name: LINE_NAME[line], color: LINE_COLOR[line], points: points.map(val), labels, fulls });
   const volSeries = shown.map((line) => mk(line, (p) => p.lines[line]?.total ?? 0));
   const errSeries = shown.map((line) => mk(line, (p) => {
@@ -773,8 +806,9 @@ function renderAll() {
   }));
 
   const bucketWord = state.range === 1 ? '按小时桶（Asia/Shanghai）' : '按日桶（Asia/Shanghai）';
-  $('vol-sub').textContent = `近 ${state.range} 天 · ${bucketWord}`;
-  $('err-sub').textContent = '已捕获错误 = ok=false（含 deadline、render 非法输入；不含被 kill/OOM）';
+  const lineWord = state.line ? ` · ${LINE_NAME[state.line]}` : '';
+  $('vol-sub').textContent = `近 ${state.range} 天 · ${bucketWord}${lineWord}`;
+  $('err-sub').textContent = `已捕获错误 = ok=false（含 deadline、render 非法输入；不含被 kill/OOM）${lineWord}`;
   const legendFor = (id, arr, mode) => {
     const box = $(id);
     box.textContent = '';
