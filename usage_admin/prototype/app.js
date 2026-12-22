@@ -98,13 +98,17 @@ function todayRow(line) {
   return row;
 }
 
-/* 1 天视图：当日总量钟形分布到 24 小时；错误数守恒分配并逐时钳制 ≤ 当时总量 */
+/* 1 天视图：当日总量钟形分布到 24 小时；错误数用独立微扰权重守恒分配并逐时钳制 ≤ 当时总量
+   （种子取整名哈希——R6：charCodeAt(1) 在 qr/print_dock、wm/cmp 间碰撞致曲线同形） */
 function genHourly(line) {
   const today = todayRow(line);
-  const rnd = mulberry32(line.charCodeAt(1) * 13 + 7);
-  const w = Array.from({ length: 24 }, (_, h) => Math.exp(-(((h - 14) ** 2) / 40)) + rnd() * 0.08);
+  const nameSeed = [...line].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
+  const rnd = mulberry32(nameSeed);
+  const rndE = mulberry32(nameSeed ^ 0x9e3779b9);
+  const w = Array.from({ length: 24 }, (_, h) => Math.exp(-(((h - 14) ** 2) / 40)) + rnd() * 0.12);
+  const we = w.map((x) => x * (0.75 + rndE() * 0.5)); // 错误分布独立微扰（不与总量完全同形）
   const totals = conserve(today.total, w);
-  const errors = conserve(today.errors, w);
+  const errors = conserve(today.errors, we);
   return totals.map((t, h) => ({ total: t, errors: Math.min(errors[h], t) }));
 }
 
@@ -130,28 +134,30 @@ const DIST_SHAPE = {
   },
 };
 
-/* ── 活跃主体（假名哈希演示值；n 由切片该线总量×主体覆盖率守恒拆分，恒为事件子集） ── */
+/* ── 活跃主体（假名哈希演示值；n 由切片该线总量×主体覆盖率守恒拆分，恒为事件子集；
+   back=最近活跃距今天数【固定配置，不随 range 变化——满足 MAX(ts) 单调性】，
+   back<range 才可见（窗口外主体隐去）） ── */
 const SUBJECTS_BASE = {
   qr: {
     coverage: 0.72,
     rows: [
-      { kind: 'tenant_key', hash: '3f9a1c47e2b08d55', w: 0.52 },
-      { kind: 'tenant_key', hash: 'a84d02f6be91cc30', w: 0.33 },
-      { kind: 'tenant_key', hash: 'c07b93da41f65e12', w: 0.15 },
+      { kind: 'tenant_key', hash: '3f9a1c47e2b08d55', w: 0.52, back: 0 },
+      { kind: 'tenant_key', hash: 'a84d02f6be91cc30', w: 0.33, back: 0 },
+      { kind: 'tenant_key', hash: 'c07b93da41f65e12', w: 0.15, back: 4 },
     ],
   },
   wm: {
     coverage: 0.55,
     rows: [
-      { kind: 'tenant_key', hash: 'a84d02f6be91cc30', w: 0.64 },
-      { kind: 'tenant_key', hash: '5e21d8c0a9f74b66', w: 0.36 },
+      { kind: 'tenant_key', hash: 'a84d02f6be91cc30', w: 0.64, back: 0 },
+      { kind: 'tenant_key', hash: '5e21d8c0a9f74b66', w: 0.36, back: 6 },
     ],
   },
   cmp: {
     coverage: 0.62,
     rows: [
-      { kind: 'tenant_key', hash: 'c07b93da41f65e12', w: 0.67 },
-      { kind: 'tenant_key', hash: '9b64e07f13d2ac58', w: 0.33 },
+      { kind: 'tenant_key', hash: 'c07b93da41f65e12', w: 0.67, back: 2 },
+      { kind: 'tenant_key', hash: '9b64e07f13d2ac58', w: 0.33, back: 12 },
     ],
   },
 };
@@ -163,15 +169,14 @@ function subjectsForRange(lineTotals) {
   const out = {};
   for (const [line, spec] of Object.entries(SUBJECTS_BASE)) {
     const pool = Math.round((lineTotals[line] ?? 0) * spec.coverage);
-    const ns = conserve(pool, spec.rows.map((r) => r.w));
-    const rows = spec.rows.map((r, i) => {
-      const h1 = parseInt(r.hash.slice(8, 10), 16);
-      const h2 = parseInt(r.hash.slice(12, 16), 16);
-      const back = h1 % Math.max(1, state.range); // 窗口内确定一天
-      const hh = String(8 + (h2 % 10)).padStart(2, '0');
-      const mm = String((h2 * 7) % 60).padStart(2, '0');
-      return { kind: r.kind, hash: r.hash, n: ns[i], last: `${dayLabel(back, true)} ${hh}:${mm}` };
-    }).filter((r) => r.n > 0);
+    const visible = spec.rows.filter((r) => r.back < state.range);
+    const ns = conserve(pool, visible.map((r) => r.w));
+    const rows = visible.map((r, i) => ({
+      kind: r.kind,
+      hash: r.hash,
+      n: ns[i],
+      last: `${dayLabel(r.back, true)} ${r.back === 0 ? '08:41' : '1' + (r.back % 9) + ':' + String((r.back * 13) % 60).padStart(2, '0')}`,
+    })).filter((r) => r.n > 0);
     if (rows.length) out[line] = rows;
   }
   return out;
@@ -260,8 +265,22 @@ $('logout-btn').addEventListener('click', () => {
   $('f-pass').value = '';
   loginFails = 0; // 退出清零连续失败计数（跨会话不残留）
   $('who-name').textContent = '—';
+  // 会话状态复位：从 pre-layer2+scan 登出再登录不得沿用上一会话过滤与盲区视图
+  state.range = 7;
+  state.line = null;
+  state.demo = 'normal';
+  chartMode.vol = 'chart';
+  chartMode.err = 'chart';
+  for (const b of $('range-seg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.range) === 7));
+  for (const b of $('demo-seg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.demo === 'normal'));
+  for (const b of document.querySelectorAll('[data-viewtoggle]')) {
+    for (const btn of b.querySelectorAll('button[data-view]')) btn.setAttribute('aria-pressed', String(btn.dataset.view === 'chart'));
+  }
+  syncLineChips();
+  $('blind-strip').classList.add('hidden');
+  document.querySelectorAll('.data-card').forEach((c) => c.classList.remove('hidden'));
   // 清空上一会话渲染残留：容器 + 瓦片/文案/图例全部复位（未登录态不含任何聚合数值）
-  for (const id of ['vol-chart', 'err-chart', 'dist-body', 'subj-body']) $(id).textContent = '';
+  for (const id of ['vol-chart', 'err-chart', 'dist-body', 'subj-body', 'dist-key-seg']) $(id).textContent = '';
   for (const id of ['t-total', 't-err', 't-subj', 't-today']) $(id).textContent = '—';
   for (const id of ['t-total-d', 't-today-d']) $(id).textContent = '';
   for (const id of ['vol-sub', 'err-sub', 'limit-text', 'vol-legend', 'err-legend']) $(id).textContent = '';
@@ -351,8 +370,8 @@ function slicePoints() {
 function renderSeriesCard(wrapId, seriesArr, opts) {
   const wrap = $(wrapId);
   wrap.textContent = '';
-  if (!seriesArr.length || !seriesArr[0].points.length) {
-    // 空数据守卫先于图表/表格两分支（表格模式下空切片同样呈现空态）
+  if (!seriesArr.length || !seriesArr[0].points.length || seriesArr.every((s) => s.points.every((v) => v === null))) {
+    // 空数据守卫先于图表/表格两分支（含全 null 零流量切片——否则画出空白坐标网）
     wrap.appendChild(emptyState('◌', '暂无数据', ''));
     return;
   }
@@ -418,7 +437,7 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
   }
 
   for (const s of seriesArr) {
-    // null（零流量桶）处断线：连续非 null 段各自成 path
+    // null（零流量桶）处断线：连续非 null 段各自成 path；孤立单点只画圆点（裸 M 不渲染像素）
     const segs = [];
     let cur = [];
     s.points.forEach((v, i) => {
@@ -428,15 +447,7 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
       } else cur.push([i, v]);
     });
     if (cur.length) segs.push(cur);
-    for (const seg of segs) {
-      const d = seg.map(([i, v], j) => `${j === 0 ? 'M' : 'L'}${x(i)},${y(v)}`).join('');
-      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      p.setAttribute('d', d); p.setAttribute('fill', 'none');
-      p.setAttribute('stroke', s.color); p.setAttribute('stroke-width', '2');
-      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(p);
-    }
-    // 孤立单点段（前后皆 null）：裸 M 不渲染像素，须显式圆点标记
+    const dotted = new Set(); // 孤立点/端点去重
     for (const seg of segs) {
       if (seg.length === 1) {
         const [i, v] = seg[0];
@@ -445,12 +456,20 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
         c.setAttribute('r', '5'); c.setAttribute('fill', s.color);
         c.setAttribute('stroke', 'var(--surface-1)'); c.setAttribute('stroke-width', '2');
         svg.appendChild(c);
+        dotted.add(i);
+        continue;
       }
+      const d = seg.map(([i, v], j) => `${j === 0 ? 'M' : 'L'}${x(i)},${y(v)}`).join('');
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', d); p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', s.color); p.setAttribute('stroke-width', '2');
+      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(p);
     }
-    // 端点标记落在最后一个非 null 点
+    // 端点标记落在最后一个非 null 点（与孤立点去重）
     let lastIdx = -1;
     for (let i = n - 1; i >= 0; i--) if (s.points[i] !== null) { lastIdx = i; break; }
-    if (lastIdx >= 0) {
+    if (lastIdx >= 0 && !dotted.has(lastIdx)) {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('cx', x(lastIdx)); c.setAttribute('cy', y(s.points[lastIdx]));
       c.setAttribute('r', '5'); c.setAttribute('fill', s.color);
@@ -492,6 +511,7 @@ function renderSeriesCard(wrapId, seriesArr, opts) {
       tt.appendChild(row);
     }
     tt.style.display = 'block';
+    tt.style.left = '0px'; // 先复位再测宽：避免上一帧位置影响 offsetWidth 折行误判
     const wrapRect = wrap.getBoundingClientRect();
     let lx = ev.clientX - wrapRect.left + 14;
     if (lx + tt.offsetWidth > wrapRect.width - 4) lx = ev.clientX - wrapRect.left - tt.offsetWidth - 14;
@@ -551,18 +571,18 @@ function distCard() {
   const spec = line ? DIST_SHAPE[line] : null;
   const exportBtn = $('dist-csv-btn');
   if (!spec) {
-    // 无档位线（全部/print_dock/scan）：清键切换器、藏导出、清导出数据源
+    // 全部视图：各线档位键不同不能合并展示（并非「无档位」）；print_dock/scan 为真无档位
     seg.textContent = '';
     seg.classList.add('hidden');
     exportBtn.classList.add('hidden');
     distCard.lastRows = [];
-    const why = line === 'print_dock'
-      ? '浏览器 Origin 通道 beacon 不携带 params（访问/预览/套打/写回均无档位维度）'
+    const empty = line === 'print_dock'
+      ? emptyState('◍', '无档位维度', '浏览器 Origin 通道 beacon 不携带 params（访问/预览/套打/写回均无档位维度）')
       : line === 'scan'
-        ? '识别捷径上报匿名且不携带 params——本卡恒为空'
-        : '选择单条产品线后展示该线档位键';
+        ? emptyState('◍', '无档位维度', '识别捷径上报匿名且不携带 params——本卡恒为空')
+        : emptyState('◍', '请选择单条产品线', 'qr / wm / cmp 各有独立的 params 白名单键集，跨线不合并展示');
     body.textContent = '';
-    body.appendChild(emptyState('◍', '无档位维度', why));
+    body.appendChild(empty);
     return;
   }
   seg.classList.remove('hidden');
@@ -630,6 +650,7 @@ function distCard() {
       row2.appendChild(el('span', 'n', `占比 ${share}%`));
       tt.appendChild(row2);
       tt.style.display = 'block';
+      tt.style.left = '0px'; // 先复位再测宽
       const wrapRect = body.getBoundingClientRect();
       let lx = ev.clientX - wrapRect.left + 14;
       if (lx + tt.offsetWidth > wrapRect.width - 4) lx = ev.clientX - wrapRect.left - tt.offsetWidth - 14;
@@ -764,11 +785,13 @@ function tiles(points) {
   $('t-today').textContent = fmt(todayTotal);
   $('t-today-d').textContent = '按线日上限收敛存储';
 
-  // 触顶演示态（场景 B）：已落库恰为上限，与瓦片/曲线/「超限不落库」口径一致
+  // 触顶演示态（场景 B）：已落库恰为上限，与瓦片/曲线/「超限不落库」口径一致（本函数是显隐单点）
   const hit = state.demo === 'limit' && lines.includes('qr');
   $('limit-strip').classList.toggle('hidden', !hit);
   if (hit) {
     $('limit-text').textContent = '二维码捷径线今日写入已触顶（10000 / 10000）：超限请求被拒、不落库，曲线与计数仅含已落库事件。【原型演示态——非真实故障】';
+  } else {
+    $('limit-text').textContent = '';
   }
 }
 
@@ -842,7 +865,7 @@ function renderAll() {
   // pre-layer2 场景：scan 无事件 → 整页盲区；其余线正常（无主体）
   const blind = state.demo === 'pre-layer2' && state.line === 'scan';
   document.querySelectorAll('.data-card').forEach((c) => c.classList.toggle('hidden', blind));
-  $('limit-strip').classList.toggle('hidden', blind || state.demo !== 'limit');
+  $('limit-strip').classList.toggle('hidden', blind); // 显隐单点在 tiles()（按演示场景命中判定）
   const blindStrip = $('blind-strip');
   blindStrip.classList.toggle('hidden', !blind);
   if (blind) return;

@@ -157,7 +157,7 @@ body {
   padding: 8px 10px; font-size: 12px; min-width: 140px; z-index: 9;
 }
 .chartwrap .tt .t { color: var(--ink-2); margin-bottom: 4px; }
-.chartwrap .tt .row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.chartwrap .tt .row { display: flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap; }
 .chartwrap .tt .key { width: 12px; height: 0; border-top: 3px solid; border-radius: 2px; }
 .chartwrap .tt .v { font-weight: 600; font-variant-numeric: tabular-nums; }
 .chartwrap .tt .n { color: var(--ink-2); }
@@ -195,7 +195,10 @@ table.data td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
   border-color: var(--border);
   background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
   color: var(--ink-2); font-size: 12px;
+  flex-wrap: wrap; row-gap: 6px;
 }
+.statusbar.demo-strip .spacer { flex: 1; }
+.statusbar.demo-strip .seg button { padding: 3px 10px; font-size: 12px; }
 .statusbar.demo-strip .dot { background: var(--accent); } /* 中性信息点，不占用告警色 */
 .statusbar .sicon { display: inline-flex; flex: none; color: var(--ink-1); }
 

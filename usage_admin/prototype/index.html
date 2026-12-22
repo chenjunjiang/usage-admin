@@ -52,20 +52,21 @@
     </div>
     <span class="flabel">产品线</span>
     <div class="chips" id="line-chips" role="group" aria-label="产品线过滤"></div>
-    <span class="flabel">演示场景</span>
-    <div class="seg" id="demo-seg" role="group" aria-label="演示场景（原型专用）">
-      <button data-demo="normal" aria-pressed="true">正常运行</button>
-      <button data-demo="limit" aria-pressed="false">qr 触顶</button>
-      <button data-demo="pre-layer2" aria-pressed="false">第二层未上线</button>
-    </div>
   </div>
 
   <div class="content">
 
-    <!-- 原型演示数据标识（防误读为真实统计） -->
+    <!-- 原型演示标识条：演示数据声明 + 原型专用场景切换（物理隔离于生产过滤栏之外） -->
     <div class="statusbar demo-strip">
       <span class="dot"></span>
-      <span>当前为<b>确定性演示数据</b>（原型），非真实线上统计；「演示场景」可切换触顶/第二层未上线等状态。</span>
+      <span>当前为<b>确定性演示数据</b>（原型），非真实线上统计。</span>
+      <span class="spacer"></span>
+      <span class="flabel">原型场景</span>
+      <div class="seg" id="demo-seg" role="group" aria-label="演示场景（原型专用）">
+        <button data-demo="normal" aria-pressed="true">正常运行</button>
+        <button data-demo="limit" aria-pressed="false">qr 触顶</button>
+        <button data-demo="pre-layer2" aria-pressed="false">第二层未上线</button>
+      </div>
     </div>
 
     <!-- 触顶提示（形状图标+文字成对，SVG 用 currentColor 继承墨色；仅演示场景 B 出现） -->
