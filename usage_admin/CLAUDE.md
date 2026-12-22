@@ -9,11 +9,25 @@ snapdiff 全家共用的使用量埋点管道 + 管理后台：为已上架产�
 
 ## §2 快速命令
 
-（随实现补齐：dev / test / typecheck / deploy；本节先占位）
+```bash
+cd usage_admin
+npm install                # 装依赖
+npm test                   # vitest 全量（单元 + 集成连真实 Neon 测试分支，77 例零跳过）
+npm run test:contract      # 契约套件：权威 schema-constants 快照 + 兄弟仓拷贝校验和（须在家族 monorepo 检出下跑）
+npm run typecheck          # tsc --noEmit
+npm run provision:db -- <storage.env 路径>   # 复用家族 Neon：建 usage_admin(/_test) 库 + 专用角色 + 全实例 REVOKE PUBLIC CONNECT，写 .env.local（值绝不打印）
+npm run init:testdb        # 测试库 schema + contract_marker 契约标记表（独立于生产供给路径，严禁触生产）
+```
+
+集成环境：`.env.local`（provision 生成，gitignored）；`contract_marker` 缺失时集成测试直接失败（不跳过）。
 
 ## §3 后端架构
 
-（随 design 定稿补齐：ingest 端点、聚合查询、存储访问层、鉴权中间件的包结构树）
+- `api/track.ts` — ingest 端点：双通道判定（`lib/channel.ts`：有 Authorization 即令牌通道/令牌即线身份）→ 封闭 schema 校验（`lib/ingest.ts`）→ 单 CTE 落库（`lib/store.ts`：递增/判限/插入一条语句，deadline 自愈 DO UPDATE 谓词与 spec 逐字一致）
+- `api/admin/stats.ts` — 聚合查询（会话守门 `lib/session.ts` HMAC cookie；工厂模式可注入测试库连接）
+- `api/cron/cleanup.ts` — 保留期清理（CRON_SECRET Bearer 常量时间比对；92 天/24h 上海日对齐）
+- `lib/` — db（Neon HTTP 驱动，连接串仅存 env）/ channel / ingest / store / session / config（按线日上限）/ schema-constants（**权威 JSON** + TS 包装，兄弟仓字节一致全量拷贝）
+- `schema.sql` — events / counters / login_failures；测试库 contract_marker **不**在此文件（scripts/init-test-db.mjs 专管）
 
 ## §4 前端架构
 
@@ -31,11 +45,14 @@ snapdiff 全家共用的使用量埋点管道 + 管理后台：为已上架产�
 
 ## §6 本地开发及验证流程
 
-（随实现补齐：改 → 构建 → 启动 → curl 验证闭环）
+改 `lib/` `api/` → `npm run typecheck` → `npm test`（集成部分自动连 `.env.local` 指向的 usage_admin_test；环境守卫：未设置或指向非测试库直接失败不回退）→ 动了 `lib/schema-constants.json` 则同轮 `npm run test:contract`（兄弟仓拷贝校验和）
 
 ## §7 质量检查
 
-（随实现补齐：测试命令、覆盖率、报告位置；真实依赖零跳过）
+- `npm test` 全量 77 例（单元 52 + 集成 25）零跳过零 Mock；集成连真实 Neon 测试分支（`contract_marker` 肯定式守卫），测试前后 `cleanTestDb` 清残留（原则 7）
+- 隐私哨兵测试：`data`/`src`/`text` 哨兵断言库内全字段与错误响应均无该串；`information_schema` 断言 events 表结构封闭、无任何请求头类列
+- deadline 自愈三场景点名测试：重试不自翻 / 跨线不改写 / 跨环境不改写（+ 自愈正例）
+- 集成文件间串行（`fileParallelism: false`——共享有状态测试分支，防清库互踩）
 
 ## §8 参考项目约定
 

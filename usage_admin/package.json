@@ -1,0 +1,28 @@
+{
+  "name": "usage-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "snapdiff 用量埋点管道与管理后台（B端）：ingest 封闭 schema 摄取 + Neon 聚合 + admin 站点",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vitest",
+    "test": "vitest run",
+    "test:contract": "vitest run tests/contract.test.ts",
+    "typecheck": "tsc --noEmit",
+    "provision:db": "node scripts/provision-db.mjs",
+    "init:testdb": "node scripts/init-test-db.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/node": "^43.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^3.2.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
