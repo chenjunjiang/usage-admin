@@ -1,7 +1,6 @@
 # 本地工具配置（个人环境，不入库）
 .claude/
-# OpenSpec 探索残留（C端项目不使用 OpenSpec）
-openspec/
+# OpenSpec 产物自 2026-12-21 起入库（全体系 B端，openspec/ 是需求真源；旧规则「C端不使用」已作废）
 # 官方 docx 原件（已解析为 docs/官方边栏插件开发指南.md）
 *.docx
 # Node 依赖（注意：dist 不能忽略——官方上架要求构建产物入库）

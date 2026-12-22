@@ -1,9 +1,30 @@
-# 飞书多维表格·二维码活码字段捷径
+# feishu_table · 飞书多维表格插件家族
 
-产品形态: C端
-项目阶段: 0→1（2026-09-01 方向切换自 PDF 工具箱，历史见 CONTEXT.md）
+产品形态: B端（2026-12-21 项目方明确：所有飞书项目一律 B端，原「C端」判法作废）
+项目阶段: 存量（2026-09-01 方向切换自 PDF 工具箱，历史见 CONTEXT.md）
 
-> 分目录看产品形态（2026-12-11）：上面的「C端」只管本文件写的二维码等字段捷径。子目录 `feishu_split_merge/`（合并 ↔ 拆分套件）是 **B端**，项目方确认，有自己的 [CLAUDE.md](feishu_split_merge/CLAUDE.md)，在那个目录里干活时以它为准。
+> 本文件是**家族层**：只放目录索引、项目归属规则与跨产品共性约定；各产品细节在各自目录的 CLAUDE.md。全体系 B端（2026-12-21 项目方改判，覆盖本目录及全部子项目）。
+
+## 目录索引
+
+| 目录 | 产品/系统 | 状态 |
+|---|---|---|
+| `feishu_qr_shortcut/` + `qr-render-api/` | 二维码·条形码活码捷径 + 渲染服务（qr.snapdiff.app） | 已上架；细节暂存本文件下方（懒拆分待迁移） |
+| `feishu_img_watermark_shortcut/` + `wm-render-api/` | 图片批量水印捷径 + 渲染服务（wm.snapdiff.app） | 已上架 |
+| `feishu_img_compress_shortcut/` + `compress-render-api/` | 图片压缩捷径 + 渲染服务（cmp.snapdiff.app） | 材料齐待提交 |
+| `feishu_qr_scan_shortcut/` | 附件条码识别捷径（tmp_url 直拉架构） | 已上架 |
+| `feishu_print_dock/` | 打印台：标签/Word 套打/写回（print-dock.snapdiff.app） | 浏览器端应用 |
+| `feishu_split_merge/` | 合并 ↔ 拆分套件 | 独立 B端项目，见其 [CLAUDE.md](feishu_split_merge/CLAUDE.md) |
+| `usage_admin/` | 用量埋点管道 + 管理后台（admin.snapdiff.app） | 独立 B端项目，见其 [CLAUDE.md](usage_admin/CLAUDE.md) |
+
+## 目录与项目归属规则（2026-12-21 项目方确认）
+
+1. **一个独立产品/系统 = 一个一级子目录**，自带 CLAUDE.md（AGENTS.md 软链），形态声明写各自首部（全体系 B端）
+2. **OpenSpec root 跟项目走，不建在家族层**：需要完整 B端闭环的项目才建自己的 `openspec/`（split_merge、usage_admin 为先例）
+3. **跨仓库 change 归「拥有这套系统」的项目**：其他仓库的配套插桩（以新增业务源码模块为主、≤2 个模块文件，行级接线与测试文档不计入）按轻量任务实施、不建 openspec，由该 change 的 tasks 索引
+4. **本文件懒拆分瘦身**：产品细节在各产品实际动到时迁移至其目录 CLAUDE.md；下方 QR 线细节为待迁移内容，迁移前仍然有效
+
+## 概述（QR 捷径线·懒拆分待迁移）
 
 ## 概述
 
@@ -40,4 +61,4 @@ cd ../feishu_img_compress_shortcut && npm test   # 压缩捷径单测（21 例�
 
 ## 流程
 
-C端轻流程（不跑 OpenSpec/门控 1A/1B/3）：/office-hours → /prd → /spec → /design-html → /autoplan → 实现 → /qa → /ship-prep → /ship。底线原则（5/8/9/12/13/14/16/17/20/21/22/25）不豁免。
+B端存量流程：需求澄清 → /opsx:propose → 门控1 → writing-plans（docs/plans/）→ executing-plans（TDD）→ 门控2（QA）→ 门控3（/opsx:verify）→ 独立 Review → 授权 archive → 架构回顾。切轨点与门控细节见全局 CLAUDE.md 第四节与 ~/.claude/docs/workflow-guide.md。合并 master 后对账 e2e 清单并跑完整 e2e，全通过才 push。

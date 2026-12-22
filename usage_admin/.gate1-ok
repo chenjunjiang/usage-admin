@@ -1,0 +1,22 @@
+{
+  "schema": "gate1-ok/v2",
+  "change": "add-usage-analytics-admin",
+  "plan": "docs/plans/add-usage-analytics-admin.md",
+  "coverage_matrix": ".codex/workflow/add-usage-analytics-admin-coverage.json",
+  "prd": {
+    "mode": "none"
+  },
+  "hashes": {
+    ".codex/workflow/add-usage-analytics-admin-coverage.json": "13904e743ef1178d39ea1fb47f892ce7e524eba40c760066bff3f68dcc9e4a3d",
+    "docs/plans/add-usage-analytics-admin.md": "457878a8ab5f7ee73f0b2b0acf29e0aaa612dc7d553e28c4392ef16cff74fdc2",
+    "openspec/changes/add-usage-analytics-admin/design.md": "8380a33239a182442697410d22253dfffd8294b40fa095c819e12207db3a0211",
+    "openspec/changes/add-usage-analytics-admin/proposal.md": "1dc1f5c5e2f6f964b08d44febd78e0b4ae6e09b841909b130931139ca6711f56",
+    "openspec/changes/add-usage-analytics-admin/specs/usage-admin/spec.md": "e0963a9311aafcca76a26cbdf4732e5e68ec6d13ec5c8b1a57c22dc14ab9bdf4",
+    "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md": "567ccc5ffc95cbb897dadb5d58b45719d3aa0bef6f1d4da95cc170358691bfa4",
+    "openspec/changes/add-usage-analytics-admin/tasks.md": "20d1151eee30258c8cc4ace3cf987d2b1cbce36b6cba51e8dc364e8ec869229c"
+  },
+  "coverage_a": {
+    "path": ".gate1-coverage-a.json",
+    "sha256": "ec6e313adf9ffc5d4c6a72c357c40e1f1a400dde39ed1300014ec55fe233e6fd"
+  }
+}

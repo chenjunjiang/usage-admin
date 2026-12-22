@@ -1,0 +1,109 @@
+{
+ "schema": "gate1-semantic-matrix/v1",
+ "rows": [
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "事件摄取端点（整事件封闭 schema，令牌与线绑定）",
+   "statement": "系统 SHALL 提供 HTTP 摄取端点（ingest）：**顶层字段**白名单（`event_id`、`product_line`、`action`、`ok`、`err_kind`、`params`、`subject_hash`）之外一律 4xx 拒收（`ts`、`env`、`subject_kind` 由服务端生成或派生，客户端提交即拒）；通道判定=**有 `Authorization` 头即令牌通道（忽略 Origin），否则按浏览器 Origin 通道**；`product_line` MUST 与所持令牌的线一致（令牌即线身份，跨线 4xx；浏览器通道仅允许 `print_dock`；**scan 线提交非空 `subject_hash` 整事件 4xx**——scan beacon 为匿名上报）；`action` 按线枚举（qr/wm/cmp：`render`；print_dock：`visit`/`receipt_preview`/`word_merge`/`word_writeback`；scan：`decode`）；`event_id` MUST 匹配 16 位小写十六进制（三类生成端统一），非法整事件 4xx；`params` 按线键与档位值双重白名单（越界键值剥离后入库）；`err_kind` 受控枚举（`render`/`upstream_timeout`/`deadline`/`other`），非法值剥离为 `other`，`ok=true` 时携带 `err_kind` 一律剥弃；`subject_hash` MUST 匹配 16 位小写 hex（空串等同缺失，入库为空），有值非法整事件 4xx（**浏览器通道例外：`subject_hash` 出现即拒，含空串**——见 print_dock 通道规则）；`subject_kind` 由 ingest 仅在 `subject_hash` 非空时派生（qr/wm/cmp→`tenant_key`）；`env` 由 ingest 依通道凭据派生（测试令牌→`test`；**生产 ingest 不接受 localhost Origin**——本地开发连本地 ingest 与测试分支；否则 `prod`；**测试令牌为独立 env 键，不参与逗号轮换**；生产 env 保留测试令牌**仅用于发布后冒烟自检**，受 test 日上限约束，不用于集成测试——集成测试连本地 ingest 与 Neon 测试分支，第七轮 P2-2）。ingest 按线设**每日写入上限**（prod 与 test 各自计量，test 上限另设较小值），触顶返回 429（计数与判定为**单条 CTE 语句**完成——HTTP 驱动仅支持非交互式事务），后台 SHALL 标注「当日触顶截断」。",
+   "task_anchor": "1.3 ingest 端点 `/api/track`：双通道（**有 Authorization 即令牌通道忽略 Origin**；测试令牌独立 env 键→env=test、不参与轮换；浏览器 Origin 通道（localhost 经 `ALLOW_LOCALHOST_ORIGIN` 显式开关，生产/Preview 默认拒绝）；**令牌即线身份**，product_line 跨线 4xx、**scan 线非空 subject_hash 整事件 4xx**；浏览器通道 subject_hash 出现即拒（含空串）；令牌解析 trim/丢弃空段/常量时间比较；2KB 原始字节前置，双通道一致）+ **整事件封闭 schema**（顶层白名单无 `v`、客户端越权字段拒、action 按线枚举、params 键+档位值校验越界剥离、`err_kind` 枚举〔非法值剥离为 `other`、`ok=true` 带即剥弃（deadline 补发为独立的 DO UPDATE 修正路径）〕、`event_id`/`subject_hash` 16 位小写 hex〔空串=缺失〕、`subject_kind`/`env`/`ts` ingest 派生、`event_id` 幂等〔deadline 补发按 spec 谓词 `DO UPDATE`：限定来件 ok=true、同线、同 env〕；**测试点名三条 Scenario：deadline 重试不自翻、跨线不改写、跨环境（env）不改写**）+ 按线日写入上限（prod/test 各自计量；**单条 CTE** 递增/判限/插入，超限 429；**生产 ingest 不接受 localhost Origin**——本地开发连本地 ingest 与测试分支）+ 哨兵值隐私测试（发送含 `PRIVACY-SENTINEL` 的 data/src/text，断言库内全字段、错误响应、日志均无该串；断言不持久化 Cookie/IP/UA/Referer）",
+   "plan_anchor": "1. 批次 A：usage_admin 骨架与存储（tasks 组 1）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "事件摄取端点（整事件封闭 schema，令牌与线绑定）",
+   "statement": "**THEN** 返回 401 不落存；令牌解析 SHALL trim、丢弃空段、常量时间比较；各线令牌支持逗号分隔双值（新旧并存平滑轮换）",
+   "task_anchor": "1.3 ingest 端点 `/api/track`：双通道（**有 Authorization 即令牌通道忽略 Origin**；测试令牌独立 env 键→env=test、不参与轮换；浏览器 Origin 通道（localhost 经 `ALLOW_LOCALHOST_ORIGIN` 显式开关，生产/Preview 默认拒绝）；**令牌即线身份**，product_line 跨线 4xx、**scan 线非空 subject_hash 整事件 4xx**；浏览器通道 subject_hash 出现即拒（含空串）；令牌解析 trim/丢弃空段/常量时间比较；2KB 原始字节前置，双通道一致）+ **整事件封闭 schema**（顶层白名单无 `v`、客户端越权字段拒、action 按线枚举、params 键+档位值校验越界剥离、`err_kind` 枚举〔非法值剥离为 `other`、`ok=true` 带即剥弃（deadline 补发为独立的 DO UPDATE 修正路径）〕、`event_id`/`subject_hash` 16 位小写 hex〔空串=缺失〕、`subject_kind`/`env`/`ts` ingest 派生、`event_id` 幂等〔deadline 补发按 spec 谓词 `DO UPDATE`：限定来件 ok=true、同线、同 env〕；**测试点名三条 Scenario：deadline 重试不自翻、跨线不改写、跨环境（env）不改写**）+ 按线日写入上限（prod/test 各自计量；**单条 CTE** 递增/判限/插入，超限 429；**生产 ingest 不接受 localhost Origin**——本地开发连本地 ingest 与测试分支）+ 哨兵值隐私测试（发送含 `PRIVACY-SENTINEL` 的 data/src/text，断言库内全字段、错误响应、日志均无该串；断言不持久化 Cookie/IP/UA/Referer）",
+   "plan_anchor": "1. 批次 A：usage_admin 骨架与存储（tasks 组 1）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "事件摄取端点（整事件封闭 schema，令牌与线绑定）",
+   "statement": "**THEN** 拒收；且错误响应与服务器日志 SHALL NOT 回显请求体，SHALL NOT 持久化或记录 Cookie/IP/UA/Referer 请求头（以含哨兵字符串的事件实测断言）",
+   "task_anchor": "1.3 ingest 端点 `/api/track`：双通道（**有 Authorization 即令牌通道忽略 Origin**；测试令牌独立 env 键→env=test、不参与轮换；浏览器 Origin 通道（localhost 经 `ALLOW_LOCALHOST_ORIGIN` 显式开关，生产/Preview 默认拒绝）；**令牌即线身份**，product_line 跨线 4xx、**scan 线非空 subject_hash 整事件 4xx**；浏览器通道 subject_hash 出现即拒（含空串）；令牌解析 trim/丢弃空段/常量时间比较；2KB 原始字节前置，双通道一致）+ **整事件封闭 schema**（顶层白名单无 `v`、客户端越权字段拒、action 按线枚举、params 键+档位值校验越界剥离、`err_kind` 枚举〔非法值剥离为 `other`、`ok=true` 带即剥弃（deadline 补发为独立的 DO UPDATE 修正路径）〕、`event_id`/`subject_hash` 16 位小写 hex〔空串=缺失〕、`subject_kind`/`env`/`ts` ingest 派生、`event_id` 幂等〔deadline 补发按 spec 谓词 `DO UPDATE`：限定来件 ok=true、同线、同 env〕；**测试点名三条 Scenario：deadline 重试不自翻、跨线不改写、跨环境（env）不改写**）+ 按线日写入上限（prod/test 各自计量；**单条 CTE** 递增/判限/插入，超限 429；**生产 ingest 不接受 localhost Origin**——本地开发连本地 ingest 与测试分支）+ 哨兵值隐私测试（发送含 `PRIVACY-SENTINEL` 的 data/src/text，断言库内全字段、错误响应、日志均无该串；断言不持久化 Cookie/IP/UA/Referer）",
+   "plan_anchor": "1. 批次 A：usage_admin 骨架与存储（tasks 组 1）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "隐私红线（不落原文、可还原衍生物与请求头）",
+   "statement": "系统 MUST NOT 持久化内容原文或可还原原文的衍生物，亦不持久化任何请求头原文：qr 的 `data`、wm 的水印文字 `text` 与 `src` 源图签名直链、compress 的 `src`、任何无盐内容哈希、以及 Cookie/UA/Referer 头与明文 IP SHALL 在摄取前被排除（登录锁定所需 IP 以 SHA-256 前 16 位小写 hex 假名落库）；仅保留参数档位/形状、时间戳（服务端）、`product_line`、成败与受控枚举的 `err_kind`。归属仅 `subject_kind` + `subject_hash`（加盐哈希假名）。",
+   "task_anchor": "1.3 ingest 端点 `/api/track`：双通道（**有 Authorization 即令牌通道忽略 Origin**；测试令牌独立 env 键→env=test、不参与轮换；浏览器 Origin 通道（localhost 经 `ALLOW_LOCALHOST_ORIGIN` 显式开关，生产/Preview 默认拒绝）；**令牌即线身份**，product_line 跨线 4xx、**scan 线非空 subject_hash 整事件 4xx**；浏览器通道 subject_hash 出现即拒（含空串）；令牌解析 trim/丢弃空段/常量时间比较；2KB 原始字节前置，双通道一致）+ **整事件封闭 schema**（顶层白名单无 `v`、客户端越权字段拒、action 按线枚举、params 键+档位值校验越界剥离、`err_kind` 枚举〔非法值剥离为 `other`、`ok=true` 带即剥弃（deadline 补发为独立的 DO UPDATE 修正路径）〕、`event_id`/`subject_hash` 16 位小写 hex〔空串=缺失〕、`subject_kind`/`env`/`ts` ingest 派生、`event_id` 幂等〔deadline 补发按 spec 谓词 `DO UPDATE`：限定来件 ok=true、同线、同 env〕；**测试点名三条 Scenario：deadline 重试不自翻、跨线不改写、跨环境（env）不改写**）+ 按线日写入上限（prod/test 各自计量；**单条 CTE** 递增/判限/插入，超限 429；**生产 ingest 不接受 localhost Origin**——本地开发连本地 ingest 与测试分支）+ 哨兵值隐私测试（发送含 `PRIVACY-SENTINEL` 的 data/src/text，断言库内全字段、错误响应、日志均无该串；断言不持久化 Cookie/IP/UA/Referer）",
+   "plan_anchor": "1. 批次 A：usage_admin 骨架与存储（tasks 组 1）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "渲染服务响应后上报（第一层；看门狗全路径取消与误记自愈）",
+   "statement": "qr / wm / compress 渲染服务 SHALL 显式导出 `maxDuration`（qr=60、wm/cmp=30，与看门狗同一常量；启动断言 `maxDuration − 8 > 5` 上报预算），经 `waitUntil` 在**响应写出之后**上报（不阻塞响应）。看门狗在 method 检查后、进入渲染 try 前安装（405 早退发生在安装前，无看门狗需要清理），与完成路径共享**同一 `event_id`**：**任一渲染退出路径**（成功 / `RenderError` / 其他异常）都 MUST 清除定时器并 settle 看门狗 promise（错误流量不得拖长调用）；看门狗先到（上限 −8s）时上报 `ok=false`、`err_kind=deadline`。**误记自愈**：deadline 已报后渲染实际完成，完成路径以同一 `event_id` 补发 `ok=true`（不受上报 once 限制——once 只约束正常上报路径）；ingest 以 `ON CONFLICT (event_id) DO UPDATE SET ok=true, err_kind=NULL WHERE events.err_kind='deadline' AND EXCLUDED.ok = true AND EXCLUDED.err_kind IS NULL AND events.product_line = EXCLUDED.product_line AND events.env = EXCLUDED.env` 修正（**谓词限定来件为 ok=true、同线、同 env**——`X-Event-Id` 为公开响应头，无 env 限定则跨环境可改写，第七轮 P3-1——deadline 事件自身的超时重试不得翻成成功，跨线同 event_id 不得改写，第五轮 P1-1）。补发共享函数超时：deadline 后越晚完成的渲染补发越可能被取消（未自愈即保留 deadline 记录，偏差方向=错误略多记，如实标注）。渲染响应 SHALL 附 `X-Event-Id` 响应头（不含身份信息，供测试定位）。`event_id` 由渲染侧生成（16 位小写 hex），ingest 以唯一约束幂等（重复不新增）；上报总预算 5s（每次尝试 2.5s），仅对超时/网络错误/5xx 重试 1 次，收到 429 不重试；错误类别由调用侧判定（`RenderError`→`render`——口径注明其含用户输入非法（4xx）与渲染失败（5xx）两类、fetch 中止（AbortError）→`upstream_timeout`、看门狗→`deadline`、其余→`other`，不取异常 message；`lib/render` 对上游中止的包装方式实施首验，若 AbortError 被包装进 `RenderError` 则该映射如实调整）；`tk` 查询参数取首值，仅当匹配 16 位小写 hex 时附加；上报失败 SHALL NOT 影响出图主链路。事件语义为「成功记录的调用数」。",
+   "task_anchor": "4.1 qr-render-api：**显式导出 `maxDuration`（qr=60、wm/cmp=30；模块加载断言 `maxDuration−8 > 5`）** + `lib/telemetry.ts`（`waitUntil` 响应后上报 + **看门狗**〔method 检查后安装、上限 −8s 先到记 `deadline`；once 只约束正常上报路径 + **finally 渲染退出路径（成功/RenderError/异常；405 在安装前无定时器可清）clearTimeout + settle**〕+ **deadline 补发自愈**（同 event_id 补发 ok=true）+ `event_id` 幂等键 + params 归一化 + err_kind 调用侧判定（`RenderError`→`render`、AbortError→`upstream_timeout`〔**首验 `lib/render` 是否包装上游中止**，包装则映射如实调整〕）+ `tk` 透传三态 + `X-Event-Id` 响应头 + `USAGE_TELEMETRY` 开关）+ **全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单）** + handler 行级接线 + 新增 `@vercel/functions` 依赖 + 单测（**实施首验 waitUntil 在 `@vercel/node` 下生效**，退化路径 `res.on('finish')` 备用；响应先于上报写出【ingest 延迟 3s 断言】；**fake timers 断言渲染退出路径均无挂起定时器（405 在安装前，无定时器可清）、waitUntil 收到的 promise 全部 settle**；哨兵值不出现在事件任何字段 / params 归一化 / deadline 补发 / fetch stub 注入断言吞错——单元边界）",
+   "plan_anchor": "4. 批次 D：渲染服务插桩（tasks 组 4；门禁=2.3 审核通过；先 qr 单线，通过后 wm/cmp [P]）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "print_dock 匿名 beacon（浏览器通道）",
+   "statement": "print_dock 前端 SHALL 在页面加载与关键功能使用（打印预览、Word 套打执行、写回）时向 ingest 发送匿名 beacon：仅含 product_line、action（按线枚举）、ok、event_id（16 位小写 hex），SHALL NOT 含 `subject_hash`、页面 URL、referrer 或任何内容；beacon 经 `sendBeacon`（text/plain）发送，原始体积前置检查 2KB。",
+   "task_anchor": "5.1 beacon 模块（visit + 打印预览/Word 套打执行/写回三事件；`sendBeacon` text/plain；**不含 subject_hash/env/ts/subject_kind/URL/referrer/内容**；组件内行级接线不计模块数；**全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单——print_dock 仅消费枚举与格式，第八轮 P2-2/第九轮 P2-1）**）+ 组件测试（字段白名单、触发）",
+   "plan_anchor": "5. 批次 E：print_dock beacon（tasks 组 5；门禁同上）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "主体假名上报（第二层，随提审启用）",
+   "statement": "第二层版本中，三个写图捷径 SHALL 在拼渲染 URL 时附加 `tk`（`SHA-256(pepper+tenantKey)` 前 16 位**小写** hex；pepper 随捷径包公开，`subject_hash` 为**假名化**而非匿名——任何持有包者可对已知 tenantKey 比对识别，该边界照抄后台口径对外呈现）；识别捷径（scan）SHALL 经服务器令牌通道发送匿名 beacon（product_line=scan + action + ok + `event_id`（16 位小写 hex，三类生成端统一），**不含 `subject_hash`**；beacon 上报 SHALL 短超时、不重试、吞错、不影响 execute 返回值；外联合规：**SHALL 在捷径注册代码以 `basekit.addDomainList` 声明 `admin.snapdiff.app` 并于提审申报**（SDK 实测含该机制与白名单包装，六-13 修正版；实施时先查现有注册代码——已有声明则只追加、无则实测枚举 tmp_url 全部 host 族，配识别主流程多租户多 host 回归），最终以提审实检为准）。URL `tk` 缺失或空串时渲染侧不发键，事件 `subject_hash` 为空照常入库。",
+   "task_anchor": "7.1 qr/watermark/compress 三捷径：渲染 URL 附加 `tk=SHA-256(pepper+tenantKey)` 前 16 位**小写** hex（design D3）；**各仓全量拷贝权威 `schema-constants.json` + 校验和（清单更新统一在 7.3）**；单测：与共享格式常量一致（16 位小写 hex；缺失/空串不发键）",
+   "plan_anchor": "7. 批次 G：第二层租户粒度（tasks 组 7；随下一轮提审，提审需授权）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "计数口径（运营口径，双向偏差如实标注）",
+   "statement": "系统 SHALL 以「成功记录的调用数」为事件唯一口径，SHALL NOT 将本管道数据作为限额或计费依据；后台 SHALL 标注双向偏差清单：边缘缓存致重复渲染少记（qr 确定性 URL 命中多，wm/cmp 带签名 tmp_url 命中少）、第二层 `tk` 拆分缓存键致台阶跳变、幂等重试残余重复、schema 漂移剥离、`/api/track` 被广告拦截致 beacon 少记、deadline 误记经 `event_id` 补发自愈（残余窗口：补发共享函数超时，越晚完成越可能未自愈）、已捕获错误率中 `render` 类含用户输入非法（4xx）致占比偏高、函数被 kill/OOM 不可观测、Neon 冷启动丢失、伪造注入与平台重试多记、**按线日上限触顶截断**；已捕获错误率 SHALL 标注「含 deadline 与 `render`（含非法输入），不含被 kill/OOM」；日桶与保留期边界按 Asia/Shanghai；识别捷径在第二层上线前 SHALL 标注为盲区。",
+   "task_anchor": "3.3 总览视图：近 1/7/30/90 天（上限 90 天，Asia/Shanghai）请求量与已捕获错误率曲线 + 双向偏差清单口径说明（缓存↓/tk 台阶/重试残余重复/schema 漂移剥离/广告拦截↓/**deadline 误记经补发自愈（残余窗口：补发共享函数超时，越晚完成越可能未自愈）**/**render 类含用户输入非法致占比偏高**/被 kill 与 OOM 不可观测↓/冷启动丢失↓/伪造与平台重试↑/**按线日上限触顶截断**；识别线第二层前为盲区；非计费口径声明）",
+   "plan_anchor": "3. 批次 C [P]：admin 站点（tasks 组 3；依赖批次 A、B 的 2.1/2.2，不依赖 2.3）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-telemetry/spec.md",
+   "requirement": "存储与聚合查询",
+   "statement": "系统 SHALL 将事件持久化于**独立** Neon Postgres 项目（`@neondatabase/serverless` HTTP 驱动；函数区 sin1、库区 aws-ap-southeast-1 同新加坡），`event_id` 唯一约束（deadline 补发经 `DO UPDATE` 修正），`counters` 表按 **env × 线 × 日**（Asia/Shanghai 切日）记录写入量——test 流量不占用 prod 上限，重复 `event_id` 与超限请求同样递增（如实）；上限语义=收敛存储与 INSERT，超限请求仍会访问库并唤醒 Neon（独立项目下可接受，如实声明）；SHALL 提供按 `product_line` × 时间桶（时/日，Asia/Shanghai；周视图由日桶在前端聚合）的聚合查询，聚合承诺范围 SHALL 为近 90 天；原始事件保留 **92 天**（按上海日对齐滚动删除，保证任意时刻近 90 个完整日桶可查），超期由受 `CRON_SECRET` 保护的每日任务删除（`login_failures` 保留 24h 一并清）。集成与哨兵测试 SHALL 使用独立测试分支（`DATABASE_URL_TEST`，环境守卫双重：否定式〔未设置或与生产库相同则失败、不回退〕+ 肯定式〔测试库含标记表或 host 白名单，不满足即失败〕；**派生用 schema-only/空分支，不从生产分支派生**〔支持性 OQ ⑬〕，测试前后按原则 7 清空），清理只作用于测试分支。生产验证流量 SHALL 落 prod 桶，以 `X-Event-Id` 响应头 + ts 窗口定位测试行，验证后删除该行（**生产删行需项目方授权**）。",
+   "task_anchor": "1.2 Marketplace 安装**独立** Neon 项目（**前置核实 OQ ⑥ 计量层级**：项目/组织/安装，组织级则 D1 隔离声明降级）；`schema.sql` 建 `events`（design D4：`event_id UNIQUE`、`env`、`subject_kind/subject_hash`、无 content_hash/`v`）+ `counters`（日上限）+ `login_failures`（保留 24h）+ 索引；**测试库标记表初始化脚本独立于生产 `schema.sql`（严禁写入生产库——肯定式守卫的前提，第八轮 P2-1）**；`.env.example`（`DATABASE_URL` + `DATABASE_URL_TEST`〔Neon 测试分支：schema-only/空分支派生，不从生产分支派生〔支持性 OQ ⑬〕；测试前后按原则 7 清空〕、`INGEST_TOKEN_QR/WM/CMP/SCAN`（支持逗号分隔双值轮换）及独立的 `_TEST` 键（不参与轮换）、`INGEST_TOKEN_SPLITMERGE`〔v1 不下发〕、`USAGE_ADMIN_USER`、`USAGE_ADMIN_PASSWORD`〔≥20 位随机〕、`SESSION_SECRET`、`CRON_SECRET`、按线日写入上限〔prod/test 各自键〕、`ALLOW_LOCALHOST_ORIGIN`〔默认缺省=拒绝〕）",
+   "plan_anchor": "1. 批次 A：usage_admin 骨架与存储（tasks 组 1）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-admin/spec.md",
+   "requirement": "管理后台鉴权",
+   "statement": "admin.snapdiff.app MUST 要求鉴权后才能访问任何数据视图与聚合 API；凭据 SHALL 经环境变量注入（固定管理员用户名、高熵密码〔≥20 位随机，启动时校验〕、会话 HMAC 签名密钥），不得硬编码；**状态变更接口（登录/登出）SHALL 校验 Origin 白名单**；登录失败锁定 SHALL 落库并保留 24h（IP 以 SHA-256 前 16 位小写 hex 假名存储；按 IP 假名 × **固定管理员账号**二元组计数，5 次/10 分钟）；另设全局失败速率上限（20 次/小时，触发全局冷却 **30 分钟**），应急解锁=清理锁定窗口内全部失败行的运维步骤（实施手册记载）；未认证访问 SHALL 被拒绝且响应体不含任何事件字段。",
+   "task_anchor": "3.2 登录会话：固定管理员用户名+**高熵密码（≥20 位随机，启动校验）** POST → `__Host-`（host-only）+HttpOnly+Secure+SameSite=Strict+HMAC cookie（7 天）；失败锁定落库（**IP 哈希**×账号 5 次/10 分钟）+ 全局失败上限（20 次/小时→**冷却 30 分钟**，**应急解锁=清理窗口内全部失败行**〔运维手册记载〕）；**状态变更接口 Origin 校验**；中间件守全部 `/api/admin/*`，未认证响应体不含事件字段",
+   "plan_anchor": "3. 批次 C [P]：admin 站点（tasks 组 3；依赖批次 A、B 的 2.1/2.2，不依赖 2.3）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-admin/spec.md",
+   "requirement": "用量视图",
+   "statement": "管理后台 SHALL 提供按 `product_line` 与时间维度（时/日，Asia/Shanghai；周视图由日桶聚合）的用量视图：请求量、已捕获错误率、参数档位分布；数据 SHALL 全部来自 ingest 存储（`env=prod`，不依赖 Vercel 平台短窗口）；时间范围 SHALL 上限 90 天；界面 SHALL 标注「计数口径」Requirement 定义的双向偏差清单、已捕获错误率口径与「非计费口径」声明。",
+   "task_anchor": "3.3 总览视图：近 1/7/30/90 天（上限 90 天，Asia/Shanghai）请求量与已捕获错误率曲线 + 双向偏差清单口径说明（缓存↓/tk 台阶/重试残余重复/schema 漂移剥离/广告拦截↓/**deadline 误记经补发自愈（残余窗口：补发共享函数超时，越晚完成越可能未自愈）**/**render 类含用户输入非法致占比偏高**/被 kill 与 OOM 不可观测↓/冷启动丢失↓/伪造与平台重试↑/**按线日上限触顶截断**；识别线第二层前为盲区；非计费口径声明）",
+   "plan_anchor": "3. 批次 C [P]：admin 站点（tasks 组 3；依赖批次 A、B 的 2.1/2.2，不依赖 2.3）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-admin/spec.md",
+   "requirement": "活跃主体视图（第二层启用后）",
+   "statement": "第二层事件启用后，管理后台 SHALL 提供活跃主体视图：近 7/30 天活跃 `subject_hash`（按 `subject_kind` 分列）及各产品线用量排行；后台 MUST NOT 展示可反推主体身份原文的信息，SHALL 标注假名化边界（持有 pepper 者可对已知 tenantKey 比对识别，pepper 随捷径包公开）。",
+   "task_anchor": "3.4 产品线过滤 + 档位分布 + 活跃主体视图（含空态）+ CSV 导出",
+   "plan_anchor": "3. 批次 C [P]：admin 站点（tasks 组 3；依赖批次 A、B 的 2.1/2.2，不依赖 2.3）",
+   "status": "passed"
+  },
+  {
+   "spec": "openspec/changes/add-usage-analytics-admin/specs/usage-admin/spec.md",
+   "requirement": "数据导出",
+   "statement": "管理后台 SHALL 支持当前视图聚合结果的 CSV 导出，供项目方离线分析。",
+   "task_anchor": "3.4 产品线过滤 + 档位分布 + 活跃主体视图（含空态）+ CSV 导出",
+   "plan_anchor": "3. 批次 C [P]：admin 站点（tasks 组 3；依赖批次 A、B 的 2.1/2.2，不依赖 2.3）",
+   "status": "passed"
+  }
+ ]
+}
