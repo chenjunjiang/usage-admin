@@ -62,12 +62,14 @@
       <span>当前为<b>确定性演示数据</b>（原型），非真实线上统计。</span>
       <span class="spacer"></span>
       <span id="demo-hint" class="hidden"></span>
-      <span class="flabel">原型场景</span>
-      <div class="seg" id="demo-seg" role="group" aria-label="演示场景（原型专用）">
-        <button data-demo="normal" aria-pressed="true">正常运行</button>
-        <button data-demo="limit" aria-pressed="false">qr 触顶</button>
-        <button data-demo="pre-layer2" aria-pressed="false">第二层未上线</button>
-      </div>
+      <span class="demo-group" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap">
+        <span class="flabel">原型场景</span>
+        <div class="seg" id="demo-seg" role="group" aria-label="演示场景（原型专用）">
+          <button data-demo="normal" aria-pressed="true">正常运行</button>
+          <button data-demo="limit" aria-pressed="false">qr 触顶</button>
+          <button data-demo="pre-layer2" aria-pressed="false">第二层未上线</button>
+        </div>
+      </span>
     </div>
 
     <!-- 触顶提示（形状图标+文字成对，SVG 用 currentColor 继承墨色；仅演示场景 B 出现） -->

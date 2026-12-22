@@ -36,7 +36,12 @@ normal/limit 场景有曲线但档位与主体恒空——「盲区」是第二�
 > R10 定点确认：3 条（1 P0/2 P2）全属实全修——**R9 引入回归**：filter(n>0) 后置于 map(lastStamp)，
 > lastBack=Infinity → RangeError 整页崩（filter 前置+lastStamp 有限性防御双保险）；「qr 触顶」在非 qr
 > 过滤下零反馈（demo-strip 行内提示）；DESIGN 修订记录与断崖注释时段修正（01:00–23:59，00 时单桶为物理限制）。
-> 归档：`../docs/reviews/round{1..10}-proto-review-20261222.md`。
+> R11 定点确认：4 条（2 P1/2 P2）全属实全修——demo-hint 派生移入 renderAll 单点（三路径失步根治）+
+> 墨色规范化；触顶文案消业务限流误读；distCard 零流量守卫提前。
+> R12 定点确认：**0 P0 / 0 P1 —— 清零确认**（评审方明示未发现 P0/P1；R11 四项核验 3 闭环+1 核心闭环）。
+> 遗留 3 条 P2 已顺手清掉：distCard 重复 slicePoints 归一（跨午夜 NaN 缺口一并消除）、「原型场景」标签
+> 与切换器绑定为不可拆分换行单元、本修订记录补至 R12。
+> 归档：`../docs/reviews/round{1..12}-proto-review-20261222.md`。
 
 ## 视觉基线（B端中性密集）
 

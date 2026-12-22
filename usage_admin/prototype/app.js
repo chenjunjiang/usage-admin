@@ -649,7 +649,7 @@ function niceMax(v) {
 }
 
 /* ═══ 档位分布（横向条形，单蓝色系；计数=切片总量×占比守恒拆分；逐条 .tt 悬停层；「其余」置底） ═══ */
-function distCard() {
+function distCard(points = slicePoints()) {
   const seg = $('dist-key-seg');
   const body = $('dist-body');
   const line = state.line;
@@ -670,7 +670,7 @@ function distCard() {
     body.appendChild(empty);
     return;
   }
-  const points0 = slicePoints();
+  const points0 = points;
   const lineTotal0 = points0.reduce((s, p) => s + (p.lines[line]?.total ?? 0), 0);
   if (lineTotal0 <= 0) {
     // 零流量切片：键切换器与空态一起隐藏（点了无差异的控件不该出现，R11）
@@ -700,11 +700,9 @@ function distCard() {
   for (const b of seg.querySelectorAll('button[data-key]')) {
     b.setAttribute('aria-pressed', String(b.dataset.key === distCard.key));
   }
-  const points = slicePoints();
-  const lineTotal = points.reduce((s, p) => s + (p.lines[line]?.total ?? 0), 0);
   body.textContent = '';
   body.style.position = 'relative';
-  // 零流量空态已由前置守卫处理（lineTotal0 ≤ 0 时本函数早已返回）
+  const lineTotal = lineTotal0; // 单次归约全程复用（R12：跨午夜重算会出现 NaN% 缺口）
   const shares = spec[distCard.key];
   const counts = conserve(lineTotal, shares.map(([, s]) => s));
   const rows = shares
@@ -1037,7 +1035,7 @@ function renderAll() {
   });
 
   tiles(points);
-  distCard();
+  distCard(points);
   subjectsCard();
 }
 
