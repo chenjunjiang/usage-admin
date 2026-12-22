@@ -25,6 +25,7 @@ import {
   ValidateResult,
 } from './validation';
 import { buildRenderUrl } from './render-url';
+import { computeTk } from './usage-tk';
 
 const { t } = field;
 
@@ -138,8 +139,10 @@ basekit.addField({
       const fileName = `${sanitizeFileName(fullCode)}-label.png`;
 
       // 5. 拼渲染 URL 返回（官方规范：平台服务端拉取该公共 URL 转存为附件）
-      const renderUrl = buildRenderUrl(mode, validated.normalized, { size, errorCorrection });
-      debugLog({ step: 'render_url', mode });
+      //    第二层：附加租户假名 tk（SHA-256 加盐哈希，原文不出沙箱；缺失/空串不发键——design D3）
+      const tk = computeTk(context?.tenantKey);
+      const renderUrl = buildRenderUrl(mode, validated.normalized, { size, errorCorrection, tk });
+      debugLog({ step: 'render_url', mode, has_tk: tk !== '' });
 
       return {
         code: FieldCode.Success,

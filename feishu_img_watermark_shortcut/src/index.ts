@@ -24,6 +24,7 @@ import {
   outputFileName,
 } from './validation';
 import { buildWatermarkUrl } from './render-url';
+import { computeTk } from './usage-tk';
 import { AttachmentLike } from './attachment';
 
 const { t } = field;
@@ -185,6 +186,9 @@ basekit.addField({
       }
       const data: { name: string; content: string; contentType: string }[] = [];
       let skipped = 0;
+      // 第二层：附加租户假名 tk（SHA-256 加盐哈希，原文不出沙箱；缺失/空串不发键——design D3）
+      const tk = computeTk(context?.tenantKey);
+      debugLog({ step: 'usage_tk', has_tk: tk !== '' });
 
       for (let i = 0; i < list.length; i++) {
         const att = list[i];
@@ -204,6 +208,7 @@ basekit.addField({
             size: fontSizeKey,
             color,
             opacity: opacityRaw,
+            tk,
           }),
           contentType: 'attachment/url',
         });

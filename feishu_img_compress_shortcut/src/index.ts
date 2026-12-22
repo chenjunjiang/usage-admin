@@ -22,6 +22,7 @@ import {
   outputFileName,
 } from './validation';
 import { buildCompressUrl } from './render-url';
+import { computeTk } from './usage-tk';
 import { AttachmentLike } from './attachment';
 
 const { t } = field;
@@ -146,6 +147,9 @@ basekit.addField({
       }
       const data: { name: string; content: string; contentType: string }[] = [];
       let skipped = 0;
+      // 第二层：附加租户假名 tk（SHA-256 加盐哈希，原文不出沙箱；缺失/空串不发键——design D3）
+      const tk = computeTk(context?.tenantKey);
+      debugLog({ step: 'usage_tk', has_tk: tk !== '' });
 
       for (let i = 0; i < list.length; i++) {
         const att = list[i];
@@ -169,7 +173,7 @@ basekit.addField({
         const ext = fmt === 'jpg' || att.mimeType === 'image/jpeg' || /\.jpe?g$/i.test(String(att.name || '')) ? 'jpg' : 'png';
         data.push({
           name: outputFileName(att.name, ext, i),
-          content: buildCompressUrl({ src: att.tmp_url, edge: edgeParam, q: quality, fmt }),
+          content: buildCompressUrl({ src: att.tmp_url, edge: edgeParam, q: quality, fmt, tk }),
           contentType: 'attachment/url',
         });
       }

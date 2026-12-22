@@ -18,6 +18,8 @@ export interface WatermarkUrlParams {
   color: string;
   /** 不透明度 100/70/50/30（仅 text 生效） */
   opacity: string;
+  /** 用量主体假名（第二层，design D3；缺失/空串不发键——usage-tk.computeTk 产出） */
+  tk?: string;
 }
 
 /** 拼渲染 URL。URLSearchParams 自动百分号编码（中文/换行/& 等特殊字符安全） */
@@ -33,5 +35,7 @@ export function buildWatermarkUrl(p: WatermarkUrlParams): string {
     params.set('color', p.color);
     params.set('opacity', p.opacity);
   }
+  // 第二层：tk 非空才发键（缺失等同缺失入库，spec「tk 四态」）
+  if (p.tk) params.set('tk', p.tk);
   return `${RENDER_BASE}?${params.toString()}`;
 }

@@ -12,6 +12,8 @@ export interface RenderUrlOptions {
   size: string;
   /** QR 容错率：'L' | 'M' | 'Q' | 'H'（仅 qr 传递） */
   errorCorrection: string;
+  /** 用量主体假名（第二层，design D3；缺失/空串不发键——usage-tk.computeTk 产出） */
+  tk?: string;
 }
 
 /** 拼渲染 URL。URLSearchParams 自动百分号编码（中文/换行/& 等特殊字符安全） */
@@ -25,6 +27,8 @@ export function buildRenderUrl(mode: CodeMode, data: string, opts: RenderUrlOpti
   } else if (mode === 'code128') {
     params.set('size', opts.size || '400');
   }
+  // 第二层：tk 非空才发键（缺失等同缺失入库，spec「tk 四态」）
+  if (opts.tk) params.set('tk', opts.tk);
   // ean13 尺寸固定比例，无参数（与旧 codes.ts 行为一致）
   return `${RENDER_BASE}?${params.toString()}`;
 }

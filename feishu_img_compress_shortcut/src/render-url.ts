@@ -12,6 +12,8 @@ export interface CompressUrlParams {
   q: string;
   /** 输出格式：keep=保留源格式；jpg=统一 JPG（alpha 合成白底） */
   fmt: string;
+  /** 用量主体假名（第二层，design D3；缺失/空串不发键——usage-tk.computeTk 产出） */
+  tk?: string;
 }
 
 /** 拼压缩 URL。URLSearchParams 自动百分号编码（tmp_url 的签名参数安全透传） */
@@ -21,5 +23,7 @@ export function buildCompressUrl(p: CompressUrlParams): string {
   params.set('edge', p.edge);
   params.set('q', p.q);
   params.set('fmt', p.fmt);
+  // 第二层：tk 非空才发键（缺失等同缺失入库，spec「tk 四态」）
+  if (p.tk) params.set('tk', p.tk);
   return `${RENDER_BASE}?${params.toString()}`;
 }

@@ -45,8 +45,10 @@
 
 ## 7. 第二层·租户粒度（随下一轮提审；四捷径仓各以新增模块为主）
 
-- [ ] 7.1 qr/watermark/compress 三捷径：渲染 URL 附加 `tk=SHA-256(pepper+tenantKey)` 前 16 位**小写** hex（design D3）；**各仓全量拷贝权威 `schema-constants.json` + 校验和（清单更新统一在 7.3）**；单测：与共享格式常量一致（16 位小写 hex；缺失/空串不发键）
+- [x] 7.1 qr/watermark/compress 三捷径：渲染 URL 附加 `tk=SHA-256(pepper+tenantKey)` 前 16 位**小写** hex（design D3）；**各仓全量拷贝权威 `schema-constants.json` + 校验和（清单更新统一在 7.3）**；单测：与共享格式常量一致（16 位小写 hex；缺失/空串不发键）
+  - 完成（2026-12-22）：三仓新增 `src/usage-tk.ts`（computeTk + 公开 pepper）+ `src/schema-constants.json` 全量拷贝（仓内单测断言与权威字节一致）+ render-url/index 行级接线（tk 非空才发键；空附件/缺失 tenantKey 不发键）；测试 54/21/29 全绿 + 四仓 typecheck 干净
 - [ ] 7.2 [P] 识别捷径：execute 结束匿名 beacon 经**令牌通道**（product_line=scan + action + ok + `event_id`（16 位小写 hex），不含 subject_hash；token 内置包内，边界已声明；**注册代码以 `basekit.addDomainList` 声明 `admin.snapdiff.app`〔SDK 实测含该机制，六-13 修正版；一行不增模块数〕：先查现有注册代码——已有声明只追加、无则实测枚举 tmp_url 全部 host 族；调试助手实测外联 + 提审申报**）+ **全量拷贝权威 `schema-constants.json` + 校验和（第九轮 P3-1）** + 单测（点名：短超时、不重试、吞错、不影响 execute 返回值——对 spec「scan beacon 失败隔离」Scenario）
+  - 进度（2026-12-22）：**代码完成**——`src/usage-beacon.ts`（四字段封闭体/newEventId/2.5s 短超时/不重试/吞错/令牌经脚本从 .env.local 注入生产值）+ index.ts 接线（execute 重构为内层 run 带 ok 三态；空附件不上报）+ addDomainList 追加 admin.snapdiff.app（现有声明只追加 ✓）+ schema-constants.json 拷贝 + 单测 9 例（短超时/不重试/吞错/返回值隔离/event_id 格式/字段白名单）全绿 66/66；**剩余=调试助手实测外联与 addDomainList 生效性（OQ ⑤，随 7.3 真表验证）+ 提审申报（7.4）**
 - [ ] 7.3 四包真表验证（调试助手/真表）+ `npm run pack` 打包；**识别捷径主流程回归：多租户、多 host 族样本**（验证 addDomainList 未破坏 tmp_url 拉取，第五轮 P2-2）；**7.1–7.3 全部完成后更新 `test:contract` 校验清单纳入四个捷径仓（design D4 时序，第九轮 P3-1）**
 - [ ] 7.4 【需项目方授权，不自动执行】按两步发布法提审（先 metadata 验证管道、再换代码包，CONTEXT.md:15 既定策略）
 

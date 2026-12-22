@@ -152,14 +152,16 @@ describe('execute 识别闭环', () => {
     expect(r).toEqual({ code: 0, data: WARN.noCode });
   });
 
-  it('超限附件（size 元数据 >10MB）-> ⚠️ 超限，不下载', async () => {
+  it('超限附件（size 元数据 >10MB）-> ⚠️ 超限，不下载（第二层 beacon 上报不受此限——usage-beacon 单测覆盖）', async () => {
     const fetchSpy = vi.fn();
     const r = await execute(
       { attachmentField: [{ attachmentToken: 't', size: 11 * 1024 * 1024, tmp_url: 'https://tmp/x' }], codeType: 'auto' },
       { logID: 'l', fetch: fetchSpy },
     );
     expect(r).toEqual({ code: 0, data: WARN.oversize });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // 原意=不发起 tmp_url 源图下载；第二层 beacon（admin.snapdiff.app）为合法外联，不在此断言内
+    const downloadCalls = fetchSpy.mock.calls.filter((c) => String(c[0]).includes('tmp'));
+    expect(downloadCalls).toHaveLength(0);
   });
 
   it('损坏图片（截断 PNG）-> ⚠️ 损坏提示', async () => {
