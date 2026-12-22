@@ -30,3 +30,8 @@
 - 401 console error 为登录前会话门探测的预期状态码，非缺陷
 - 实施插曲：部署后验证期间高频 curl 探测触发 Vercel 平台自动机器人质询（`x-vercel-mitigated: challenge`，项目 `attackChallengeMode` 未开启）——临时缓解数分钟后自动过期；**组 4 注意**：渲染服务 server-to-server 调 `/api/track` 在平台自动缓解期会被 403 拦，重试/退避设计须覆盖「403 challenge」瞬时拒绝，停报演练加此场景
 - JS 资产 hash 说明：1303c97 仅改 tests/vercel.json，site/src 未动，云端 JS 产物与上一版同 hash（`index-BQ-xML84.js`）——版本确认依据=响应头生效+部署 API commit 实锤，非资产 hash
+
+## 终验（favicon 版 a01fd85 上线后，12/12 全绿）
+
+- 全部 12 项 PASS：6 安全头 + SPA 资产 + API 带头 + 登录渲染 + SVG + 内联 style + **console 完全干净**（favicon 404 已消、无 CSP 违规、401 为会话门预期）
+- 至此所有自主可做项完成；待项目方授权：2.3 listing 文案、第二层提审、合并 master（合并后 Vercel Production Branch 切回）/推家族主仓/archive
