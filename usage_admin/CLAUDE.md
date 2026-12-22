@@ -17,6 +17,11 @@ npm run test:contract      # 契约套件：权威 schema-constants 快照 + 兄
 npm run typecheck          # tsc --noEmit
 npm run provision:db -- <storage.env 路径>   # 复用家族 Neon：建 usage_admin(/_test) 库 + 专用角色 + 全实例 REVOKE PUBLIC CONNECT，写 .env.local（值绝不打印）
 npm run init:testdb        # 测试库 schema + contract_marker 契约标记表（独立于生产供给路径，严禁触生产）
+
+cd site
+npm test                   # 组件测试（jsdom，13 例；vi.mock 网络边界）
+npm run typecheck          # site TS 检查
+npm run build              # SPA 生产构建（产物 site/dist）
 ```
 
 集成环境：`.env.local`（provision 生成，gitignored）；`contract_marker` 缺失时集成测试直接失败（不跳过）。
@@ -32,7 +37,10 @@ npm run init:testdb        # 测试库 schema + contract_marker 契约标记表�
 
 ## §4 前端架构
 
-（admin 站点；随 design 定稿补齐：技术栈、路由、组件规范）
+- `site/` — Vite+React SPA（tasks 3.3/3.4/3.5）：`App.tsx` 会话门（加载时轻量 stats 探测鉴权态）→ `Login.tsx`（真实 `/api/admin/login`，423 锁定倒计时/401 统一文案）→ `Dashboard.tsx`（过滤行→按线并行取数→瓦片/曲线/档位/主体/触顶条/口径/CSV）
+- **取数口径**：「全部」视图按线并行 5 次 `/api/admin/stats?line=` 调用（不偏移既有 API 契约满足 spec「各产品线」曲线）；**桶补零**（API 只返回有事件桶；零流量=真实读数 0 画平线，错误率零流量桶=null 断线显「—」）；`fill.ts` 承担 Asia/Shanghai 切日/切时与 pg text 时间戳跨浏览器解析
+- **原型移植**：`charts.tsx`（十字线吸附+全系列 tooltip/表格救济视图/断线+孤立单点圆点/等距刻度）、`cards.tsx`（档位键切换+「其余」置底、subject_kind 分节）、`csv.ts`（RFC 4180+BOM；构建器纯函数，`selectDist` 单点保证导出=屏上）；视觉令牌 `tokens.css` 与原型同一套（亮暗双模式已过色板校验）
+- **部署**：Vercel Git 集成（github.com/chenjunjiang/usage-admin 私有仓，SSH 推送；分支 `usage-analytics-impl` 为 Production Branch，合并 master 后切回）；登录凭据 3 键（USAGE_ADMIN_USER/PASSWORD/SESSION_SECRET）在 Vercel Production，本地值在 `.env.local`。本机 api.vercel.com 链路抖动期 CLI 直连部署会失败——默认走 Git 通道（2026-12-22 排查记录见 docs/evidence/live-acceptance-20261222.md）
 
 ## §5 关键约定
 
@@ -46,11 +54,11 @@ npm run init:testdb        # 测试库 schema + contract_marker 契约标记表�
 
 ## §6 本地开发及验证流程
 
-改 `lib/` `api/` → `npm run typecheck` → `npm test`（集成部分自动连 `.env.local` 指向的 usage_admin_test；环境守卫：未设置或指向非测试库直接失败不回退）→ 动了 `lib/schema-constants.json` 则同轮 `npm run test:contract`（兄弟仓拷贝校验和）
+改 `lib/` `api/` → `npm run typecheck` → `npm test`（集成部分自动连 `.env.local` 指向的 usage_admin_test；环境守卫：未设置或指向非测试库直接失败不回退）→ 动了 `lib/schema-constants.json` 则同轮 `npm run test:contract`（兄弟仓拷贝校验和）；改 `site/src` → `cd site && npm run typecheck && npm test && npm run build`
 
 ## §7 质量检查
 
-- `npm test` 全量 85 例（单元 52 + 集成 33）零跳过零 Mock；集成连真实 Neon 测试分支（`contract_marker` 肯定式守卫），测试前后 `cleanTestDb` 清残留（原则 7）
+- `npm test` 全量 85 例（单元 52 + 集成 33）零跳过零 Mock；集成连真实 Neon 测试分支（`contract_marker` 肯定式守卫），测试前后 `cleanTestDb` 清残留（原则 7）；`site` 组件测试 13 例（mock 网络边界——组件层惯例，后端行为由真库集成覆盖）
 - 隐私哨兵测试：`data`/`src`/`text` 哨兵断言库内全字段与错误响应均无该串；`information_schema` 断言 events 表结构封闭、无任何请求头类列
 - deadline 自愈三场景点名测试：重试不自翻 / 跨线不改写 / 跨环境不改写（+ 自愈正例）
 - 集成文件间串行（`fileParallelism: false`——共享有状态测试分支，防清库互踩）
