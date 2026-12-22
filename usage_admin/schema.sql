@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS events (
 
 CREATE INDEX IF NOT EXISTS idx_events_line_ts ON events (product_line, ts);
 CREATE INDEX IF NOT EXISTS idx_events_subject_ts ON events (subject_hash, ts) WHERE env = 'prod';
-CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts); -- 保留期清理与全线聚合的前导列（评审 P2-4）
+-- 保留期清理与全线聚合的前导列（评审 P2-4）
+CREATE INDEX IF NOT EXISTS idx_events_ts ON events (ts);
 
 CREATE TABLE IF NOT EXISTS counters (
   env text NOT NULL,
