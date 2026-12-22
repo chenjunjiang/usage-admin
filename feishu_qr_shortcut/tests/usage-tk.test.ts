@@ -1,6 +1,6 @@
 // usage-tk 单测（usage_admin tasks 7.1 第二层）：与共享格式常量一致（16 位小写 hex）、
 // 确定性、缺失/空串不发键、URL 仅新增 tk 且不含 tenantKey 原文、权威拷贝校验和一致
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -8,7 +8,47 @@ import { computeTk, USAGE_PEPPER } from '../src/usage-tk';
 import { buildRenderUrl } from '../src/render-url';
 import constants from '../src/schema-constants.json';
 
+// execute 层接线验证（等价 CLI dev 模拟语义：带 tenantKey 的 context → URL 携带 tk）——tasks 7.3 真表预演
+// mock 形态与 execute.test.ts 相同（vitest 每测试文件独立模块注册表，互不影响）
+const h = vi.hoisted(() => {
+  const state: { capturedCfg?: { execute: (p: any, ctx: any) => Promise<any> } } = {};
+  return state;
+});
+vi.mock('@lark-opdev/block-basekit-server-api', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('@lark-opdev/block-basekit-server-api')>();
+  const basekitMock = Object.create(orig.basekit);
+  basekitMock.addField = (cfg: any) => {
+    h.capturedCfg = cfg;
+  };
+  return { ...orig, basekit: basekitMock };
+});
+import '../src/index';
+
+const capturedExecute = () => h.capturedCfg!.execute;
 const HEX16 = new RegExp((constants as { hex16: string }).hex16);
+
+describe('execute 层接线（context.tenantKey → 渲染 URL tk）', () => {
+  it('带 tenantKey 的 context 返回 URL 携带 16 位小写 tk，不含 tenantKey 原文', async () => {
+    const out = await capturedExecute()(
+      { sourceField: '测试内容', mode: 'qr', size: '400', errorCorrection: 'M' },
+      { logID: 'l', tenantKey: 'tenant-e2e-check' },
+    );
+    const url = out.data[0].content as string;
+    const tk = new URL(url).searchParams.get('tk');
+    expect(tk).not.toBeNull();
+    expect(HEX16.test(tk ?? '')).toBe(true);
+    expect(url.includes('tenant-e2e-check')).toBe(false);
+    expect(tk).toBe(computeTk('tenant-e2e-check'));
+  });
+
+  it('context 无 tenantKey 时 URL 不发 tk 键', async () => {
+    const out = await capturedExecute()(
+      { sourceField: '测试内容', mode: 'qr', size: '400', errorCorrection: 'M' },
+      { logID: 'l' },
+    );
+    expect(new URL(out.data[0].content as string).searchParams.has('tk')).toBe(false);
+  });
+});
 
 describe('computeTk（第二层租户假名）', () => {
   it('输出与 SHA-256(pepper+tenantKey) 前 16 位一致且匹配共享 hex16 格式（双端对齐）', () => {
