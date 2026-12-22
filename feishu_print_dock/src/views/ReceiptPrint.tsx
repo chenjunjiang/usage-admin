@@ -10,6 +10,7 @@ import { buildReceipt, generateOrderNo, parseNumeric, paperSpecOf, ReceiptConfig
 import { getSelectedRecordIds, MAX_SELECTED_A } from '../records';
 import { serializeValue } from '../engine/serialize';
 import { configKey, isPlaceholderId, loadConfig, saveConfig } from '../persist';
+import { trackEvent } from '../usage-beacon';
 
 interface FieldMeta {
   id: string;
@@ -133,6 +134,7 @@ export default function ReceiptPrint({ baseId, tableId }: { baseId: string; tabl
     setError('');
     setStatus('');
     setBusy(true);
+    let beaconOk = false; // 匿名统计：本预览是否最终成功（usage-beacon 吞错）
     setLastItems(null);
     try {
       const sel = await getSelectedRecordIds(MAX_SELECTED_A);
@@ -175,10 +177,12 @@ export default function ReceiptPrint({ baseId, tableId }: { baseId: string; tabl
         return;
       }
       if (r.skippedCount > 0) setStatus(t('receipt.skipped', { count: r.skippedCount }));
+      beaconOk = true;
       setLastItems(items);
     } catch (e) {
       setError(String(e).slice(0, 150));
     } finally {
+      trackEvent('receipt_preview', beaconOk);
       setBusy(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

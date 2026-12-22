@@ -38,7 +38,8 @@
 
 ## 5. print_dock beacon（合规门禁通过后；浏览器通道）
 
-- [ ] 5.1 beacon 模块（visit + 打印预览/Word 套打执行/写回三事件；`sendBeacon` text/plain；**不含 subject_hash/env/ts/subject_kind/URL/referrer/内容**；组件内行级接线不计模块数；**全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单——print_dock 仅消费枚举与格式，第八轮 P2-2/第九轮 P2-1）**）+ 组件测试（字段白名单、触发）
+- [x] 5.1 beacon 模块（visit + 打印预览/Word 套打执行/写回三事件；`sendBeacon` text/plain；**不含 subject_hash/env/ts/subject_kind/URL/referrer/内容**；组件内行级接线不计模块数；**全量拷贝权威 `schema-constants.json` + 校验和（加入 `test:contract` 当期清单——print_dock 仅消费枚举与格式，第八轮 P2-2/第九轮 P2-1）**）+ 组件测试（字段白名单、触发）
+  - 完成（2026-12-22）：`src/usage-beacon.ts`（四字段封闭体/sendBeacon text/plain/枚举越界忽略/2KB 体积前置/吞错）+ 四接线点（main.tsx visit、ReceiptPrint loadRecords 终态、WordMerge doPreview=word_merge、doWriteBack=word_writeback——用户取消覆盖确认不上报）+ 权威拷贝入 contractScope（现 6 仓）+ 单测 7 例（白名单/触发/吞错/无 sendBeacon 环境/格式）——print_dock 253/253 + typecheck 干净 + build 成功
 - [ ] 5.2 部署后浏览器实测：访问页面 → `events` 表 visit 事件落库（beacon 的 event_id 可从 DevTools 请求体读取，**按 event_id 精确定位**删除该行【生产删行需项目方授权】）；无代理直连复核
 
 ## 6. 月度对账与观测

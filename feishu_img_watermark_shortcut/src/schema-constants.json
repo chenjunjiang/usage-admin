@@ -20,6 +20,10 @@
     {
       "repo": "qr-render-api",
       "path": "lib/schema-constants.json"
+    },
+    {
+      "repo": "feishu_print_dock",
+      "path": "src/schema-constants.json"
     }
   ],
   "topLevelAllowed": [

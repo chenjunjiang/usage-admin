@@ -7,6 +7,7 @@ import { useTheme } from './theme';
 import { initI18n } from './i18n';
 import { detectStorageHealth, StorageHealth } from './persist';
 import { resolveBaseSelection } from './records';
+import { trackEvent } from './usage-beacon';
 import LabelPrint from './views/LabelPrint';
 import WordMerge from './views/WordMerge';
 import ReceiptPrint from './views/ReceiptPrint';
@@ -26,6 +27,7 @@ function App() {
   const [storageHealth, setStorageHealth] = useState<StorageHealth>('ok');
 
   useEffect(() => {
+    trackEvent('visit', true); // 匿名使用统计：页面访问（usage-beacon 吞错，不影响主流程）
     setStorageHealth(detectStorageHealth());
     (async () => {
       // 带重试解析宿主 id；解析不出（如独立打开调试）保持空串，视图内各功能有显式提示。

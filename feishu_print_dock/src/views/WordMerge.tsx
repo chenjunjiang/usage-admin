@@ -8,6 +8,7 @@ import { bitable } from '@lark-base-open/js-sdk';
 import PizZip from 'pizzip';
 import { renderAsync } from 'docx-preview';
 import html2canvas from 'html2canvas';
+import { trackEvent } from '../usage-beacon';
 import { extractTags, fillTemplate, detectSyntaxHints, verifyInflateBudget, TemplateTags, SyntaxHint, HINTS_WITH_TAGS } from '../engine/template';
 import { fitDocxPreview } from '../engine/fitPreview';
 import { serializeValue, FieldTypeName, SERIALIZABLE_TYPES } from '../engine/serialize';
@@ -257,6 +258,7 @@ export default function WordMerge({ baseId, tableId }: { baseId: string; tableId
   const doPreview = useCallback(async () => {
     setBusy(true);
     setError('');
+    let beaconOk = false; // 匿名统计：套打执行（预览渲染）是否成功（usage-beacon 吞错）
     try {
       const filled = await fillForRecords(true);
       if (!filled || filled.length === 0 || !previewRef.current) return;
@@ -264,9 +266,11 @@ export default function WordMerge({ baseId, tableId }: { baseId: string; tableId
       previewRef.current.style.height = ''; // 清掉上次缩放留下的固定高度
       await renderDocxInto(previewRef.current, filled[0].docx.buffer as ArrayBuffer);
       fitDocxPreview(previewRef.current); // A4 实宽缩进面板，防 flex 居中裁左
+      beaconOk = true;
     } catch (e) {
       setError(String(e).slice(0, 150));
     } finally {
+      trackEvent('word_merge', beaconOk);
       setBusy(false);
     }
   }, [fillForRecords]);
@@ -280,6 +284,8 @@ export default function WordMerge({ baseId, tableId }: { baseId: string; tableId
     setBusy(true);
     setStatus('');
     setError('');
+    let beaconOk = false; // 匿名统计：写回是否成功（usage-beacon 吞错）
+    let beaconSkip = false; // 用户取消覆盖确认=未真正执行，不上报
     try {
       const sel = await getSelectedRecordIds(MAX_BATCH_C);
       if (!sel.ok) {
@@ -319,15 +325,18 @@ export default function WordMerge({ baseId, tableId }: { baseId: string; tableId
         },
       );
       if (r.unconfirmed) {
+        beaconSkip = true;
         setStatus(t('writeback.cancelled'));
         return;
       }
+      beaconOk = r.ok;
       setStatus(
         r.ok
           ? `${t('writeback.done')} (${r.succeeded.length})`
           : `${t('writeback.failed')}: ${r.failed.map((x) => x.recordId.slice(-4)).join(', ')}`,
       );
     } finally {
+      if (!beaconSkip) trackEvent('word_writeback', beaconOk);
       setBusy(false);
     }
   }, [fillForRecords, template, t]);

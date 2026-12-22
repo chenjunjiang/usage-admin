@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "contractScope": [
+    {
+      "repo": "feishu_qr_shortcut",
+      "path": "src/schema-constants.json"
+    },
+    {
+      "repo": "feishu_img_watermark_shortcut",
+      "path": "src/schema-constants.json"
+    },
+    {
+      "repo": "feishu_img_compress_shortcut",
+      "path": "src/schema-constants.json"
+    },
+    {
+      "repo": "feishu_qr_scan_shortcut",
+      "path": "src/schema-constants.json"
+    },
+    {
+      "repo": "qr-render-api",
+      "path": "lib/schema-constants.json"
+    },
+    {
+      "repo": "feishu_print_dock",
+      "path": "src/schema-constants.json"
+    }
+  ],
+  "topLevelAllowed": [
+    "event_id",
+    "product_line",
+    "action",
+    "ok",
+    "err_kind",
+    "params",
+    "subject_hash"
+  ],
+  "clientForbidden": [
+    "ts",
+    "env",
+    "subject_kind",
+    "reserved"
+  ],
+  "errKindEnum": [
+    "render",
+    "upstream_timeout",
+    "deadline",
+    "other"
+  ],
+  "hex16": "^[0-9a-f]{16}$",
+  "tenantKeyLines": [
+    "qr",
+    "wm",
+    "cmp"
+  ],
+  "lines": {
+    "qr": {
+      "channel": "server",
+      "actions": [
+        "render"
+      ],
+      "params": {
+        "type": {
+          "enum": [
+            "qr",
+            "code128",
+            "ean13"
+          ]
+        },
+        "size": {
+          "enum": [
+            "300",
+            "400",
+            "500"
+          ]
+        },
+        "ec": {
+          "enum": [
+            "L",
+            "M",
+            "Q",
+            "H"
+          ]
+        }
+      }
+    },
+    "wm": {
+      "channel": "server",
+      "actions": [
+        "render"
+      ],
+      "params": {
+        "type": {
+          "enum": [
+            "text",
+            "qr"
+          ]
+        },
+        "pos": {
+          "enum": [
+            "tl",
+            "tc",
+            "tr",
+            "cl",
+            "cc",
+            "cr",
+            "bl",
+            "bc",
+            "br"
+          ]
+        },
+        "size": {
+          "enum": [
+            "s",
+            "m",
+            "l"
+          ]
+        },
+        "color": {
+          "enum": [
+            "white",
+            "black",
+            "red",
+            "yellow"
+          ]
+        },
+        "opacity": {
+          "enum": [
+            "100",
+            "70",
+            "50",
+            "30"
+          ]
+        }
+      }
+    },
+    "cmp": {
+      "channel": "server",
+      "actions": [
+        "render"
+      ],
+      "params": {
+        "edge": {
+          "oneOf": [
+            "keep",
+            {
+              "intRange": [
+                100,
+                8000
+              ]
+            }
+          ]
+        },
+        "q": {
+          "enum": [
+            "85",
+            "75",
+            "60"
+          ]
+        },
+        "fmt": {
+          "enum": [
+            "keep",
+            "jpg"
+          ]
+        }
+      }
+    },
+    "print_dock": {
+      "channel": "browser",
+      "actions": [
+        "visit",
+        "receipt_preview",
+        "word_merge",
+        "word_writeback"
+      ],
+      "params": null
+    },
+    "scan": {
+      "channel": "server",
+      "actions": [
+        "decode"
+      ],
+      "params": null
+    },
+    "split_merge": {
+      "channel": "server",
+      "actions": [],
+      "params": null
+    }
+  }
+}
