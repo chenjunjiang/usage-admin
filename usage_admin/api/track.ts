@@ -37,8 +37,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed');
 
   // 通道判定：有 Authorization 即令牌通道（忽略 Origin），否则浏览器 Origin 通道
+  // （显式 === false 判别：Vercel 构建的宽松 tsc 下真值收窄方向不可靠）
   const ch = resolveChannel(req.headers.authorization, req.headers.origin);
-  if (!ch.ok) return fail(res, ch.status, ch.code);
+  if (ch.ok === false) return fail(res, ch.status, ch.code);
 
   const raw = extractRawBody(req);
   if (raw === null) return fail(res, 400, 'invalid_payload');
@@ -53,7 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   const v = validateEvent(parsed, ch.channel);
-  if (!v.ok) return fail(res, v.status, v.code);
+  if (v.ok === false) return fail(res, v.status, v.code);
 
   const limit = ingestDailyLimit(ch.channel.env, ch.channel.line);
   const sql = ch.channel.env === 'prod' ? getProdSql() : getTestSql();

@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "description": "snapdiff 用量埋点管道与管理后台（B端）：ingest 封闭 schema 摄取 + Neon 聚合 + admin 站点",
-  "type": "module",
   "engines": {
     "node": ">=20"
   },

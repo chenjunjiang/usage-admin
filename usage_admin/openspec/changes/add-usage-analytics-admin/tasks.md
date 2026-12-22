@@ -12,7 +12,7 @@
 
 ## 2. 项目创建、域名、ingest 冒烟与合规门禁（插桩的前置）
 
-- [ ] 2.1 Vercel 项目 `usage-admin` 创建（函数区 `sin1`）+ `admin.snapdiff.app` 绑定 + 项目专属 CNAME + 断代理直连 200（家族流程）+ env 配置核对〔**显式核对 Preview：无生产 `DATABASE_URL`、无 ingest 令牌、`ALLOW_LOCALHOST_ORIGIN` 未设**（Neon 集成若自动注入则覆盖为空，第七轮 P3-4）〕
+- [x] 2.1 Vercel 项目 `usage-admin` 创建（函数区 `sin1`）+ `admin.snapdiff.app` 绑定 + 项目专属 CNAME + 断代理直连 200（家族流程）+ env 配置核对〔**显式核对 Preview：无生产 `DATABASE_URL`、无 ingest 令牌、`ALLOW_LOCALHOST_ORIGIN` 未设**（Neon 集成若自动注入则覆盖为空，第七轮 P3-4）〕
 - [ ] 2.2 **ingest 生产部署冒烟**：生产链路 curl 测试令牌哨兵事件 → `events` 表 env=test 落行 → 哨兵全字段复查 → 删除该测试行【生产删行需项目方授权】；**测试令牌在生产 env 保留（发布后冒烟自检专用，受 test 日上限约束，第七轮 P3-7/P2-2）**
 - [ ] 2.3 已上架 listing 合规自检清单补**两段式**口径（「匿名统计」第一层 /「假名化主体标识」第二层——**第二段照抄 D3 边界句，OQ ④ 核实前不写「不可反推」**；含渲染 URL 进边缘缓存键既有事实、第二层 tk、runtime 日志不含查询串〔**qr 线 2026-12-21 实测样本，wm/cmp 未复测按保守表述**〕；**覆盖对象含 print_dock 的边栏插件 listing**〔M0-12 口径适用对象〕）——文案备好后【需项目方授权，不自动执行】按「编辑已有 listing」提交，**审核通过且线上可见**为组 4、组 5 的开工门禁
 

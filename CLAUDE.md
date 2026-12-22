@@ -55,7 +55,7 @@ cd ../feishu_img_compress_shortcut && npm test   # 压缩捷径单测（21 例�
 - **识别捷径 = tmp_url 直拉**（v5）：附件运行时形态自带 tmp_url 签名直链，匿名 GET 下载后本地解码；缺 tmp_url → ⚠️ 提示重传附件
 - FieldSelect 文本字段传值 = 富文本段数组 `[{type:'text',text:'...'}]`；supportType 运行时白名单仅 8 种（无 AutoNumber）
 - 上架：代码仓库 github.com/chenjunjiang/feishu-qr-shortcut（subtree split 推送）；材料在 `feishu_qr_shortcut/store-assets/`；表单见 CONTEXT.md
-- **大陆可达性**：`*.vercel.app` 被墙（DNS 污染，2026-10-14 客户反馈实测）——发给客户/填审核表单的链接统一用 `snapdiff.app` 子域名（print_dock=`print-dock.snapdiff.app`、qr-render-api=`qr.snapdiff.app` 均已绑并验证直连 200；wm-render-api=`wm.snapdiff.app`；split_merge 拟用 `split-merge.snapdiff.app`，2026-12-11 项目方确认沿用，见 feishu_split_merge/PRD.md 的 Q17；2026-12-14 经 M0-04 查实 Vercel 每账号限 1 个 Hobby 团队后，项目方拍板直接在现有 Hobby 团队下新建项目、以硬限额、50%/70% 自动告警与 75%/80% 保护性熔断管控同团队连带暂停风险，见其 PRD 第 9 节与 Q28），Vercel 绑定后照抄面板显示的**项目专属 CNAME**（统一 `8b5fe152724480f1.vercel-dns-017.com`，非 cname.vercel-dns.com），发链接前断代理直连验证；上架后生产为飞书官方托管，vercel 仅开发/审核通道，字段捷径不受影响
+- **大陆可达性**：`*.vercel.app` 被墙（DNS 污染，2026-10-14 客户反馈实测）——发给客户/填审核表单的链接统一用 `snapdiff.app` 子域名（print_dock=`print-dock.snapdiff.app`、qr-render-api=`qr.snapdiff.app` 均已绑并验证直连 200；wm-render-api=`wm.snapdiff.app`；split_merge 拟用 `split-merge.snapdiff.app`，2026-12-11 项目方确认沿用，见 feishu_split_merge/PRD.md 的 Q17；2026-12-14 经 M0-04 查实 Vercel 每账号限 1 个 Hobby 团队后，项目方拍板直接在现有 Hobby 团队下新建项目、以硬限额、50%/70% 自动告警与 75%/80% 保护性熔断管控同团队连带暂停风险，见其 PRD 第 9 节与 Q28），Vercel 绑定后照抄面板显示的**项目专属 CNAME**（`*.vercel-dns-017.com`，非 cname.vercel-dns.com；**推荐值按项目/时间轮换**——旧记录为 `8b5fe152724480f1…`，2026-12-22 usage-admin 实测拿到 `71ad028d0d3df290…`，勿沿用历史值，每次绑定以面板/`vercel domains verify` 当前推荐为准），发链接前断代理直连验证；上架后生产为飞书官方托管，vercel 仅开发/审核通道，字段捷径不受影响
 - i18n 中/英/日三语（`src/i18n-messages.ts` 单文件 17 key）
 - 需求数据源：`多维表格插件需求收集.xlsx`（后续功能：图片批量水印/表单打印/附件管理）
 
