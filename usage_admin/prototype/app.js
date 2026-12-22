@@ -108,7 +108,8 @@ function todayFull(line) {
 }
 
 /* qr 触顶停写小时：严格早于当前小时（h≥1 时 capH=floor(h*0.75)<h）——
-   保证「近 1 天」窗口内至少含 1 个零流量桶，断崖全天可见（R9）；
+   保证「近 1 天」窗口内至少含 1 个零流量桶，断崖在 01:00–23:59 全时段可见
+   （00 时仅存 00:00 单桶，无窗口展示断崖——物理限制，R10 注释修正）；
    dayDistribution 与 subjectsForRange 共用同一取值 */
 function qrCapHour() {
   const h = currentHour();
@@ -116,7 +117,7 @@ function qrCapHour() {
 }
 
 /* 当日 24 小时分布（错误独立微扰守恒+钳制回补；limit+qr 权重截至停写小时——
-   当日全部落库发生在停写前时段，触顶断崖在「近 1 天」视图全天可见） */
+   当日全部落库发生在停写前时段，触顶断崖在「近 1 天」视图 01:00–23:59 可见） */
 function dayDistribution(line) {
   const full = todayFull(line);
   const capH = state.demo === 'limit' && line === 'qr' ? qrCapHour() : 23;
@@ -211,6 +212,7 @@ const SUBJECTS_BASE = {
 /* 主体「最近活跃」时刻：今日活跃主体按当前上海时刻向下钳制并互相错开
    （capHour：触顶线今日主体不得晚于停写时刻——R8） */
 function lastStamp(back, seq, capHour = null) {
+  if (!Number.isFinite(back)) return `${dayLabel(0, true)} --:--`; // 防御守卫（不该到达）
   if (back > 0) {
     return `${dayLabel(back, true)} 0${1 + (back % 8)}:${String((back * 17 + seq * 7) % 60).padStart(2, '0')}`;
   }
@@ -249,8 +251,8 @@ function subjectsForRange() {
       });
     }
     const rows = [...acc.values()]
-      .map((r) => ({ kind: r.kind, hash: r.hash, n: r.n, last: lastStamp(r.lastBack, r.hash.charCodeAt(0) % 5, cap) }))
-      .filter((r) => r.n > 0);
+      .filter((r) => r.n > 0) // 先滤零分摊（R10：lastBack=Infinity 传入 lastStamp 会抛 RangeError 整页崩）
+      .map((r) => ({ kind: r.kind, hash: r.hash, n: r.n, last: lastStamp(r.lastBack, r.hash.charCodeAt(0) % 5, cap) }));
     if (rows.length) out[line] = rows;
   }
   return out;
@@ -371,6 +373,15 @@ $('demo-seg').addEventListener('click', (ev) => {
   const btn = ev.target.closest('button[data-demo]');
   if (!btn || btn.dataset.demo === state.demo) return;
   state.demo = btn.dataset.demo;
+  // 触顶场景只改 qr 数据：当前过滤不含 qr 时给出行内提示（避免「死按钮」观感，不惊扰用户过滤选择）
+  const demoHint = $('demo-hint');
+  if (state.demo === 'limit' && state.line && state.line !== 'qr') {
+    demoHint.textContent = '当前过滤不含二维码捷径——切回「全部」或「二维码捷径」可见触顶态。';
+    demoHint.classList.remove('hidden');
+  } else {
+    demoHint.textContent = '';
+    demoHint.classList.add('hidden');
+  }
   for (const b of $('demo-seg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn));
   renderAll();
 });

@@ -24,14 +24,26 @@ normal/limit 场景有曲线但档位与主体恒空——「盲区」是第二�
 > 过滤栏入演示条右侧、全部视图档位空态改「请选择单条产品线」、genHourly 种子碰撞（整名哈希）+错误独立权重、
 > 孤立点/端点 circle 去重、全 null 切片空态兜底、tooltip 折行抖动（row nowrap+left 先复位）、limit-strip
 > 显隐单点化+登出完整复位 state/盲区、DESIGN 救济列表修正。
-> 归档：`../docs/reviews/round{1..6}-proto-review-20261222.md`。
+> R7 清零复核：9 条（4 P1/5 P2）全属实全修——主体造数改按日拆分再累加（触顶下窗口扩大倒退+停用主体分得
+> 触顶流量双问题根治）、cmp 补今日主体+空态文案区分、limit-strip 双写修净、今日主体 last 当前时刻钳制、
+> 错误钳制余量回补+触顶小时断崖、登出清 distCard.key、全 null 图例/切换隐藏、主体视图 CSV 导出、
+> dayLabel formatToParts、口径徽章中性底+aria-label、btn hover 特异性。
+> R8 清零复核：6 条（2 P0/2 P1/2 P2）全属实全修——主体空态视图可导出上一线数据（空态统一清+藏+守卫）；
+> 1 天截断与全天量分裂（当日量语义重构：todayRow=截至当前小时已落库，全链路同源）；Intl h23+上限；
+> volHasData 口径统一；.dir 死规则清理；DESIGN 三处导出；瓦片副文案动态；单桶刻度中锚。
+> R9 清零复核：2 条（1 P1/1 P2）全属实全修——qrCapHour() 共用（断崖零桶进窗、白天可见）；零分摊主体
+> 不推进 lastBack。
+> R10 定点确认：3 条（1 P0/2 P2）全属实全修——**R9 引入回归**：filter(n>0) 后置于 map(lastStamp)，
+> lastBack=Infinity → RangeError 整页崩（filter 前置+lastStamp 有限性防御双保险）；「qr 触顶」在非 qr
+> 过滤下零反馈（demo-strip 行内提示）；DESIGN 修订记录与断崖注释时段修正（01:00–23:59，00 时单桶为物理限制）。
+> 归档：`../docs/reviews/round{1..10}-proto-review-20261222.md`。
 
 ## 视觉基线（B端中性密集）
 
 - 系统字体栈、14px 基准、卡片化布局；无大字报、无多套反差风格
 - 色板：dataviz 参考色板实例（六项校验两模式通过）——系列色 5 槽固定顺序（蓝/橙/青/黄/品红 ↔ qr/wm/cmp/print_dock/scan，颜色跟实体不跟排名）；状态色保留（触顶=黄，必须形状图标+文字）；档位分布用单蓝色系
 - 亮模式 4 色对表面 <3:1（WARN：orange 2.88 / aqua 2.54 / yellow 2.05 / magenta 2.54）→ 救济已配：每张折线图**表格视图切换** + 工具提示（这 4 色只出现在折线图上；条形图用已过检的单蓝色系，条尾数值不是 WARN 救济项）
-- 暗色模式：tokens.css 已定义 `prefers-color-scheme: dark` 槽位（同一套角色的暗阶，非自动反转）；原型未做主题切换按钮（v1 实现范围待定稿确认）
+- 暗色模式：tokens.css 已定义 `prefers-color-scheme: dark` 槽位（同一套角色的暗阶，非自动反转）并支持 `data-theme="dark"` 手动覆写钩子；原型未做主题切换按钮（v1 实现范围待定稿确认）
 
 ## 图表规范落实
 
